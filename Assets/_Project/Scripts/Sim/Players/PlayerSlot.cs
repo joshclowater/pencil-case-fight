@@ -1,0 +1,48 @@
+using System;
+
+namespace PencilCase.Sim
+{
+    public enum Vital { Standing, Downed, Out }
+
+    [Serializable]
+    public struct PlayerStats
+    {
+        public int KOs;
+        public float Damage;
+        public int Revives;
+        /// <summary>Health actually given back to other players.</summary>
+        public float TeamHeals;
+    }
+
+    public sealed class PlayerSlot
+    {
+        public readonly int Index;
+        public readonly Fighter Body;
+        public readonly InputBuffer Buffer = new InputBuffer();
+
+        public bool Occupied;
+        /// <summary>Controller lost. The seat is kept, the hero cannot be hurt and cannot revive anyone.</summary>
+        public bool Away;
+        public int AwayTicks;
+        public Vital Vital;
+        public int HeroIndex;
+        public float Meter;
+        public int DownedTicks, ReviveTicks, OutTicks;
+        public bool BeingRevived;
+        public PlayerStats Stats;
+
+        public int StartHeld;
+        /// <summary>Buttons already down on joining are ignored until released, so the join press does not also jump.</summary>
+        public Btn Muted;
+        /// <summary>The wave this seat was last emptied in. Stops leave-and-rejoin from being a free heal.</summary>
+        public int LeftDuringWave = -1;
+
+        public bool Standing => Occupied && !Away && Vital == Vital.Standing;
+
+        public PlayerSlot(int index)
+        {
+            Index = index;
+            Body = new Fighter { Id = index + 1, Slot = index };
+        }
+    }
+}

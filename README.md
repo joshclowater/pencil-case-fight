@@ -1,0 +1,58 @@
+# Pencil Case Fight
+
+A kid-friendly couch co-op belt-scroller for 1 to 4 players. A villain stole the pencil case; four sketchbook heroes go and get it back.
+
+- **Engine:** Unity 6000.3.31f1 (6.3 LTS), 3D URP, Input System
+- **Release order:** Mac prototype, then Steam, then Xbox (GDK). There is no Xbox code yet.
+
+## Play
+
+1. Open this folder from Unity Hub with **6000.3.31f1**.
+2. Open **Pencil Case > Open Game Scene** and press **Play**.
+3. Press **A** on an Xbox pad, or **Space** on the keyboard.
+
+If the scene is missing, run **Pencil Case > Set Up Project** first. It only creates what is missing and never overwrites your tuning.
+
+| | Xbox pad | Keyboard 1 | Keyboard 2 |
+|---|---|---|---|
+| Join | A or Menu | Space | . |
+| Move | Stick / D-pad | WASD | Arrows |
+| Attack | X | F | , |
+| Jump | A | Space | . |
+| Special / Ultimate | Y | G | / |
+| Dodge / Block | B or RB | H or Left Shift | M or Right Shift |
+| Swap hero | LB | Q | N |
+| Pause (tap) / leave (hold 2 s) | Menu | Tab | Enter |
+
+- **Dodge or Block:** with a direction held it dodges, without one it blocks.
+- **Launcher / sweep:** flick up or down, then Attack. In the air, flick down and Attack to dive.
+- **Dash-Attack:** Attack during a dodge.
+- **Special:** a spin, or the Ultimate once the blue bar is full.
+- **Revive:** stand next to a teammate who is down.
+
+**F1** shows the real hit boxes and state. **F2** switches between the stage and a training room.
+
+## Tune
+
+Everything is in `Assets/_Project/Config` and can be changed while playing.
+
+- **Hero_*.asset:** the four sliders for each hero. These are the only gameplay differences between heroes.
+- **GameConfig.asset > Content:** shared health, move timings, enemies, waves, and `WaveMultiplier` for 1 to 4 players.
+
+## Code
+
+```
+Assets/_Project/Scripts/Sim     all game rules, plain C#, no Unity
+Assets/_Project/Scripts/Game    input, drawing, HUD
+Assets/_Project/Scripts/Editor  the setup command
+```
+
+Input goes into `GameSim.Tick`, 60 times a second, and the views draw the result. `CancelRules.cs` holds the whole "never stuck in an animation" rule.
+
+Run the rule tests without opening Unity:
+
+```bash
+dotnet test Tools/SimTests
+```
+
+To replace the art, make a prefab with a component that extends `FighterView` and set it as `viewPrefab` on a hero, or just swap the sprite.

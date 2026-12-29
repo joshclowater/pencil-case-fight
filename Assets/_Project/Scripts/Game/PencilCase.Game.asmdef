@@ -1,0 +1,14 @@
+{
+    "name": "PencilCase.Game",
+    "rootNamespace": "PencilCase.Game",
+    "references": ["PencilCase.Sim", "Unity.InputSystem", "UnityEngine.UI"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

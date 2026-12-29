@@ -1,0 +1,655 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80d5c0dd1cd9e44f780e78d48aca5471, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: PencilCase.Game::PencilCase.Game.Config.GameConfig
+  heroes:
+  - {fileID: 11400000, guid: 1496181c104aa46539953c5db220ff6a, type: 2}
+  - {fileID: 11400000, guid: 2aeefc17f26e144d184f45db78e5983d, type: 2}
+  - {fileID: 11400000, guid: 72db3fe4269994d83a227d7daf9fa99d, type: 2}
+  - {fileID: 11400000, guid: fdc0312cf9aea42db835d78f29d41e3b, type: 2}
+  content:
+    Tuning:
+      MaxHp: 100
+      RunSpeed: 5.5
+      DepthSpeed: 4
+      Gravity: 28
+      JumpVelocity: 10
+      AirJumps: 1
+      DodgeTicks: 22
+      DodgeInvulnTicks: 14
+      DodgeInvulnRecharge: 30
+      DodgeSpeed: 11
+      DashAttackFrom: 8
+      BlockMinTicks: 8
+      BlockHeavyDamage: 0.25
+      GuardBuffer: 16
+      JumpBuffer: 10
+      AttackBuffer: 10
+      SpecialBuffer: 16
+      ComboMemory: 30
+      FlickTicks: 8
+      MaxHeroHitstun: 14
+      KnockdownTicks: 24
+      HeroRecoverInvuln: 60
+      HeroSecondHitWindow: 60
+      EnemyKnockdownTicks: 30
+      EnemyWakeInvuln: 16
+      VictimFreezeCooldown: 6
+      JuggleCap: 12
+      JuggleCapPerExtraPlayer: 2
+      JuggleGravityPerHit: 0.08
+      JuggleLaunchDecay: 0.92
+      JugglePop: 5
+      AirHitFloat: 2.5
+      AssistRangeX: 2.5
+      AssistRangeZ: 1.2
+      AssistSlideZ: 0.5
+      MeterMax: 100
+      UltimateBossDamage: 120
+      UltimateTicks: 70
+      UltimateFireTick: 40
+      UltimateAfterInvuln: 30
+      DownedTicks: 600
+      ReviveTicks: 120
+      OutTicks: 480
+      ReviveRadius: 1.5
+      ReviveHp: 0.5
+      DropInInvuln: 120
+      AwayLeaveTicks: 3600
+      LeaveGraceTicks: 600
+      IdleResetTicks: 3600
+      ContinueLockTicks: 60
+      ResultsLockTicks: 180
+      VictoryTicks: 75
+      StartHoldLeaveTicks: 120
+      StartTapTicks: 30
+      PickupHeal: 35
+      PickupRadius: 0.9
+      WaveMultiplier:
+      - 1
+      - 1.45
+      - 1.9
+      - 2.35
+      CountShare: 0.65
+      AttackersAtOnce: 01000000020000000200000003000000
+      AliveCapBase: 4
+      AliveCapPerPlayer: 2
+      SpawnInterval: 30
+      WaveBreakTicks: 60
+      EnterTicks: 180
+      HalfWidth: 8
+      Depth: 4
+      CameraSpeed: 8
+      EdgeMargin: 0.7
+      BossTiredTicks: 90
+      MvpPerKo: 10
+      MvpPerDamage: 0.1
+      MvpPerRevive: 30
+      MvpPerHeal: 0.5
+    HeroMoves:
+    - Id: 1
+      Duration: 18
+      ChainFrom: 9
+      Next: 2
+      Air: 0
+      LungeSpeed: 3
+      LungeFrom: 0
+      LungeTo: 6
+      Hits:
+      - From: 4
+        To: 7
+        Offset:
+          X: 0.75
+          Y: 1
+          Z: 0
+        Half:
+          X: 0.75
+          Y: 0.9
+          Z: 0.6
+        Damage: 5
+        KnockX: 1.5
+        LaunchY: 0
+        Hitstop: 3
+        Hitstun: 20
+        Meter: 4
+        Heavy: 0
+    - Id: 2
+      Duration: 18
+      ChainFrom: 9
+      Next: 3
+      Air: 0
+      LungeSpeed: 3
+      LungeFrom: 0
+      LungeTo: 6
+      Hits:
+      - From: 4
+        To: 7
+        Offset:
+          X: 0.75
+          Y: 1
+          Z: 0
+        Half:
+          X: 0.75
+          Y: 0.9
+          Z: 0.6
+        Damage: 5
+        KnockX: 1.5
+        LaunchY: 0
+        Hitstop: 3
+        Hitstun: 20
+        Meter: 4
+        Heavy: 0
+    - Id: 3
+      Duration: 22
+      ChainFrom: 12
+      Next: 4
+      Air: 0
+      LungeSpeed: 4
+      LungeFrom: 0
+      LungeTo: 7
+      Hits:
+      - From: 5
+        To: 9
+        Offset:
+          X: 0.8
+          Y: 1
+          Z: 0
+        Half:
+          X: 0.8
+          Y: 0.9
+          Z: 0.6
+        Damage: 7
+        KnockX: 2
+        LaunchY: 0
+        Hitstop: 4
+        Hitstun: 24
+        Meter: 5
+        Heavy: 0
+    - Id: 4
+      Duration: 30
+      ChainFrom: 20
+      Next: 1
+      Air: 0
+      LungeSpeed: 5
+      LungeFrom: 0
+      LungeTo: 9
+      Hits:
+      - From: 7
+        To: 11
+        Offset:
+          X: 0.9
+          Y: 1
+          Z: 0
+        Half:
+          X: 0.9
+          Y: 0.9
+          Z: 0.6
+        Damage: 12
+        KnockX: 7
+        LaunchY: 7
+        Hitstop: 7
+        Hitstun: 20
+        Meter: 8
+        Heavy: 0
+    - Id: 5
+      Duration: 28
+      ChainFrom: 14
+      Next: 1
+      Air: 0
+      LungeSpeed: 2
+      LungeFrom: 0
+      LungeTo: 6
+      Hits:
+      - From: 5
+        To: 10
+        Offset:
+          X: 0.75
+          Y: 1.3
+          Z: 0
+        Half:
+          X: 0.75
+          Y: 1.3
+          Z: 0.6
+        Damage: 9
+        KnockX: 0.8
+        LaunchY: 11.5
+        Hitstop: 6
+        Hitstun: 20
+        Meter: 6
+        Heavy: 0
+    - Id: 6
+      Duration: 26
+      ChainFrom: 14
+      Next: 1
+      Air: 0
+      LungeSpeed: 2
+      LungeFrom: 0
+      LungeTo: 6
+      Hits:
+      - From: 5
+        To: 10
+        Offset:
+          X: 0.95
+          Y: 0.4
+          Z: 0
+        Half:
+          X: 0.95
+          Y: 0.5
+          Z: 0.6
+        Damage: 8
+        KnockX: 2.5
+        LaunchY: 4.5
+        Hitstop: 5
+        Hitstun: 20
+        Meter: 6
+        Heavy: 0
+    - Id: 7
+      Duration: 26
+      ChainFrom: 14
+      Next: 1
+      Air: 0
+      LungeSpeed: 12
+      LungeFrom: 0
+      LungeTo: 11
+      Hits:
+      - From: 3
+        To: 11
+        Offset:
+          X: 0.8
+          Y: 1
+          Z: 0
+        Half:
+          X: 0.8
+          Y: 0.9
+          Z: 0.6
+        Damage: 9
+        KnockX: 4
+        LaunchY: 6
+        Hitstop: 5
+        Hitstun: 20
+        Meter: 6
+        Heavy: 0
+    - Id: 8
+      Duration: 16
+      ChainFrom: 8
+      Next: 9
+      Air: 1
+      LungeSpeed: 0
+      LungeFrom: 0
+      LungeTo: 0
+      Hits:
+      - From: 3
+        To: 7
+        Offset:
+          X: 0.75
+          Y: 0.8
+          Z: 0
+        Half:
+          X: 0.75
+          Y: 1.1
+          Z: 0.6
+        Damage: 5
+        KnockX: 1
+        LaunchY: 0
+        Hitstop: 3
+        Hitstun: 18
+        Meter: 4
+        Heavy: 0
+    - Id: 9
+      Duration: 16
+      ChainFrom: 8
+      Next: 10
+      Air: 1
+      LungeSpeed: 0
+      LungeFrom: 0
+      LungeTo: 0
+      Hits:
+      - From: 3
+        To: 7
+        Offset:
+          X: 0.75
+          Y: 0.8
+          Z: 0
+        Half:
+          X: 0.75
+          Y: 1.1
+          Z: 0.6
+        Damage: 5
+        KnockX: 1
+        LaunchY: 0
+        Hitstop: 3
+        Hitstun: 18
+        Meter: 4
+        Heavy: 0
+    - Id: 10
+      Duration: 22
+      ChainFrom: 14
+      Next: 8
+      Air: 1
+      LungeSpeed: 0
+      LungeFrom: 0
+      LungeTo: 0
+      Hits:
+      - From: 5
+        To: 9
+        Offset:
+          X: 0.85
+          Y: 0.8
+          Z: 0
+        Half:
+          X: 0.85
+          Y: 1.1
+          Z: 0.6
+        Damage: 9
+        KnockX: 5
+        LaunchY: -12
+        Hitstop: 6
+        Hitstun: 20
+        Meter: 6
+        Heavy: 0
+    - Id: 11
+      Duration: 60
+      ChainFrom: 60
+      Next: 8
+      Air: 1
+      LungeSpeed: 0
+      LungeFrom: 0
+      LungeTo: 0
+      Hits:
+      - From: 4
+        To: 60
+        Offset:
+          X: 0.6
+          Y: 0.4
+          Z: 0
+        Half:
+          X: 0.6
+          Y: 0.8
+          Z: 0.6
+        Damage: 10
+        KnockX: 3
+        LaunchY: 5
+        Hitstop: 5
+        Hitstun: 20
+        Meter: 6
+        Heavy: 0
+    - Id: 12
+      Duration: 40
+      ChainFrom: 26
+      Next: 1
+      Air: 0
+      LungeSpeed: 0
+      LungeFrom: 0
+      LungeTo: 0
+      Hits:
+      - From: 5
+        To: 8
+        Offset:
+          X: 0
+          Y: 1
+          Z: 0
+        Half:
+          X: 1.6
+          Y: 0.9
+          Z: 0.9
+        Damage: 4
+        KnockX: 3
+        LaunchY: 0
+        Hitstop: 3
+        Hitstun: 18
+        Meter: 0
+        Heavy: 0
+      - From: 11
+        To: 14
+        Offset:
+          X: 0
+          Y: 1
+          Z: 0
+        Half:
+          X: 1.6
+          Y: 0.9
+          Z: 0.9
+        Damage: 4
+        KnockX: 3
+        LaunchY: 0
+        Hitstop: 3
+        Hitstun: 18
+        Meter: 0
+        Heavy: 0
+      - From: 17
+        To: 20
+        Offset:
+          X: 0
+          Y: 1
+          Z: 0
+        Half:
+          X: 1.6
+          Y: 0.9
+          Z: 0.9
+        Damage: 4
+        KnockX: 3
+        LaunchY: 0
+        Hitstop: 3
+        Hitstun: 18
+        Meter: 0
+        Heavy: 0
+    Enemies:
+    - Kind: 0
+      MaxHp: 40
+      Speed: 2.6
+      BodyHalf:
+        X: 0.4
+        Y: 0.8
+        Z: 0.3
+      Armored: 0
+      AttackRange: 1.3
+      CooldownMin: 50
+      CooldownMax: 110
+      Moves:
+      - Id: 13
+        Duration: 54
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        Hits:
+        - From: 30
+          To: 34
+          Offset:
+            X: 0.75
+            Y: 0.9
+            Z: 0
+          Half:
+            X: 0.75
+            Y: 0.9
+            Z: 0.35
+          Damage: 8
+          KnockX: 3
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 0
+    - Kind: 1
+      MaxHp: 100
+      Speed: 1.9
+      BodyHalf:
+        X: 0.6
+        Y: 1.1
+        Z: 0.4
+      Armored: 0
+      AttackRange: 1.7
+      CooldownMin: 70
+      CooldownMax: 130
+      Moves:
+      - Id: 14
+        Duration: 75
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        Hits:
+        - From: 42
+          To: 47
+          Offset:
+            X: 1
+            Y: 0.9
+            Z: 0
+          Half:
+            X: 1
+            Y: 0.9
+            Z: 0.45
+          Damage: 15
+          KnockX: 5
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 0
+    - Kind: 2
+      MaxHp: 650
+      Speed: 2.6
+      BodyHalf:
+        X: 0.9
+        Y: 1.5
+        Z: 0.5
+      Armored: 1
+      AttackRange: 2.6
+      CooldownMin: 40
+      CooldownMax: 60
+      Moves:
+      - Id: 15
+        Duration: 72
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        Hits:
+        - From: 54
+          To: 60
+          Offset:
+            X: 1.6
+            Y: 1.9
+            Z: 0
+          Half:
+            X: 1.6
+            Y: 1.9
+            Z: 1.1
+          Damage: 20
+          KnockX: 6
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 1
+      - Id: 16
+        Duration: 104
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 13
+        LungeFrom: 60
+        LungeTo: 96
+        Hits:
+        - From: 60
+          To: 96
+          Offset:
+            X: 0.65
+            Y: 0.9
+            Z: 0
+          Half:
+            X: 0.65
+            Y: 0.9
+            Z: 0.5
+          Damage: 18
+          KnockX: 7
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 1
+    - Kind: 3
+      MaxHp: 200
+      Speed: 0
+      BodyHalf:
+        X: 0.4
+        Y: 0.8
+        Z: 0.3
+      Armored: 0
+      AttackRange: 1.4
+      CooldownMin: 50
+      CooldownMax: 110
+      Moves: []
+    Arenas:
+    - LockX: 12
+      Waves:
+      - Groups:
+        - Kind: 0
+          BaseCount: 3
+      - Groups:
+        - Kind: 0
+          BaseCount: 5
+    - LockX: 30
+      Waves:
+      - Groups:
+        - Kind: 0
+          BaseCount: 5
+      - Groups:
+        - Kind: 1
+          BaseCount: 1
+        - Kind: 0
+          BaseCount: 4
+    - LockX: 48
+      Waves:
+      - Groups:
+        - Kind: 2
+          BaseCount: 1
+  cutout: {fileID: 2100000, guid: 36c48319ed372424e928b00a7ec18b31, type: 2}
+  enemies:
+  - kind: 0
+    sprite: {fileID: 21300000, guid: e1863ffe24a9c4b67ae0906ea425e012, type: 3}
+    artHeight: 1.75
+    artFacesLeft: 1
+    viewPrefab: {fileID: 0}
+  - kind: 1
+    sprite: {fileID: 21300000, guid: 2859b2dd187e241719b6318a3e47f51f, type: 3}
+    artHeight: 2.5
+    artFacesLeft: 1
+    viewPrefab: {fileID: 0}
+  - kind: 2
+    sprite: {fileID: 21300000, guid: 58f4ce0f107e04b28aa2d760ed5f2f51, type: 3}
+    artHeight: 3.5
+    artFacesLeft: 1
+    viewPrefab: {fileID: 0}
+  - kind: 3
+    sprite: {fileID: 21300000, guid: 9f62f05c242c24f4ba86e93d164469da, type: 3}
+    artHeight: 1.75
+    artFacesLeft: 1
+    viewPrefab: {fileID: 0}
+  disc: {fileID: 21300000, guid: 3a376f7687ba04d698cd6086e5e9b464, type: 3}
+  ring: {fileID: 21300000, guid: e2693c595c1024eefb31dd763a256324, type: 3}
+  square: {fileID: 21300000, guid: 275f7eca2a0a3486f9f412f3efe7de86, type: 3}
+  swoosh: {fileID: 21300000, guid: 4df6ed931f3844982800793a0e06ae1b, type: 3}
+  heart: {fileID: 21300000, guid: fb76170013b4243d3961fb83369632ff, type: 3}
+  paper: {fileID: 21300000, guid: 55a4eeeb733ff406a9bafd6b25369f3c, type: 3}
+  playerColors:
+  - {r: 0.95, g: 0.35, b: 0.35, a: 1}
+  - {r: 0.3, g: 0.6, b: 0.95, a: 1}
+  - {r: 0.35, g: 0.78, b: 0.42, a: 1}
+  - {r: 0.72, g: 0.45, b: 0.9, a: 1}

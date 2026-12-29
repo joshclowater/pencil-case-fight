@@ -1,0 +1,99 @@
+using PencilCase.Game.Config;
+using PencilCase.Game.Hud;
+using PencilCase.Game.Input;
+using PencilCase.Game.Views;
+using PencilCase.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace PencilCase.Game
+{
+    /// <summary>
+    /// The only gameplay Update. Reads input, runs the rules at a steady 60 ticks per second whatever the
+    /// frame rate, then draws. Time.timeScale is never touched: hitstop lives in the rules.
+    /// </summary>
+    [RequireComponent(typeof(InputHub))]
+    public sealed class GameRunner : MonoBehaviour
+    {
+        private const float TickLength = 1f / 60f;
+        private const int MaxTicksPerFrame = 5;
+
+        [SerializeField] private GameConfig config;
+        [SerializeField] private Camera gameCamera;
+        [Tooltip("Start with punchbags instead of the stage. F2 switches while playing.")]
+        [SerializeField] private bool startInTraining;
+
+        private readonly PlayerCommand[] _commands = new PlayerCommand[GameSim.MaxPlayers];
+        private HeroStats[] _stats;
+        private GameSim _sim;
+        private InputHub _input;
+        private BeltView _belt;
+        private HudView _hud;
+        private float _time;
+
+        /// <summary>The running game. Read it; do not change it.</summary>
+        public GameSim Sim => _sim;
+
+        private void Start()
+        {
+            Application.targetFrameRate = 120;
+            Application.runInBackground = true;
+            _input = GetComponent<InputHub>();
+            _stats = new HeroStats[config.heroes.Length];
+            for (var i = 0; i < _stats.Length; i++) _stats[i] = new HeroStats();
+            CopyStats();
+            _belt = new GameObject("Belt View").AddComponent<BeltView>();
+            _belt.Init(config, gameCamera);
+            _hud = new GameObject("HUD", typeof(RectTransform)).AddComponent<HudView>();
+            _hud.Init(config);
+            NewSim(startInTraining);
+        }
+
+        private void NewSim(bool training)
+        {
+            var old = _sim;
+            _sim = new GameSim(config.content, _stats, (uint)Random.Range(1, int.MaxValue), training);
+            _time = 0;
+            if (old == null) return;
+            _belt.Clear();
+            foreach (var s in old.Slots) if (s.Occupied) _sim.Join(s.Index, s.HeroIndex);
+        }
+
+        private void Update()
+        {
+            if (_sim == null) return; // Scripts were recompiled while playing. Press Play again.
+            DebugKeys();
+            CopyStats();
+            _sim.UseContent(config.content);
+            _input.Poll(_sim);
+
+            _time += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            for (var n = 0; _time >= TickLength; n++)
+            {
+                if (n == MaxTicksPerFrame) { _time = 0; break; } // A long hitch slows the game instead of skipping ahead.
+                _time -= TickLength;
+                _input.Fill(_commands);
+                _sim.Tick(_commands);
+                foreach (var e in _sim.Events) if (e.Type == SimEventType.HeroChanged) _belt.Rebuild(e.Id);
+                _belt.OnEvents(_sim);
+            }
+
+            var running = _sim.Phase == GamePhase.Playing && _sim.Paused == PauseReason.None;
+            _belt.Render(_sim, running ? _time / TickLength : 1f, running);
+            _hud.Render(_sim, gameCamera);
+        }
+
+        private void CopyStats()
+        {
+            for (var i = 0; i < _stats.Length; i++) config.heroes[i].CopyTo(_stats[i]);
+        }
+
+        private void DebugKeys()
+        {
+            var kb = Keyboard.current;
+            if (kb == null) return;
+            if (kb.f1Key.wasPressedThisFrame) { _belt.ShowBoxes = !_belt.ShowBoxes; _hud.ShowDebug = _belt.ShowBoxes; }
+            if (kb.f2Key.wasPressedThisFrame) NewSim(!_sim.Training);
+        }
+    }
+}

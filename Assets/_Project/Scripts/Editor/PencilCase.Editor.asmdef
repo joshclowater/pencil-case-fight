@@ -1,0 +1,14 @@
+{
+    "name": "PencilCase.Editor",
+    "rootNamespace": "PencilCase.EditorTools",
+    "references": ["PencilCase.Sim", "PencilCase.Game", "Unity.InputSystem", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

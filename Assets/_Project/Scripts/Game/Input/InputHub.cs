@@ -1,0 +1,91 @@
+using PencilCase.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace PencilCase.Game.Input
+{
+    /// <summary>Turns controllers and keyboard halves into seats. The only class that knows devices exist.</summary>
+    [RequireComponent(typeof(PlayerInputManager))]
+    public sealed class InputHub : MonoBehaviour
+    {
+        public const string PadScheme = "Gamepad", LeftScheme = "KeyboardLeft", RightScheme = "KeyboardRight";
+
+        private PlayerInputManager _manager;
+        private readonly SeatInput[] _seats = new SeatInput[GameSim.MaxPlayers];
+
+        private void Awake() => _manager = GetComponent<PlayerInputManager>();
+
+        public void Poll(GameSim sim)
+        {
+            for (var i = 0; i < _seats.Length; i++)
+            {
+                var seat = _seats[i];
+                if (seat == null) continue;
+                if (!sim.Slots[i].Occupied) { Release(i); continue; }
+                sim.SetAway(i, seat.Lost);
+                if (!seat.Lost) seat.Sample();
+            }
+
+            foreach (var pad in Gamepad.all)
+                if ((pad.startButton.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame) && !IsPaired(pad))
+                    TryJoin(sim, PadScheme, pad);
+
+            var kb = Keyboard.current;
+            if (kb == null) return;
+            if (kb.spaceKey.wasPressedThisFrame && !SchemeTaken(LeftScheme)) TryJoin(sim, LeftScheme, kb);
+            if (kb.periodKey.wasPressedThisFrame && !SchemeTaken(RightScheme)) TryJoin(sim, RightScheme, kb);
+        }
+
+        public void Fill(PlayerCommand[] commands)
+        {
+            for (var i = 0; i < _seats.Length; i++)
+                commands[i] = _seats[i] != null && !_seats[i].Lost ? _seats[i].Take() : default;
+        }
+
+        private void TryJoin(GameSim sim, string scheme, InputDevice device)
+        {
+            // A player whose controller died gets first claim on the next one, keeping their hero and score.
+            var slot = -1;
+            if (scheme == PadScheme)
+                for (var i = 0; i < _seats.Length && slot < 0; i++) if (_seats[i] != null && _seats[i].Lost) slot = i;
+            var returning = slot >= 0;
+            for (var i = 0; i < _seats.Length && slot < 0; i++) if (!sim.Slots[i].Occupied && _seats[i] == null) slot = i;
+            if (slot < 0) return;
+            if (returning) Release(slot);
+
+            var player = _manager.JoinPlayer(slot, -1, scheme, device);
+            if (player == null) return;
+            player.name = "Seat " + (slot + 1) + " (" + scheme + ")";
+            player.transform.SetParent(transform, false);
+            var seat = player.GetComponent<SeatInput>();
+            seat.Init(player);
+            _seats[slot] = seat;
+            if (returning) sim.SetAway(slot, false); else sim.Join(slot);
+        }
+
+        private void Release(int i)
+        {
+            var seat = _seats[i];
+            _seats[i] = null;
+            if (seat == null) return;
+            seat.gameObject.SetActive(false); // Unpairs the device now; Destroy only runs at the end of the frame.
+            Destroy(seat.gameObject);
+        }
+
+        private bool IsPaired(InputDevice device)
+        {
+            foreach (var s in _seats)
+            {
+                if (s == null || s.Lost) continue;
+                foreach (var d in s.Player.devices) if (d == device) return true;
+            }
+            return false;
+        }
+
+        private bool SchemeTaken(string scheme)
+        {
+            foreach (var s in _seats) if (s != null && s.Player.currentControlScheme == scheme) return true;
+            return false;
+        }
+    }
+}

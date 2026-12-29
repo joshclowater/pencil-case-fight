@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Generic;
+
+namespace PencilCase.Sim
+{
+    /// <summary>Finds every hit first and applies them after, so trades are fair and slot order never matters.</summary>
+    public static class HitResolver
+    {
+        private struct Pending { public Fighter From, To; public HitDef Hit; public MoveId Move; }
+
+        // Reused between ticks to avoid garbage. Always empty outside Resolve.
+        [ThreadStatic] private static List<Pending> _pending;
+
+        public static void Resolve(GameSim sim)
+        {
+            var pending = _pending ??= new List<Pending>();
+            pending.Clear();
+            var list = sim.Fighters;
+            for (var i = 0; i < list.Count; i++)
+            {
+                var a = list[i];
+                if (a.State != FighterState.Attack || a.Freeze > 0) continue;
+                for (var h = 0; h < a.Move.Hits.Length; h++)
+                {
+                    var hit = a.Move.Hits[h];
+                    if (!a.IsActive(hit)) continue;
+                    var box = a.HitBox(hit);
+                    for (var k = 0; k < list.Count; k++)
+                    {
+                        var v = list[k];
+                        if (v.IsHero == a.IsHero || !v.CanBeHit || sim.IsAway(v)) continue;
+                        var key = v.Id * 8 + h;
+                        if (a.AlreadyHit.Contains(key) || !box.Overlaps(v.Hurtbox)) continue;
+                        a.AlreadyHit.Add(key);
+                        pending.Add(new Pending { From = a, To = v, Hit = hit, Move = a.Move.Id });
+                    }
+                }
+            }
+            foreach (var p in pending) if (p.To.Alive) Apply(p, sim);
+            pending.Clear();
+        }
+
+        private static void Apply(in Pending p, GameSim sim)
+        {
+            Fighter a = p.From, v = p.To; var h = p.Hit; var t = sim.Tuning;
+            // In a trade the attacker may already have been knocked out of its own move this tick.
+            var stillAttacking = a.State == FighterState.Attack;
+            if (stillAttacking) a.Freeze = Math.Max(a.Freeze, h.Hitstop);
+            var away = Math.Abs(v.Pos.X - a.Pos.X) < 0.05f || h.Offset.X != 0f ? a.Facing : Math.Sign(v.Pos.X - a.Pos.X);
+
+            if (v.State == FighterState.Block)
+            {
+                v.Vel.X = away * h.KnockX * 0.6f;
+                if (!h.Heavy) { sim.Emit(SimEventType.Blocked, v, a, 0); return; }
+                sim.Emit(SimEventType.Blocked, v, a, h.Damage * t.BlockHeavyDamage);
+                sim.Hurt(v, a, h.Damage * t.BlockHeavyDamage);
+                return;
+            }
+
+            if (a.IsHero && a.Airborne && stillAttacking)
+            {
+                a.AirJumps = Math.Max(a.AirJumps, 1);
+                if (p.Move != MoveId.Dive) a.Vel.Y = Math.Max(a.Vel.Y, t.AirHitFloat);
+            }
+            if (a.IsHero) sim.AddMeter(a, h.Meter);
+
+            sim.Emit(SimEventType.Hit, v, a, h.Damage * a.Stats.AttackPower);
+            sim.Hurt(v, a, h.Damage * a.Stats.AttackPower);
+            if (v.State == FighterState.Downed) return;
+            if (v.Armored) return; // No flinch and no freeze: four mashing players must not be able to pause the boss.
+
+            // A victim's hitstop cannot be extended or restarted at once, so a crowd cannot freeze it in place.
+            if (v.Freeze == 0 && v.FreezeCooldown == 0) { v.Freeze = h.Hitstop; v.FreezeCooldown = t.VictimFreezeCooldown; }
+            v.Facing = -away;
+
+            if (v.State == FighterState.Dead) { v.Vel = new Vec3(away * Math.Max(5f, h.KnockX), 6f, 0); return; }
+            if (v.IsHero) HitHero(v, h, away, t); else HitEnemy(v, h, away, a.Stats.AttackPower, sim);
+        }
+
+        private static void HitHero(Fighter v, HitDef h, int away, Tuning t)
+        {
+            var again = v.State == FighterState.Hitstun || v.SinceHitstun < t.HeroSecondHitWindow;
+            if (again || v.Airborne || h.Heavy)
+            {
+                // A second quick hit knocks a hero down with full protection, so nobody gets stun-locked.
+                v.Set(FighterState.Launched);
+                v.Vel = new Vec3(away * Math.Max(4f, h.KnockX), 5f, 0);
+                v.Invuln = Math.Max(v.Invuln, 2);
+                return;
+            }
+            v.Set(FighterState.Hitstun);
+            v.StunTicks = Math.Min(h.Hitstun, t.MaxHeroHitstun);
+            v.SinceHitstun = 0;
+            v.Vel = new Vec3(away * h.KnockX, 0, 0);
+        }
+
+        private static void HitEnemy(Fighter v, HitDef h, int away, float power, GameSim sim)
+        {
+            var t = sim.Tuning;
+            v.ComboHits++;
+            var knock = away * h.KnockX * power;
+            var cap = t.JuggleCap + t.JuggleCapPerExtraPlayer * (Math.Max(1, sim.OccupiedCount) - 1);
+            if (v.ComboHits >= cap)
+            {
+                v.JuggleDone = true;
+                v.Set(FighterState.Launched);
+                v.Vel = new Vec3(away * 6f, Math.Max(4f, v.Vel.Y), 0);
+                return;
+            }
+            if (v.Airborne || h.LaunchY != 0f)
+            {
+                var decay = (float)Math.Pow(t.JuggleLaunchDecay, v.ComboHits - 1);
+                float vy;
+                if (h.LaunchY < 0f) vy = v.Airborne ? h.LaunchY : 3f;
+                else vy = (h.LaunchY > 0f ? h.LaunchY * (1f + (power - 1f) * 0.5f) : t.JugglePop) * decay;
+                v.Set(FighterState.Launched);
+                v.Vel = new Vec3(knock, vy, 0);
+                return;
+            }
+            v.Set(FighterState.Hitstun);
+            v.StunTicks = h.Hitstun;
+            v.Vel = new Vec3(knock, 0, 0);
+        }
+    }
+}

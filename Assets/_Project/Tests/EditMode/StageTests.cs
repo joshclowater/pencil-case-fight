@@ -1,0 +1,216 @@
+using System;
+using NUnit.Framework;
+
+namespace PencilCase.Sim.Tests
+{
+    public class StageTests
+    {
+        [Test]
+        public void ScalingNeverMultipliesTwiceAndStaysEasierPerPlayer()
+        {
+            var t = new Tuning();
+            for (var n = 1; n <= 12; n++)
+            for (var p = 1; p <= 4; p++)
+            {
+                var s = WaveScaler.Scale(n, p, t); var m = WaveScaler.Multiplier(p, t);
+                Assert.AreEqual(n * m, s.Count * s.HpMultiplier, 0.001f);
+                Assert.GreaterOrEqual(s.HpMultiplier, 0.999f);
+                Assert.GreaterOrEqual(s.Count, n);
+                if (p > 1) Assert.Less(m / p, 1f);
+            }
+            Assert.AreEqual(1, WaveScaler.Scale(1, 4, t).Count, "never two bosses");
+            Assert.AreEqual(2.35f, WaveScaler.Scale(1, 99, t).HpMultiplier, 0.001f);
+        }
+
+        [Test]
+        public void HoppingInAndOutCannotWearDownTheBoss()
+        {
+            var r = BossRig(2); var boss = Boss(r); var max = boss.MaxHp;
+            for (var i = 0; i < 10; i++) { r.Sim.Join(2); r.Tick(30); r.Sim.Leave(2); r.Tick(30); Protect(r); }
+            Assert.AreEqual(max, boss.MaxHp, 0.01f);
+        }
+
+        [Test]
+        public void ARealDepartureEasesTheFightOnce()
+        {
+            var r = BossRig(4); var boss = Boss(r); var max = boss.MaxHp;
+            Assert.AreEqual(650 * 2.35f, max, 0.1f);
+            r.Sim.Leave(3); r.Sim.Leave(2);
+            for (var i = 0; i < 1500; i++) { Protect(r); r.Tick(); }
+            Assert.AreEqual(650 * 1.45f, boss.MaxHp, 0.1f);
+        }
+
+        [Test]
+        public void LeavingEasesAFullySpawnedWaveToTheNewPlayerCount([Values(1, 2, 3)] int remaining)
+        {
+            var r = new Rig(4);
+            while (!r.Sim.Stage.Locked) { for (var i = 0; i < 4; i++) r.Cmd[i] = new PlayerCommand(1, 0); r.Tick(); }
+            r.Tick(400);
+            for (var i = 3; i >= remaining; i--) r.Sim.Leave(i);
+            for (var i = 0; i < 650; i++) { Protect(r); r.Tick(); }
+            var total = 0f; foreach (var f in r.Sim.Fighters) if (!f.IsHero) total += f.MaxHp;
+            Assert.AreEqual(3 * 40 * r.Sim.Tuning.WaveMultiplier[remaining - 1], total, 0.5f);
+        }
+
+        [Test]
+        public void HeroesWinWhenTheLastTwoFallTogether()
+        {
+            var r = BossRig(1);
+            r.Sim.Hurt(Boss(r), r.Body(), 1e9f); r.HurtHero(0, 1000); r.Tick();
+            Assert.AreNotEqual(GamePhase.Continue, r.Sim.Phase);
+            r.Tick(80);
+            Assert.AreEqual(GamePhase.Results, r.Sim.Phase);
+        }
+
+        [Test]
+        public void ResultsHoldThenReplayAndLateJoinersWait()
+        {
+            var r = BossRig(1);
+            r.Sim.Hurt(Boss(r), r.Body(), 1e9f); r.Tick(80);
+            r.Sim.Join(1); r.Tick();
+            Assert.AreEqual(GamePhase.Results, r.Sim.Phase);
+            for (var i = 0; i < 170; i++) r.Press(i % 7 == 0 ? Btn.Attack : Btn.None);
+            Assert.AreEqual(GamePhase.Results, r.Sim.Phase);
+            r.Tick(20); r.Press(Btn.Attack);
+            Assert.AreEqual(GamePhase.Playing, r.Sim.Phase);
+            Assert.AreEqual(2, r.Sim.StandingCount);
+            Assert.AreEqual(0, r.Slot(0).Stats.KOs);
+        }
+
+        [Test]
+        public void ContentIsNeverChangedByPlaying()
+        {
+            var content = DefaultContent.Create(); var before = Sum(content);
+            var sim = new GameSim(content, DefaultContent.Heroes(), 3); sim.Join(0); sim.Join(1);
+            Bots.Play(sim, 5, 20000, false);
+            Assert.AreEqual(before, Sum(content), 0.0001);
+        }
+
+        [Test]
+        public void SameSeedSameGame()
+        {
+            string Run()
+            {
+                var s = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), 9); s.Join(0); s.Join(1);
+                Bots.Play(s, 11, 4000, true);
+                return s.Phase + " " + s.Stage.CameraX + " " + s.Slots[0].Stats.Damage + " " + s.Fighters.Count + " " + s.Slots[1].Body.Pos;
+            }
+            Assert.AreEqual(Run(), Run());
+        }
+
+        [Test]
+        public void AFullRunCanBeFinished([Values(1, 2, 3, 4)] int players)
+        {
+            for (uint seed = 1; seed <= 5; seed++)
+            {
+                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed);
+                for (var i = 0; i < players; i++) sim.Join(i);
+                var ticks = Bots.Play(sim, seed, 60 * 60 * 12, false);
+                Assert.AreEqual(GamePhase.Results, sim.Phase, $"seed {seed}: stuck in {sim.Stage.Phase} arena {sim.Stage.ArenaIndex} wave {sim.Stage.WaveIndex}");
+                TestContext.WriteLine($"{players}P seed {seed}: {ticks / 60f:0} s");
+            }
+        }
+
+        /// <summary>The soft-lock hunter: players join, leave, lose controllers and pause at random.</summary>
+        [Test]
+        public void ChaosNeverLocksUpTheGame([Values(1u, 2u, 3u, 4u)] uint batch)
+        {
+            for (var n = 0u; n < 15; n++)
+            {
+                var seed = batch * 100 + n;
+                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed); sim.Join(0);
+                Bots.Play(sim, seed, 60 * 60 * 15, true);
+                Assert.AreEqual(GamePhase.Results, sim.Phase, $"seed {seed}: stuck in {sim.Phase}/{sim.Paused}/{sim.Stage.Phase} arena {sim.Stage.ArenaIndex}");
+            }
+        }
+
+        private static Rig BossRig(int players)
+        {
+            var r = new Rig(players, false, 1, c => c.Arenas = new[] { new ArenaDef { LockX = 0.5f, Waves = c.Arenas[2].Waves } });
+            for (var i = 0; i < 400 && Boss(r) == null; i++) { r.Press(Btn.None, 1); Protect(r); }
+            Assert.IsNotNull(Boss(r));
+            return r;
+        }
+
+        private static void Protect(Rig r) { foreach (var s in r.Sim.Slots) s.Body.Invuln = 9999; }
+        private static Fighter Boss(Rig r) => r.Sim.Fighters.Find(f => f.Def != null && f.Def.Kind == EnemyKind.Boss);
+
+        private static double Sum(GameContent c)
+        {
+            double s = c.Tuning.MaxHp + c.Tuning.Gravity;
+            foreach (var m in c.HeroMoves) { s += m.Duration + m.ChainFrom; foreach (var h in m.Hits) s += h.Damage + h.From + h.Offset.X + h.Half.X; }
+            foreach (var e in c.Enemies) { s += e.MaxHp + e.Speed; foreach (var m in e.Moves) foreach (var h in m.Hits) s += h.Damage + h.To; }
+            return s;
+        }
+    }
+
+    /// <summary>Simple players: walk to the nearest enemy, mash, sometimes defend.</summary>
+    public static class Bots
+    {
+        public static int Play(GameSim sim, uint seed, int maxTicks, bool chaos)
+        {
+            var rng = new SimRandom(seed); var cmd = new PlayerCommand[4];
+            var t = 0;
+            for (; t < maxTicks && sim.Phase != GamePhase.Results; t++)
+            {
+                if (chaos) Chaos(sim, rng, t);
+                for (var i = 0; i < 4; i++) cmd[i] = Think(sim, sim.Slots[i], rng);
+                if (chaos && rng.Range(0, 900) == 0) cmd[rng.Range(0, 4)] = new PlayerCommand(0, 0, Btn.Start);
+                if (chaos && sim.Paused == PauseReason.Player && rng.Range(0, 40) == 0) for (var i = 0; i < 4; i++) if (sim.Slots[i].Occupied) { cmd[i] = new PlayerCommand(0, 0, Btn.Start); break; }
+                sim.Tick(cmd);
+                Check(sim);
+            }
+            return t;
+        }
+
+        private static void Chaos(GameSim sim, SimRandom rng, int t)
+        {
+            var i = rng.Range(0, 4);
+            switch (rng.Range(0, 500))
+            {
+                case 0: sim.Join(i); break;
+                case 1: sim.Leave(i); break;
+                case 2: sim.SetAway(i, true); break;
+                case 3: case 4: case 5: sim.SetAway(i, false); break;
+                case 6: if (sim.OccupiedCount == 0) sim.Join(i); break;
+            }
+        }
+
+        private static PlayerCommand Think(GameSim sim, PlayerSlot s, SimRandom rng)
+        {
+            if (!s.Occupied) return default;
+            if (sim.Phase != GamePhase.Playing) return new PlayerCommand(0, 0, rng.Range(0, 20) == 0 ? Btn.Jump : Btn.None);
+            Fighter best = null; var bestD = float.MaxValue;
+            foreach (var e in sim.Fighters)
+            {
+                if (e.IsHero || !e.Alive) continue;
+                var d = Math.Abs(e.Pos.X - s.Body.Pos.X) + Math.Abs(e.Pos.Z - s.Body.Pos.Z);
+                if (d < bestD) { bestD = d; best = e; }
+            }
+            if (best == null) return new PlayerCommand(1, 0);
+            var dx = best.Pos.X - s.Body.Pos.X; var dz = best.Pos.Z - s.Body.Pos.Z;
+            var x = Math.Abs(dx) > 1f ? Math.Sign(dx) : Math.Sign(dx) * 0.4f; var z = Math.Abs(dz) > 0.3f ? Math.Sign(dz) : 0;
+            var b = Btn.None;
+            if (Math.Abs(dx) < 1.8f && Math.Abs(dz) < 1f && rng.Range(0, 8) == 0) b |= Btn.Attack;
+            if (best.Telegraphing && Math.Abs(dx) < 3f && rng.Range(0, 30) == 0) b |= Btn.Guard;
+            if (rng.Range(0, 200) == 0) b |= Btn.Jump;
+            if (rng.Range(0, 200) == 0) b |= Btn.Special;
+            if (rng.Range(0, 400) == 0) b |= Btn.CycleHero;
+            return new PlayerCommand(x, z, b);
+        }
+
+        private static void Check(GameSim sim)
+        {
+            var t = sim.Tuning;
+            foreach (var f in sim.Fighters)
+            {
+                Assert.IsFalse(float.IsNaN(f.Pos.X + f.Pos.Y + f.Pos.Z));
+                Assert.GreaterOrEqual(f.Pos.Y, 0f);
+                Assert.That(f.Pos.Z, Is.InRange(0f, t.Depth));
+                if (!f.Entering) Assert.LessOrEqual(Math.Abs(f.Pos.X - sim.Stage.CameraX), t.HalfWidth + 0.01f, "off screen: " + f.Id);
+                if (f.IsHero) Assert.IsTrue(sim.Slots[f.Slot].Occupied && sim.Slots[f.Slot].Vital != Vital.Out);
+            }
+            foreach (var s in sim.Slots) if (s.Occupied && s.Vital == Vital.Standing) Assert.Greater(s.Body.Hp, 0f);
+        }
+    }
+}

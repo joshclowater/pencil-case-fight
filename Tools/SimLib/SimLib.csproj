@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles the game rules against the same API level and C# version Unity uses, so CI catches what Unity would reject. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>PencilCase.Sim</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="../../Assets/_Project/Scripts/Sim/**/*.cs" /></ItemGroup>
+</Project>

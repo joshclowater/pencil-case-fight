@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+
+namespace PencilCase.Sim.Tests
+{
+    public class CombatTests
+    {
+        private static List<MoveId> Mash(Rig r, int gap, int ticks, float x = 0, float z = 0)
+        {
+            var seen = new List<MoveId>(); MoveDef last = null; var lastTime = 0f;
+            for (var t = 0; t < ticks; t++)
+            {
+                r.Press(t % gap == 0 ? Btn.Attack : Btn.None, x, z);
+                var f = r.Body();
+                if (f.Move != null && (f.Move != last || f.MoveTime < lastTime)) seen.Add(f.Move.Id);
+                last = f.Move; lastTime = f.MoveTime;
+            }
+            return seen;
+        }
+
+        [Test]
+        public void MashingAloneRunsTheWholeCombo([Values(6, 8, 10, 20)] int gap, [Values(0, 1, 2, 3)] int hero)
+        {
+            var r = Rig.Empty(); r.Body().Stats = r.Sim.Heroes[hero];
+            var seen = Mash(r, gap, 220);
+            CollectionAssert.AreEqual(new[] { MoveId.Jab1, MoveId.Jab2, MoveId.Hook, MoveId.Finisher }, seen.GetRange(0, 4));
+        }
+
+        [Test]
+        public void WalkingInAnyDirectionWhileMashingStillGivesTheCombo()
+        {
+            foreach (var d in new[] { (0f, 1f), (0f, -1f), (0.7f, 0.7f), (1f, 0f), (-0.7f, -0.7f) })
+            {
+                var r = Rig.Empty();
+                r.Tick(); for (var i = 0; i < 15; i++) r.Press(Btn.None, d.Item1, d.Item2);
+                var seen = Mash(r, 8, 200, d.Item1, d.Item2);
+                CollectionAssert.AreEqual(new[] { MoveId.Jab1, MoveId.Jab2, MoveId.Hook, MoveId.Finisher }, seen.GetRange(0, 4), d.ToString());
+            }
+        }
+
+        [Test]
+        public void AWobblyStickWhileWalkingUpKeepsTheCombo()
+        {
+            var r = Rig.Empty(); for (var i = 0; i < 15; i++) r.Press(Btn.None, 0.36f, 0.9f);
+            for (var t = 0; t < 200; t++)
+            {
+                r.Press(t % 8 == 0 ? Btn.Attack : Btn.None, t % 5 < 2 ? 0.36f : 0.42f, 0.9f);
+                Assert.AreNotEqual(MoveId.Launcher, r.Body().Move?.Id);
+            }
+        }
+
+        [Test]
+        public void ASpikeOnTheTickOfALaunchCannotStrandAnyone()
+        {
+            var r = Rig.Empty(); var e = r.AddEnemy(EnemyKind.Dummy, 5f);
+            e.Set(FighterState.Launched); e.Pos.Y = 0; e.Vel = new Vec3(2, -12, 0);
+            r.Tick(120);
+            Assert.AreEqual(FighterState.Free, e.State);
+        }
+
+        [Test]
+        public void TwoUltimatesAtOnceDoNotWasteASecondMeter()
+        {
+            var r = Rig.Empty(2); r.AddEnemy(EnemyKind.Grunt, 2f);
+            r.Slot(0).Meter = r.Slot(1).Meter = 100;
+            r.Cmd[0] = r.Cmd[1] = new PlayerCommand(0, 0, Btn.Special); r.Tick();
+            Assert.AreEqual(0, r.Slot(0).Meter); Assert.AreEqual(100, r.Slot(1).Meter);
+        }
+
+        [Test]
+        public void TheBossSlamReachesAHoveringHero()
+        {
+            var r = Rig.Empty(); var b = r.AddEnemy(EnemyKind.Boss, 1.5f); b.Facing = -1;
+            b.StartMove(b.Def.Moves[0]); b.MoveTime = 53.5f;
+            r.Body().Pos.Y = 2.8f; r.Tick(3);
+            Assert.Less(r.Body().Hp, 100f);
+        }
+
+        [Test]
+        public void AFreshFlickGivesLauncherAndSweep()
+        {
+            var r = Rig.Empty(); r.Press(Btn.None, 0, 1); r.Press(Btn.Attack, 0, 1);
+            Assert.AreEqual(MoveId.Launcher, r.Body().Move.Id);
+            r = Rig.Empty(); r.Press(Btn.Attack, 0, -1);
+            Assert.AreEqual(MoveId.Sweep, r.Body().Move.Id);
+        }
+
+        [Test]
+        public void OneSwingHitsATargetOnce([Values(0.5f, 1f, 2f, 5f)] float speed)
+        {
+            var r = Rig.Empty(); r.Body().Stats = new HeroStats(1, 1, speed, 1);
+            var e = r.AddEnemy(EnemyKind.Dummy, 1f);
+            r.Press(Btn.Attack); r.Tick(50);
+            Assert.AreEqual(200 - 5, e.Hp, 0.01f);
+        }
+
+        [Test]
+        public void LauncherThenJumpAllowsAnAirCombo()
+        {
+            var r = Rig.Empty(); var e = r.AddEnemy(EnemyKind.Dummy, 0.9f);
+            r.Press(Btn.Attack, 0, 1);
+            for (var i = 0; i < 30 && e.State != FighterState.Launched; i++) r.Tick();
+            Assert.AreEqual(FighterState.Launched, e.State);
+            r.Press(Btn.Jump);
+            for (var i = 0; i < 40; i++) r.Press(i % 8 == 0 ? Btn.Attack : Btn.None);
+            Assert.GreaterOrEqual(r.Count(SimEventType.Hit), 3);
+        }
+
+        [Test]
+        public void JugglesAlwaysEnd([Values(1, 2, 3, 4)] int players)
+        {
+            var r = Rig.Empty(players);
+            var e = r.AddEnemy(EnemyKind.Dummy, 0.5f, 0, 1e9f);
+            var rng = new SimRandom(7); int stuck = 0, worst = 0;
+            for (var t = 0; t < 6000; t++)
+            {
+                for (var i = 0; i < players; i++)
+                {
+                    var b = r.Body(i);
+                    var x = Math.Sign(e.Pos.X - b.Pos.X);
+                    var flick = rng.Range(0, 4) == 0 ? 1f : 0f;
+                    r.Cmd[i] = new PlayerCommand(flick > 0 ? 0 : x, flick, rng.Range(0, 7) == 0 ? Btn.Attack : rng.Range(0, 25) == 0 ? Btn.Jump : Btn.None);
+                    b.Hp = b.MaxHp;
+                }
+                r.Tick();
+                stuck = e.State == FighterState.Free ? 0 : stuck + 1;
+                worst = Math.Max(worst, stuck);
+            }
+            Assert.Less(worst, 900, "an enemy must get back up within 15 s of non-stop hits");
+        }
+
+        [Test]
+        public void MashingPlayersCannotFreezeTheBoss()
+        {
+            var r = Rig.Empty(4);
+            var boss = r.AddEnemy(EnemyKind.Boss, 1.5f, 0, 1e6f); boss.Cooldown = 0;
+            var swung = false;
+            for (var t = 0; t < 600; t++)
+            {
+                for (var i = 0; i < 4; i++) { r.Cmd[i] = new PlayerCommand(1, 0, (t + i * 2) % 7 == 0 ? Btn.Attack : Btn.None); r.Body(i).Invuln = 5; }
+                r.Tick();
+                Assert.AreEqual(0, boss.Freeze);
+                swung |= boss.State == FighterState.Attack && boss.MoveTime > boss.Move.Hits[0].From;
+            }
+            Assert.IsTrue(swung);
+            Assert.Less(boss.Hp, 1e6f);
+        }
+
+        [Test]
+        public void BlockStopsNormalHitsAndSoftensHeavyOnes()
+        {
+            foreach (var kind in new[] { EnemyKind.Grunt, EnemyKind.Boss })
+            {
+                var r = Rig.Empty(); var e = r.AddEnemy(kind, 1.2f);
+                e.Facing = -1; e.StartMove(e.Def.Moves[0]);
+                r.Press(Btn.Guard); for (var i = 0; i < 80; i++) r.Hold(Btn.Guard);
+                var expected = kind == EnemyKind.Grunt ? 100f : 100f - e.Def.Moves[0].Hits[0].Damage * 0.25f;
+                Assert.AreEqual(expected, r.Body().Hp, 0.01f, kind.ToString());
+                Assert.AreEqual(1, r.Count(SimEventType.Blocked), kind.ToString());
+            }
+        }
+
+        [Test]
+        public void TradingBlowsHurtsBothSides()
+        {
+            foreach (var move in new[] { MoveId.Jab1, MoveId.Air1 })
+            {
+                var r = Rig.Empty(); var f = r.Body(); var e = r.AddEnemy(EnemyKind.Grunt, 1f);
+                if (move == MoveId.Air1) { f.Pos.Y = 0.3f; f.Vel.Y = 1f; }
+                f.StartMove(r.Sim.Content.HeroMove(move)); f.MoveTime = 4.5f;
+                e.StartMove(e.Def.Moves[0]); e.MoveTime = 30.5f;
+                r.Tick();
+                Assert.Less(f.Hp, 100f); Assert.Less(e.Hp, 40f);
+            }
+        }
+
+        [Test]
+        public void HeroesCannotBeStunLocked()
+        {
+            var r = Rig.Empty();
+            var gang = new[] { r.AddEnemy(EnemyKind.Grunt, 1f), r.AddEnemy(EnemyKind.Grunt, -1f), r.AddEnemy(EnemyKind.Grunt, 1f, 0.1f) };
+            gang[1].Facing = 1;
+            for (var i = 0; i < 3; i++) { gang[i].StartMove(gang[i].Def.Moves[0]); gang[i].MoveTime = i * 8; }
+            var hits = 0;
+            for (var t = 0; t < 200; t++) { r.Tick(); foreach (var ev in r.Sim.Events) if (ev.Type == SimEventType.Hit) hits++; }
+            Assert.AreEqual(2, hits, "one flinch, then a protected knockdown");
+        }
+
+        [Test]
+        public void MeterFillsFromHitsAndTheUltimateClearsTheScreen()
+        {
+            var r = Rig.Empty(); var dummy = r.AddEnemy(EnemyKind.Dummy, 1f, 0, 1e6f);
+            for (var t = 0; t < 1500 && r.Slot().Meter < 100; t++) r.Press(t % 8 == 0 ? Btn.Attack : Btn.None, Math.Sign(dummy.Pos.X - r.Body().Pos.X));
+            Assert.AreEqual(100, r.Slot().Meter, "meter fills by fighting");
+            var boss = r.AddEnemy(EnemyKind.Boss, 3f);
+            var far = r.AddEnemy(EnemyKind.Grunt, -4f, 1f);
+            r.Press(Btn.Attack); r.Tick(3); // Must also work out of an attack.
+            r.Press(Btn.Special);
+            Assert.AreEqual(FighterState.Ultimate, r.Body().State);
+            for (var t = 0; t < 69; t++) { Assert.IsFalse(r.Body().CanBeHit); r.Tick(); }
+            Assert.IsFalse(dummy.Alive); Assert.IsFalse(far.Alive);
+            Assert.AreEqual(boss.MaxHp - 120, boss.Hp, 0.01f);
+            Assert.AreEqual(0, r.Slot().Meter);
+        }
+
+        [Test]
+        public void SpecialWithoutMeterSpinsAndEarnsNothing()
+        {
+            var r = Rig.Empty(); var a = r.AddEnemy(EnemyKind.Dummy, 1f); var b = r.AddEnemy(EnemyKind.Dummy, -1f);
+            r.Press(Btn.Special); r.Tick(45);
+            Assert.AreEqual(188, a.Hp, 0.01f); Assert.AreEqual(188, b.Hp, 0.01f);
+            Assert.AreEqual(0, r.Slot().Meter);
+        }
+
+        [Test]
+        public void HeroesDifferOnlyByTheirFourNumbers()
+        {
+            var r = Rig.Empty(4);
+            for (var i = 0; i < 4; i++) Assert.AreEqual(100, r.Body(i).MaxHp);
+            float Reach(int hero) { var f = r.Body(hero); f.Facing = 1; var b = f.HitBox(r.Sim.Content.HeroMove(MoveId.Jab1).Hits[0]); return b.Center.X + b.Half.X - f.Pos.X; }
+            Assert.Greater(Reach(3), Reach(0));
+        }
+    }
+}
