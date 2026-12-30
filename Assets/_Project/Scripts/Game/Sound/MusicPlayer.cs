@@ -8,15 +8,14 @@ namespace PencilCase.Game.Sound
     /// <summary>One tune at a time, with a short crossfade between them, and hero solos that briefly take over.</summary>
     public sealed class MusicPlayer
     {
-        private const float FadeSeconds = 0.6f, DuckSeconds = 0.25f, SoloEndSeconds = 0.6f, SoloStopSeconds = 0.15f;
+        private const float FadeSeconds = 0.6f, DuckSeconds = 0.25f, SoloEndSeconds = 0.6f;
 
         private readonly SoundSet _set;
         private readonly AudioSource[] _decks = new AudioSource[2];
         private readonly float[] _fades = new float[2];
         private int _deck;
         private readonly AudioSource _solo;
-        private float _age, _duck = 1f, _hush = 1f, _soloAge, _soloFade;
-        private bool _soloCut;
+        private float _age, _duck = 1f, _hush = 1f, _soloAge;
 
         public Tune Playing { get; private set; }
         public AudioClip Clip => _decks[_deck].clip;
@@ -42,7 +41,7 @@ namespace PencilCase.Game.Sound
         public void Solo(AudioClip clip)
         {
             if (clip == null) return;
-            Soloing = clip; _soloAge = 0f; _soloFade = 1f; _soloCut = false;
+            Soloing = clip; _soloAge = 0f;
             _solo.clip = clip;
             _solo.Play();
         }
@@ -61,8 +60,7 @@ namespace PencilCase.Game.Sound
             _duck = Mathf.MoveTowards(_duck, duck, dt / DuckSeconds);
             _soloAge += dt;
             if (Soloing != null && _soloAge >= Soloing.length - SoloEndSeconds) Soloing = null; // The last note rings under the returning music.
-            _soloFade = Mathf.MoveTowards(_soloFade, _soloCut ? 0f : 1f, dt / SoloStopSeconds);
-            _solo.volume = _soloFade * _duck * _set.musicVolume;
+            _solo.volume = _duck * _set.musicVolume;
             _hush = Mathf.MoveTowards(_hush, Soloing != null ? 0f : 1f, dt / DuckSeconds);
             for (var i = 0; i < _decks.Length; i++)
             {
@@ -75,7 +73,12 @@ namespace PencilCase.Game.Sound
         private void Switch(Tune tune)
         {
             Playing = tune; _age = 0f;
-            if (tune != Tune.Stage && tune != Tune.Boss) { Soloing = null; _soloCut = true; _hush = 1f; } // The fanfare must not wait for a solo to end.
+            if (tune != Tune.Stage && tune != Tune.Boss)
+            {
+                // The fanfare must not wait for a solo to end, nor wake the tune the solo had silenced.
+                Soloing = null; _solo.Stop();
+                _fades[_deck] *= _hush; _hush = 1f;
+            }
             var clip = For(tune);
             if (clip == Clip && _decks[_deck].isPlaying) return; // From the scores back to the title: just keep playing.
             _deck = 1 - _deck;
