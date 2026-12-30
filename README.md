@@ -19,7 +19,7 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 | Move | Stick / D-pad | WASD | Arrows |
 | Attack | X | F | , |
 | Jump | A | Space | . |
-| Special / Ultimate | Y | G | / |
+| Ultimate | Y | G | / |
 | Dodge / Block | B or RB | H or Left Shift | M or Right Shift |
 | Swap hero | LB | Q | N |
 | How to Play (on the title screen) | Y | Tab | |
@@ -28,7 +28,7 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 - **Dodge or Block:** with a direction held it dodges, without one it blocks.
 - **Launcher / sweep:** flick up or down, then Attack. In the air, flick down and Attack to dive.
 - **Dash-Attack:** Attack during a dodge.
-- **Special:** a spin, or the Ultimate once the blue bar is full.
+- **Ultimate:** needs a full blue bar and an enemy on screen. Pressed before the bar is full, nothing happens except that the bar shakes.
 - **Back to the title:** the last player holds Menu, Tab or Enter.
 - **Revive:** stand next to a teammate who is down.
 
