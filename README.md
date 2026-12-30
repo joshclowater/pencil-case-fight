@@ -26,6 +26,7 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 | Pause (tap) / leave (hold 2 s) | Menu | Tab | Enter |
 
 - **Dodge or Block:** with a direction held it dodges, without one it blocks.
+- **Attack:** always goes the way you are facing. You stay put unless you also push forward.
 - **Launcher / sweep:** flick up or down, then Attack. In the air, flick down and Attack to dive.
 - **Dash-Attack:** Attack during a dodge.
 - **Ultimate:** needs a full blue bar and an enemy on screen. Pressed before the bar is full, nothing happens except that the bar shakes.

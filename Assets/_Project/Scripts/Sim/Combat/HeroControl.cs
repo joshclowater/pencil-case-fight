@@ -96,16 +96,19 @@ namespace PencilCase.Sim
             // Where the stick is now beats where it was when the button went down.
             var x = Math.Abs(stickX) > Dead ? stickX : p.X;
             if (Math.Abs(x) > Dead) f.Facing = x > 0 ? 1 : -1;
-            Assist(f, Math.Abs(x) > Dead, sim);
+            Assist(f, sim);
             f.StartMove(sim.Content.HeroMove(id));
             f.ComboNext = f.Move.Next;
             f.ComboMemory = t.ComboMemory;
-            if (id == MoveId.Dive) f.Vel = new Vec3(f.Facing * 3f, -16f, 0f);
+            if (id == MoveId.Dive) f.Vel = new Vec3(0f, -16f, 0f);
             else if (!f.Airborne) f.Vel = new Vec3(0, 0, 0);
         }
 
-        /// <summary>Turns toward the closest enemy and lines up depth a little, so near misses still land.</summary>
-        private static void Assist(Fighter f, bool facingChosen, GameSim sim)
+        /// <summary>
+        /// Lines up depth a little with the closest enemy in front, so near misses still land. Never turns the hero:
+        /// attacks always go the way the player is facing.
+        /// </summary>
+        private static void Assist(Fighter f, GameSim sim)
         {
             var t = sim.Tuning;
             f.SlideZ = 0f;
@@ -115,12 +118,11 @@ namespace PencilCase.Sim
                 if (e.IsHero || !e.CanBeHit) continue;
                 var dx = e.Pos.X - f.Pos.X; var dz = e.Pos.Z - f.Pos.Z;
                 if (Math.Abs(dx) > t.AssistRangeX || Math.Abs(dz) > t.AssistRangeZ) continue;
-                if (facingChosen && dx * f.Facing < -0.2f) continue;
+                if (dx * f.Facing < -0.2f) continue;
                 var score = Math.Abs(dx) + Math.Abs(dz) * 1.5f;
                 if (score < bestScore) { bestScore = score; best = e; }
             }
             if (best == null) return;
-            if (!facingChosen && Math.Abs(best.Pos.X - f.Pos.X) > 0.05f) f.Facing = best.Pos.X > f.Pos.X ? 1 : -1;
             f.SlideZ = MathS.Clamp(best.Pos.Z - f.Pos.Z, -t.AssistSlideZ, t.AssistSlideZ);
         }
 
@@ -226,9 +228,12 @@ namespace PencilCase.Sim
                     Steer(f, c, t);
                     f.PrevMoveTime = f.MoveTime;
                     f.MoveTime += f.Stats.AttackSpeed;
-                    if (f.Move.Id != MoveId.Dive)
+                    // An attack only carries the hero forward while the player is pushing that way.
+                    var pushing = c.MoveX * f.Facing > Dead;
+                    if (f.Move.Id == MoveId.Dive) f.Vel.X = pushing ? f.Facing * 3f : 0f;
+                    else
                     {
-                        var lunging = f.MoveTime > f.Move.LungeFrom && f.PrevMoveTime < f.Move.LungeTo;
+                        var lunging = pushing && f.MoveTime > f.Move.LungeFrom && f.PrevMoveTime < f.Move.LungeTo;
                         Walk(c, out var stepX, out var stepZ);
                         var share = f.Move.Id == MoveId.DashAttack ? 0f : t.AttackMove * f.Stats.MoveSpeed;
                         // Never strolls through the enemy it is hitting, or the rest of the combo would miss.

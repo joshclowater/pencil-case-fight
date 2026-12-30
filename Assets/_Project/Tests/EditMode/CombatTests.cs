@@ -90,6 +90,50 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
+        public void AttackingNeverTurnsTowardAnEnemyBehind([Values(1, -1)] int facing)
+        {
+            var r = Rig.Empty(); r.Press(Btn.None, facing); r.Tick();
+            var behind = r.AddEnemy(EnemyKind.Dummy, -1f * facing);
+            for (var t = 0; t < 120; t++) { r.Press(t % 8 == 0 ? Btn.Attack : Btn.None); Assert.AreEqual(facing, r.Body().Facing); }
+            Assert.AreEqual(behind.MaxHp, behind.Hp);
+        }
+
+        private static float Travel(MoveId id, float x)
+        {
+            var r = Rig.Empty(); var f = r.Body(); var from = f.Pos.X;
+            f.StartMove(r.Sim.Content.HeroMove(id));
+            while (f.State == FighterState.Attack) r.Press(Btn.None, x);
+            return f.Pos.X - from;
+        }
+
+        [Test]
+        public void GroundAttacksOnlyMoveForwardWhilePushingForward(
+            [Values(MoveId.Jab1, MoveId.Jab2, MoveId.Hook, MoveId.Finisher, MoveId.Launcher, MoveId.Sweep, MoveId.DashAttack)] MoveId id)
+        {
+            Assert.AreEqual(0f, Travel(id, 0), 0.001f);
+            Assert.Greater(Travel(id, 1), 0.2f);
+        }
+
+        [Test]
+        public void DivesGoStraightDownUnlessPushingForward([Values(0f, 1f)] float x)
+        {
+            var r = Rig.Empty(); var f = r.Body(); f.Pos.Y = 3f; r.Tick(); var from = f.Pos.X;
+            r.Press(Btn.Attack, 0, -1);
+            Assert.AreEqual(MoveId.Dive, f.Move.Id);
+            while (f.State == FighterState.Attack) r.Press(Btn.None, x);
+            if (x == 0f) Assert.AreEqual(from, f.Pos.X, 0.001f); else Assert.Greater(f.Pos.X, from + 0.2f);
+        }
+
+        [Test]
+        public void StandingStillTheWholeComboStillLands([Values(0.6f, 0.9f, 1.2f)] float distance, [Values(0, 1, 2, 3)] int hero)
+        {
+            var r = Rig.Empty(); r.Body().Stats = r.Sim.Heroes[hero];
+            r.AddEnemy(EnemyKind.Dummy, distance);
+            for (var t = 0; t < 100 && r.Count(SimEventType.Hit) < 4; t++) r.Press(t % 8 == 0 ? Btn.Attack : Btn.None);
+            Assert.AreEqual(4, r.Count(SimEventType.Hit));
+        }
+
+        [Test]
         public void AWobblingStickDoesNotSpinTheHero()
         {
             var r = Rig.Empty(); var rng = new SimRandom(3); int turns = 0, last = 1;
