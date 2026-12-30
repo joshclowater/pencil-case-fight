@@ -18,3 +18,4 @@ Tools/**/obj/
 TestResults/
 .env
 *.env.local
+__pycache__/

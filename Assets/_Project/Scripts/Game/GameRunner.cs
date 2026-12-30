@@ -1,6 +1,7 @@
 using PencilCase.Game.Config;
 using PencilCase.Game.Hud;
 using PencilCase.Game.Input;
+using PencilCase.Game.Sound;
 using PencilCase.Game.Views;
 using PencilCase.Sim;
 using UnityEngine;
@@ -30,6 +31,7 @@ namespace PencilCase.Game
         private BeltView _belt;
         private HudView _hud;
         private TitleView _title;
+        private SoundView _sound;
         private float _time;
 
         /// <summary>The running game. Read it; do not change it.</summary>
@@ -50,6 +52,8 @@ namespace PencilCase.Game
             _hud.Init(config);
             _title = new GameObject("Title View").AddComponent<TitleView>();
             _title.Init(config);
+            _sound = new GameObject("Sound View").AddComponent<SoundView>();
+            _sound.Init(config);
             NewSim(startInTraining);
         }
 
@@ -60,6 +64,7 @@ namespace PencilCase.Game
             _time = 0;
             if (old == null) return;
             _belt.Clear();
+            _sound.Clear();
             foreach (var s in old.Slots) if (s.Occupied) _sim.Join(s.Index, s.HeroIndex);
         }
 
@@ -81,6 +86,7 @@ namespace PencilCase.Game
                 foreach (var e in _sim.Events) if (e.Type == SimEventType.HeroChanged) _belt.Rebuild(e.Id, config.heroes[(int)e.Value]);
                 _belt.OnEvents(_sim);
                 _hud.OnEvents(_sim);
+                _sound.OnTick(_sim);
             }
 
             var running = _sim.Phase == GamePhase.Playing && _sim.Paused == PauseReason.None;
@@ -89,6 +95,7 @@ namespace PencilCase.Game
             if (!onTitle) _hud.ShowHelp = false; else if (InputHub.HelpPressed()) _hud.ShowHelp = !_hud.ShowHelp;
             _title.Render(onTitle);
             _hud.Render(_sim, gameCamera);
+            _sound.Render(_sim, _hud.ShowHelp, _hud.TitleStamped);
         }
 
         private void CopyStats()

@@ -9,7 +9,7 @@ namespace PencilCase.Sim.Tests
     {
         private static IEnumerable<MoveId> Attacks()
         {
-            for (var id = MoveId.Jab1; id <= MoveId.Spin; id++) yield return id;
+            for (var id = MoveId.Jab1; id <= MoveId.Dive; id++) yield return id;
         }
 
         /// <summary>Puts the hero into a move at a given move tick, as if it had been played normally.</summary>

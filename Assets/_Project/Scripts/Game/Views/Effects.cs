@@ -7,13 +7,15 @@ namespace PencilCase.Game.Views
     /// <summary>Short-lived drawings: hit stars, dust, sparkles and rings. Reuses its sprites.</summary>
     public sealed class Effects
     {
+        /// <summary>Damage from here on looks and sounds like a big hit.</summary>
+        public const float BigHit = 11f;
+
         private sealed class Bit
         {
             public SpriteRenderer Renderer;
             public float Age, Life, From, To, Spin, Fall;
             public Vector3 Velocity;
             public Color Color;
-            public bool Flat;
         }
 
         private readonly Transform _parent;
@@ -29,7 +31,7 @@ namespace PencilCase.Game.Views
             if (b == null) _bits.Add(b = new Bit { Renderer = Draw.Sprite(_parent, "Effect", sprite, _art.cutout, order, color) });
             b.Renderer.enabled = true; b.Renderer.sprite = sprite; b.Renderer.sortingOrder = order; b.Renderer.color = b.Color = color;
             b.Renderer.transform.SetPositionAndRotation(at, ViewMap.Upright * Quaternion.Euler(0, 0, Random.Range(-25f, 25f)));
-            b.Flat = false; b.Age = 0; b.Life = life; b.From = from; b.To = to; b.Spin = 0; b.Fall = 0; b.Velocity = Vector3.zero;
+            b.Age = 0; b.Life = life; b.From = from; b.To = to; b.Spin = 0; b.Fall = 0; b.Velocity = Vector3.zero;
             Apply(b);
             return b;
         }
@@ -68,17 +70,6 @@ namespace PencilCase.Game.Views
             }
         }
 
-        /// <summary>A ring sweeping outward on the floor to the real reach of a spin attack.</summary>
-        public void Whirl(Vector3 ground, float reach, int pulse, Color color)
-        {
-            color.a = 0.95f;
-            var b = Add(_art.playerRing, ground, reach * 0.7f, reach * 2.1f, 0.24f, color, ViewMap.ShadowOrder + 4);
-            b.Flat = true;
-            b.Renderer.transform.rotation = ViewMap.Flat;
-            Spray(_art.sparkle, ground + Vector3.up * 0.7f, 3, 0.4f, 4.5f, Color.white);
-            Dust(ground, pulse % 2 == 0 ? 1.5f : -1.5f, 1);
-        }
-
         public void Sparkles(Vector3 at, int count, Color color) => Spray(_art.sparkle, at, count, 0.45f, 3f, color);
 
         public void Hearts(Vector3 at)
@@ -108,7 +99,7 @@ namespace PencilCase.Game.Views
                 if (b.Age >= b.Life) { b.Renderer.enabled = false; continue; }
                 b.Velocity += Vector3.down * b.Fall * dt;
                 b.Renderer.transform.position += b.Velocity * dt;
-                if (!b.Flat) b.Renderer.transform.Rotate(0, 0, b.Spin * dt);
+                b.Renderer.transform.Rotate(0, 0, b.Spin * dt);
                 Apply(b);
             }
         }

@@ -1,5 +1,9 @@
 name: Rule tests
-on: [push, pull_request]
+# Once per pull request update, and once more when it lands on main.
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:

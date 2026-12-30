@@ -11,6 +11,11 @@ All images: Texture Type **Sprite**, Mode **Single**, Pixels Per Unit **100**, M
 - Pivot **Bottom** for everything in `Heroes`, **Custom** (0.79, 0.94) for `Foot` and (0.78, 0.97) for `Claw`, **Center** for the rest.
 - `Danger` also needs a sprite border of 40 on every side.
 
+## Sound import (`Audio/`)
+- **`Sfx`:** Load Type **Decompress On Load**, Compression **PCM**.
+- **`*Music.wav`:** Load Type **Compressed In Memory**, Compression **Vorbis**, Quality **60**.
+- **Project Settings > Audio > DSP Buffer Size:** **Good latency**, so hits are heard when they land.
+
 ## Assets
 | Asset | How |
 |---|---|
@@ -18,7 +23,7 @@ All images: Texture Type **Sprite**, Mode **Single**, Pixels Per Unit **100**, M
 | `Materials/Puppet.mat` | New material using shader `PencilCase/Puppet` |
 | `Config/Rigs/*.asset` (8) | *Create > Pencil Case > Puppet Rig*. The joints come from `RigDefaults.cs`, so let the setup command make these |
 | `Config/Hero_*.asset` (4) | *Create > Pencil Case > Character Profile*. Set name, sliders, portrait sprite and rig |
-| `Config/GameConfig.asset` | *Create > Pencil Case > Game Config*. Its move, enemy and wave numbers come from `DefaultContent.cs`, so let the setup command make this one |
+| `Config/GameConfig.asset` | *Create > Pencil Case > Game Config*. Its move, enemy and wave numbers come from `DefaultContent.cs` and its volumes from `SoundDefaults.cs`, so let the setup command make this one |
 | `Prefabs/SeatInput.prefab` | Empty object with **Player Input** and **Seat Input** |
 
 **Player Input** on the prefab: Actions `PencilCase`, Default Map `Gameplay`, Auto-Switch **off**, Behavior **Invoke C Sharp Events**.

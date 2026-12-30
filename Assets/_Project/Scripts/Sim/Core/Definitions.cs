@@ -4,10 +4,11 @@ namespace PencilCase.Sim
 {
     // Plain serializable data. Unity ScriptableObjects wrap these; the sim only ever reads them.
 
+    /// <summary>Saved by number in GameConfig, so the numbers must not move. 12 was a spin attack.</summary>
     public enum MoveId
     {
-        None, Jab1, Jab2, Hook, Finisher, Launcher, Sweep, DashAttack, Air1, Air2, Air3, Dive, Spin,
-        GruntSwing, BruteSmash, BossSlam, BossCharge
+        None, Jab1, Jab2, Hook, Finisher, Launcher, Sweep, DashAttack, Air1, Air2, Air3, Dive,
+        GruntSwing = 13, BruteSmash, BossSlam, BossCharge
     }
 
     public enum EnemyKind { Grunt, Brute, Boss, Dummy }
@@ -158,7 +159,7 @@ namespace PencilCase.Sim
         public string Validate()
         {
             if (Tuning == null || HeroMoves == null || Enemies == null || Arenas == null) return "GameConfig has empty sections.";
-            for (var id = MoveId.Jab1; id <= MoveId.Spin; id++)
+            for (var id = MoveId.Jab1; id <= MoveId.Dive; id++)
             {
                 var found = false;
                 foreach (var m in HeroMoves)

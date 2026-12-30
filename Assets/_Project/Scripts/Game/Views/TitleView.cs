@@ -14,7 +14,7 @@ namespace PencilCase.Game.Views
         private sealed class Actor { public Fighter Body; public PlayerSlot Slot; public FighterView View; }
 
         private const float Tick = 1f / 60f, EscapeSeconds = 2.2f;
-        private static readonly MoveId[] Tricks = { MoveId.Finisher, MoveId.None, MoveId.Launcher, MoveId.Spin };
+        private static readonly MoveId[] Tricks = { MoveId.Finisher, MoveId.None, MoveId.Launcher, MoveId.Sweep };
 
         private GameConfig _config;
         private Effects _effects;

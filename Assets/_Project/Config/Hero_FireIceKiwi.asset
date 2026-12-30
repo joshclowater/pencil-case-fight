@@ -21,3 +21,4 @@ MonoBehaviour:
   sprite: {fileID: 21300000, guid: 164c38276538247be9567a15915bd6f5, type: 3}
   rig: {fileID: 11400000, guid: 22630926c333a4b36827c4cbf8f3823d, type: 2}
   viewPrefab: {fileID: 0}
+  ultimateMusic: {fileID: 8300000, guid: 6d2c6d44b1fb74a6f93d4176fb1828af, type: 3}

@@ -1,0 +1,435 @@
+"""Makes every sound effect as a mono WAV in Assets/_Project/Audio/Sfx.
+
+    python3 Tools/Audio/make_sfx.py              writes all of them
+    python3 Tools/Audio/make_sfx.py Jump Land    writes only those
+
+One function per sound, named after its file. Each gets its length in samples and its own seeded random source.
+The game finds sounds by name, so renaming a function renames the file and breaks the link.
+"""
+import sys
+import zlib
+
+import numpy as np
+
+from synth import band, decay, glide, mix, noise, note, save, secs, sine, tidy
+
+RATE = 44100
+SOUNDS = {}
+
+
+def sound(seconds, top=9000, fade_out=0.03):
+    """Registers a sound. 'top' takes the fizz off above that frequency."""
+    def add(make):
+        SOUNDS[make.__name__] = (make, seconds, top, fade_out)
+        return make
+    return add
+
+
+def build(name):
+    make, seconds, top, fade_out = SOUNDS[name]
+    # Seeding from the name keeps a sound the same whichever others are made with it.
+    x = make(at(seconds), np.random.default_rng(zlib.crc32(name.encode())))
+    return tidy(no_rumble(band(x, RATE, high=top)), RATE, fade_out=fade_out)
+
+
+# ---- Building blocks ----
+
+def at(seconds):
+    return int(round(seconds * RATE))
+
+
+def no_rumble(x, cut=35):
+    """Drops offset and sub-bass. Unlike band() it only looks backwards, so a thump gets no swell before it."""
+    size = 2 ** int(np.ceil(np.log2(len(x) * 2)))
+    f = np.fft.rfftfreq(size, 1 / RATE)
+    return np.fft.irfft(np.fft.rfft(x, size) * (1j * f / (1j * f + cut)), size)[:len(x)]
+
+
+def path(n, *points):
+    """Straight lines through (seconds, level) points."""
+    return np.interp(secs(n / RATE, RATE), *zip(*points))
+
+
+def hump(n, top=0.4, sharp=1.5):
+    """Smooth swell from silence and back, loudest at 'top' (0..1) of the way through."""
+    x = np.linspace(0, 1, n)
+    return np.sin(np.pi / 2 * np.minimum(x / top, (1 - x) / (1 - top))) ** sharp
+
+
+def hiss(n, rng, low, high):
+    """Noise between two frequencies, always about equally loud."""
+    x = band(noise(n, rng), RATE, low, high)
+    return 0.3 * x / x.std()
+
+
+def breeze(centre, rng, width=0.55):
+    """Noise whose colour follows a changing frequency: fixed bands faded in and out. Width is in octaves."""
+    out, total = 0, 0
+    for f in 2 ** np.arange(6.5, 13.1, 0.5):
+        level = np.exp(-0.5 * (np.log2(f / centre) / width) ** 2)
+        out = out + hiss(len(centre), rng, f / 1.3, f * 1.3) * level
+        total = total + level ** 2
+    return out / np.sqrt(total)
+
+
+def sing(freq, *mouth):
+    """Buzzy voice shaped by (frequency, width, level) resonances, which is what makes it say 'oh' or 'wah'."""
+    turn = 2 * np.pi * np.cumsum(freq) / RATE
+    out = 0
+    for k in range(1, int(5000 / freq.min()) + 1):
+        level = sum(g * np.exp(-((k * freq - f) / w) ** 2) for f, w, g in mouth)
+        out = out + np.sin(k * turn) * level * (k * freq < 6000) / np.sqrt(k)
+    return out
+
+
+def wobble(n, speed, depth):
+    """Pitch multiplier that wavers by 'depth' (0.05 is about a semitone)."""
+    return 1 + depth * np.sin(2 * np.pi * speed * secs(n / RATE, RATE))
+
+
+def chime(name, seconds, ring=0.08, bright=0.2, over=3.93):
+    """Struck toy note. An overtone at 3.93 sounds like wood, 2.76 like a small bell."""
+    n, f = at(seconds), note(name)
+    return sine(f, RATE, n) * decay(n, RATE, ring) + bright * sine(f * over, RATE, n) * decay(n, RATE, ring / 4)
+
+
+def thump(n, start, end, ring, drive=1.5):
+    """Falling low note. The drive adds overtones so it is still heard on small speakers."""
+    return np.tanh(drive * sine(glide(start, end, n, 0.4), RATE)) * decay(n, RATE, ring, 0.001)
+
+
+def tap(rng, pitch=1900):
+    """A pencil end on a desk."""
+    n = at(0.03)
+    wood = sine(pitch, RATE, n) + 0.5 * sine(pitch * 1.63, RATE, n)
+    return wood * decay(n, RATE, 0.003, 0.0005) + hiss(n, rng, 1500, 4500) * decay(n, RATE, 0.0015, 0.0005)
+
+
+def scribble(times, rng, low=900, high=2200):
+    """Pencil strokes back and forth, one between each pair of times."""
+    parts = []
+    for i, (a, b) in enumerate(zip(times, times[1:])):
+        n = at(b - a)
+        ends = (low, high) if i % 2 else (high, low)
+        grain = 0.6 + hiss(n, rng, 40, 160)
+        parts.append((breeze(glide(*ends, n), rng) * grain * hump(n, 0.5, 0.8), at(a - times[0]), 1))
+    return mix(at(times[-1] - times[0]), *parts)
+
+
+def squash(x, drive):
+    """Rounds off the peaks so the body of the sound is louder for the same peak."""
+    return np.tanh(drive * x / np.abs(x).max())
+
+
+# ---- Played constantly: short, soft and dull enough to hear for an hour ----
+
+def swing(n, rng, low, high):
+    return np.tanh(1.5 * breeze(glide(high, low, n), rng) * hump(n, 0.3))
+
+
+@sound(0.12, top=4500)
+def Swing1(n, rng):
+    return swing(n, rng, 700, 1900)
+
+
+@sound(0.13, top=4500)
+def Swing2(n, rng):
+    return swing(n, rng, 620, 1650)
+
+
+@sound(0.14, top=4500)
+def Swing3(n, rng):
+    return swing(n, rng, 800, 2150)
+
+
+@sound(0.22, top=4500)
+def SwingBig(n, rng):
+    arc = path(n, (0, 450), (0.09, 1500), (0.22, 350))
+    return np.tanh(1.5 * (breeze(arc, rng, 0.7) + 0.12 * sine(arc / 4, RATE)) * hump(n, 0.4))
+
+
+def bop(n, rng, start, end, click):
+    # The tap has to be strong: it is what tells a hit from the swings playing over it.
+    return squash(mix(n, (thump(n, start, end, 0.022), 0, 1), (tap(rng, click), 0, 0.8),
+                      (hiss(n, rng, 300, 1500) * decay(n, RATE, 0.008), 0, 0.6)), 2)
+
+
+@sound(0.11, top=5000)
+def HitLight1(n, rng):
+    return bop(n, rng, 520, 210, 1900)
+
+
+@sound(0.11, top=5000)
+def HitLight2(n, rng):
+    return bop(n, rng, 580, 235, 2150)
+
+
+@sound(0.12, top=5000)
+def HitLight3(n, rng):
+    return bop(n, rng, 465, 190, 1700)
+
+
+@sound(0.25, top=5000)
+def HitHeavy(n, rng):
+    spring = sine(glide(420, 260, n) * wobble(n, 26, 0.12), RATE) * decay(n, RATE, 0.045, 0.01)
+    return squash(mix(n, (thump(n, 400, 110, 0.05, 3), 0, 1), (spring, 0, 0.7), (tap(rng, 1500), 0, 0.8),
+                      (hiss(n, rng, 250, 1500) * decay(n, RATE, 0.015), 0, 0.9)), 2.5)
+
+
+@sound(0.21, top=5000, fade_out=0.07)
+def HeroHurt(n, rng):
+    boing = glide(880, 330, n, 0.8) * wobble(n, 24, 0.13)
+    return sing(boing, (700, 500, 1), (1700, 400, 0.4)) * decay(n, RATE, 0.06, 0.003)
+
+
+@sound(0.18, top=5000)
+def Block(n, rng):
+    # Dips and bounces back up, which is what makes it rubber and not wood.
+    bend = path(n, (0, 620), (0.02, 330), (0.07, 392), (0.18, 440))
+    bonk = np.tanh(1.6 * sine(bend, RATE)) + 0.35 * sine(bend * 2.4, RATE) * decay(n, RATE, 0.015)
+    return mix(n, (bonk * decay(n, RATE, 0.035, 0.001), 0, 1), (tap(rng, 1300), 0, 0.2))
+
+
+@sound(0.35, top=6000)
+def Ko(n, rng):
+    pop = at(0.13)
+    slide = sine(glide(330, 1320, pop, 1.3), RATE) * path(pop, (0, 0.35), (0.1, 0.8), (0.13, 0))
+    puff = breeze(glide(1500, 450, n - pop, 0.6), rng, 0.8) * decay(n - pop, RATE, 0.035, 0.004)
+    return mix(n, (slide, 0, 0.8), (thump(at(0.1), 700, 200, 0.013), pop, 1.1), (puff, pop, 1.1))
+
+
+@sound(0.14, top=5000, fade_out=0.05)
+def Jump(n, rng):
+    f = glide(330, 784, n, 0.7) * wobble(n, 22, 0.05)
+    return (sine(f, RATE) + 0.25 * sine(2 * f, RATE)) * decay(n, RATE, 0.045, 0.004)
+
+
+@sound(0.08, top=2500)
+def Land(n, rng):
+    return mix(n, (thump(n, 190, 110, 0.014, 1), 0, 1), (hiss(n, rng, 200, 1000) * decay(n, RATE, 0.01), 0, 0.9))
+
+
+@sound(0.2, top=2500)
+def Thud(n, rng):
+    # A second smaller flop, because a body never lands all at once.
+    flop = thump(n, 300, 120, 0.03, 2.5) + 0.9 * hiss(n, rng, 200, 1100) * decay(n, RATE, 0.02)
+    return squash(mix(n, (flop, 0, 1), (flop, at(0.075), 0.45)), 2.5)
+
+
+@sound(0.16, top=5500)
+def Dodge(n, rng):
+    return np.tanh(1.3 * breeze(glide(800, 2600, n, 0.8), rng, 0.45) * hump(n, 0.35))
+
+
+@sound(0.3, top=5000)
+def Windup(n, rng):
+    # Sung mostly between 500 and 2000 Hz, where the music leaves room and small speakers are clear.
+    def oh(seconds, start, end, *mouth):
+        m = at(seconds)
+        # The moving mouth is what makes it a voice and not a beep: "uh" opens, "oh" closes.
+        shape = glide(*mouth, m, 0.7)
+        return sing(glide(start, end, m, 0.5), (shape, 420, 1), (shape * 2.1, 450, 0.6)) * hump(m, 0.25, 0.7)
+    return mix(n, (oh(0.11, note("G4") * 0.93, note("A4"), 600, 850), 0, 0.85),
+               (oh(0.17, note("C5") * 0.95, note("E5"), 1150, 600), at(0.13), 1))
+
+
+# ---- The Scribbler ----
+
+@sound(0.75, top=5000, fade_out=0.05)
+def BossWindup(n, rng):
+    f = glide(75, 175, n, 1.4) * wobble(n, 7, 0.04)
+    growl = 0.65 + 0.35 * sine(glide(18, 34, n), RATE)
+    mouth = glide(350, 1300, n, 1.3)
+    level = path(n, (0, 0.3), (0.1, 0.5), (0.62, 1), (0.75, 0))
+    return np.tanh(1.2 * sing(f, (mouth, 260, 1), (mouth * 2.3, 350, 0.5), (180, 150, 0.7)) * growl) * level
+
+
+@sound(0.6, top=6500, fade_out=0.06)
+def BossSlam(n, rng):
+    # The wood carries the size on small speakers, which drop most of the thump.
+    wood = ((172, 0.05), (287, 0.05), (431, 0.04), (610, 0.025))
+    desk = sum(sine(f, RATE, n) * decay(n, RATE, r, 0.001) for f, r in wood)
+    parts = [(thump(n, 240, 62, 0.09, 3), 0, 1), (desk, 0, 0.8), (hiss(n, rng, 200, 2200) * decay(n, RATE, 0.035), 0, 1.3)]
+    # Pencils jump, then rattle quicker and quieter as they settle.
+    for i, t in enumerate(0.07 + 0.5 * (1 - 0.86 ** np.arange(16))):
+        parts.append((tap(rng, rng.uniform(1200, 2600)), at(t), 0.55 * 0.9 ** i))
+    return squash(mix(n, *parts), 4)
+
+
+@sound(0.7, top=5500, fade_out=0.05)
+def BossCharge(n, rng):
+    strokes = scribble(np.linspace(0, 1, 13) ** 0.85 * 0.7, rng, 700, 1900)
+    feet = 0.6 + 0.4 * sine(glide(11, 17, n), RATE)
+    rumble = np.tanh(1.5 * hiss(n, rng, 70, 260) * feet * 2)
+    return squash((rumble + 1.4 * strokes) * path(n, (0, 0.25), (0.3, 0.9), (0.5, 1), (0.7, 0)), 3)
+
+
+@sound(1.6, top=5500, fade_out=0.15)
+def BossAppear(n, rng):
+    def dun(seconds, ring, *names):
+        m = at(seconds)
+        horn = sum(sing(note(x) * wobble(m, 5.5, 0.006), (450, 350, 1), (1100, 400, 0.4)) for x in names)
+        hit = horn * decay(m, RATE, ring, 0.008) + 1.2 * thump(m, 160, 82, 0.05)
+        return hit * path(m, (0, 1), (seconds - 0.05, 1), (seconds, 0))
+    flourish = scribble([0, 0.09, 0.17, 0.24, 0.3, 0.36, 0.41, 0.46, 0.62], rng) * path(at(0.62), (0, 0.5), (0.4, 1), (0.62, 0.6))
+    short = dun(0.22, 0.06, "A2", "E3", "A3")
+    return squash(mix(n, (short, 0, 0.8), (short, at(0.24), 0.8), (dun(1.1, 0.25, "E2", "A2", "E3", "C4"), at(0.48), 1),
+                      (flourish, at(0.72), 0.9)), 2)
+
+
+# ---- Moments ----
+
+def tune(n, notes, **kind):
+    """Struck notes from (name, start second, gain), each left to ring to the end of the sound."""
+    return mix(n, *((chime(x, n / RATE - t, **kind), at(t), g) for x, t, g in notes))
+
+
+@sound(0.4)
+def Join(n, rng):
+    return tune(n, (("C5", 0, 0.8), ("E5", 0.08, 0.9), ("G5", 0.16, 1)), ring=0.06, bright=0.3)
+
+
+@sound(0.35, top=5000, fade_out=0.06)
+def Leave(n, rng):
+    return tune(n, (("G5", 0, 0.9), ("E5", 0.08, 0.8), ("C5", 0.16, 0.7)), ring=0.045, bright=0.1)
+
+
+@sound(0.46, top=6000)
+def DropIn(n, rng):
+    # Lasts exactly as long as the fall. The game plays Land when the feet touch down.
+    return sine(glide(1760, 440, n, 1.4) * wobble(n, 9, 0.012), RATE) * path(n, (0, 0.5), (0.05, 0.8), (0.42, 0.7), (0.46, 0))
+
+
+@sound(0.2, top=6000)
+def Swap(n, rng):
+    flip = breeze(glide(900, 2600, n, 0.7), rng, 0.6) * hump(n, 0.25)
+    return mix(n, (flip, 0, 0.9), (chime("G5", 0.13, 0.025, 0.1), at(0.07), 0.8))
+
+
+@sound(0.2, top=4000)
+def NotReady(n, rng):
+    # Two soft, falling rubber taps: "not yet". Children will press it a lot, so it never scolds.
+    m = at(0.1)
+    return mix(n, (thump(m, 330, 260, 0.022), 0, 0.8), (thump(m, 262, 196, 0.028), at(0.085), 1))
+
+
+@sound(0.6, top=5000, fade_out=0.06)
+def Heal(n, rng):
+    parts = []
+    for i, name in enumerate(("C5", "E5", "G5", "A5", "C6")):
+        m = n - at(0.085 * i)
+        # Each note scoops up into pitch like a bubble.
+        f = note(name) * path(m, (0, 0.7), (0.035, 1), (0.2, 1.01))
+        parts.append(((sine(f, RATE) + 0.15 * sine(2 * f, RATE)) * decay(m, RATE, 0.045, 0.008), at(0.085 * i), 1))
+    return mix(n, *parts)
+
+
+@sound(0.4, fade_out=0.08)
+def Pickup(n, rng):
+    return tune(n, (("E6", 0, 0.8), ("G6", 0.055, 0.8), ("C7", 0.11, 0.7)), ring=0.05, bright=0.12, over=2.76)
+
+
+@sound(0.6, fade_out=0.1)
+def MeterReady(n, rng):
+    # Twinkles between two notes, so it is not mistaken for the plain rising run of Pickup.
+    twinkle = [(("C7", "G6")[i % 2], 0.12 + 0.065 * i, 0.8 * 0.8 ** i) for i in range(6)]
+    return tune(n, [("C6", 0, 0.9), ("G6", 0.06, 0.9)] + twinkle, ring=0.07, bright=0.35, over=2.76)
+
+
+@sound(0.66, top=7000, fade_out=0.003)
+def UltimateStart(n, rng):
+    # Stops dead at full level: UltimateFire lands 7 ms later and is the tail.
+    f = glide(note("C4"), note("C6"), n, 1.2)
+    hum = sum(sine(f * k, RATE) * g for k, g in ((1, 1), (1.5, 0.45), (2, 0.3)))
+    # The shake gets faster and shallower, so the very end is the loudest part.
+    shake = 1 - path(n, (0, 0.5), (0.66, 0)) * (0.5 + 0.5 * sine(glide(9, 28, n), RATE))
+    return (0.5 * hum * shake + 0.8 * breeze(glide(500, 3500, n), rng)) * path(n, (0, 0.1), (0.66, 1)) ** 1.4
+
+
+@sound(1.4, fade_out=0.25)
+def UltimateFire(n, rng):
+    boom = thump(n, 220, 58, 0.11, 2) + 0.9 * breeze(glide(1600, 250, n, 0.5), rng, 0.8) * decay(n, RATE, 0.07)
+    chord = tune(n, [(x, 0, 1) for x in ("C4", "G4", "C5", "E5", "G5")], ring=0.28, bright=0.3)
+    parts = [(boom, 0, 1), (chord, 0, 0.4)]
+    for i in range(22):
+        name = rng.choice(["C6", "E6", "G6", "A6", "C7", "D7", "E7"])
+        parts.append((chime(name, 0.3, 0.04, 0.1, 2.76), at(0.06 + 0.045 * i + rng.uniform(0, 0.02)), 0.4 * 0.94 ** i))
+    return squash(mix(n, *parts), 2)
+
+
+@sound(0.6, top=5000, fade_out=0.08)
+def Downed(n, rng):
+    f = glide(note("E5"), note("A3"), n, 1.2) * wobble(n, 8, 0.06)
+    return sing(f, (600, 400, 1), (1300, 400, 0.3)) * path(n, (0, 0), (0.02, 1), (0.35, 0.8), (0.6, 0))
+
+
+@sound(0.6)
+def Revived(n, rng):
+    whoop = sine(glide(note("G4"), note("G5"), at(0.24)), RATE) * hump(at(0.24), 0.7)
+    song = tune(n, (("G4", 0, 0.8), ("C5", 0.08, 0.85), ("E5", 0.16, 0.9), ("G5", 0.24, 1), ("C6", 0.24, 0.6)), ring=0.08, bright=0.3)
+    return song + 0.3 * mix(n, (whoop, 0, 1))
+
+
+@sound(0.5, top=6500, fade_out=0.05)
+def WaveStart(n, rng):
+    parts = []
+    for i, t in enumerate((0, 0.09, 0.17, 0.215, 0.26, 0.3)):
+        parts += [(tap(rng, 1500 + 120 * i), at(t), 0.3 + 0.05 * i), (thump(at(0.1), 260, 150, 0.014), at(t), 0.3 + 0.06 * i)]
+    hit = thump(at(0.16), 300, 110, 0.035, 2)
+    return mix(n, *parts, (hit, at(0.34), 1), (tap(rng, 2300), at(0.34), 0.5))
+
+
+@sound(0.6, fade_out=0.08)
+def WaveClear(n, rng):
+    return tune(n, (("E5", 0, 0.9), ("G5", 0.1, 0.9), ("C6", 0.2, 1), ("C5", 0.2, 0.6), ("E5", 0.2, 0.5)), ring=0.09, bright=0.3)
+
+
+@sound(0.7, top=5500, fade_out=0.05)
+def Go(n, rng):
+    def go(seconds, start, end):
+        m = at(seconds)
+        mouth = glide(900, 480, m, 0.6)
+        return np.tanh(sing(glide(start, end, m, 1.5), (mouth, 280, 1), (mouth * 2.2, 350, 0.45))) * hump(m, 0.2, 0.7)
+    return mix(n, (go(0.2, note("G4"), note("G4") * 1.03), 0, 0.85), (go(0.42, note("C5"), note("G5")), at(0.26), 1),
+               (thump(at(0.1), 240, 120, 0.014), 0, 0.4), (thump(at(0.1), 240, 120, 0.014), at(0.26), 0.4))
+
+
+@sound(1.2, top=4000, fade_out=0.1)
+def Oops(n, rng):
+    def womp(seconds, start, end, shake):
+        m = at(seconds)
+        # The mouth opens and closes once, like a hand over a trumpet.
+        mouth = 330 + 550 * hump(m, 0.3, 1.2)
+        f = glide(start, end, m, 2) * wobble(m, 6, shake)
+        return sing(f, (mouth, 260, 1), (mouth * 2.2, 300, 0.3)) * hump(m, 0.2, 0.7)
+    return mix(n, (womp(0.42, note("G3"), note("G3") * 0.97, 0), 0, 0.9), (womp(0.74, note("E3"), note("C3"), 0.02), at(0.46), 1))
+
+
+@sound(0.12, top=4500)
+def Pause(n, rng):
+    return mix(n, (chime("C5", 0.12, 0.022, 0.15), 0, 1), (tap(rng, 1500), 0, 0.2),
+               (hiss(n, rng, 500, 2500) * decay(n, RATE, 0.008), 0, 0.3))
+
+
+@sound(0.35, top=6000)
+def Page(n, rng):
+    # Paper crackles as it bends, then slaps down flat.
+    crackle = 0.55 + 1.5 * np.maximum(0, hiss(n, rng, 30, 220))
+    turn = breeze(path(n, (0, 1100), (0.2, 2600), (0.35, 900)), rng, 0.6) * crackle * path(n, (0, 0.2), (0.15, 1), (0.24, 0.4), (0.35, 0))
+    m = at(0.1)
+    slap = breeze(glide(1200, 500, m), rng, 0.8) * decay(m, RATE, 0.018)
+    return squash(mix(n, (turn, 0, 1), (slap, at(0.235), 1.1)), 1.5)
+
+
+@sound(0.35, top=5000)
+def Stamp(n, rng):
+    m = at(0.09)
+    # The little squeak is the rubber peeling off the paper.
+    peel = sine(glide(500, 900, m), RATE) * hump(m, 0.6)
+    return squash(mix(n, (thump(n, 320, 95, 0.05, 3), 0, 1), (hiss(n, rng, 200, 1800) * decay(n, RATE, 0.018), 0, 1.2),
+                      (tap(rng, 1100), 0, 0.5), (peel, at(0.2), 0.05)), 2)
+
+
+if __name__ == "__main__":
+    for name in sys.argv[1:] or SOUNDS:
+        print(save("Sfx", name, build(name), RATE))

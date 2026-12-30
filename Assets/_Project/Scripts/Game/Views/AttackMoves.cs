@@ -112,7 +112,6 @@ namespace PencilCase.Game.Views
                 new AttackPose { Weapon = -90, Off = -70, Reach = 1.4f, Head = -4, Tilt = 12, Push = 0.35f },
                 new AttackPose { Weapon = -45, Off = -28, Reach = 0.9f, Head = 8, Tilt = 22, Push = 0.35f }));
             Add(MoveId.Dive, Hold(Slash.Down, new AttackPose { Weapon = -70, Off = -50, Reach = 1.1f, Head = -10, Tilt = 34 }));
-            Add(MoveId.Spin, Hold(Slash.Down, new AttackPose { Weapon = -90, Off = -75, Reach = 1.1f, Head = -8 }));
         }
 
         /// <summary>A quick poke, a flick up, a chop down, then a full-body lunge with the horn grown long.</summary>
@@ -153,7 +152,6 @@ namespace PencilCase.Game.Views
                 new AttackPose { Head = 36, Reach = 1.1f, Tilt = 12, Push = 0.35f },
                 new AttackPose { Head = 60, Reach = 0.7f, Tilt = 24, Push = 0.35f }));
             Add(MoveId.Dive, Hold(Slash.Thrust, new AttackPose { Head = 48, Reach = 1.1f, Tilt = 40, Kick = 30 }));
-            Add(MoveId.Spin, Hold(Slash.Thrust, new AttackPose { Head = 46, Reach = 1f }));
         }
 
         /// <summary>Over the top, back up from below, round the front, then a full loop that slams down.</summary>
@@ -197,7 +195,6 @@ namespace PencilCase.Game.Views
                 new AttackPose { Weapon = 82, Reach = 0.5f, Curl = 5, Tilt = 12, Push = 0.35f },
                 new AttackPose { Weapon = 108, Reach = 0.4f, Curl = 15, Tilt = 22, Push = 0.35f }));
             Add(MoveId.Dive, Hold(Slash.Down, new AttackPose { Weapon = 100, Reach = 0.45f, Curl = 10, Tilt = 30 }));
-            Add(MoveId.Spin, Hold(Slash.Down, new AttackPose { Weapon = -45, Reach = 0.6f }));
         }
 
         /// <summary>No weapon, just potato: headbutt, belly bump, two-foot stomp, belly flop. A dash rolls like a ball.</summary>
@@ -249,7 +246,6 @@ namespace PencilCase.Game.Views
                 new AttackPose { Head = 10, Tilt = 10, Push = 0.35f, Squash = 0.16f, Kick = -20 },
                 new AttackPose { Head = 14, Tilt = 20, Push = 0.3f, Squash = 0.1f }));
             Add(MoveId.Dive, Hold(Slash.Down, new AttackPose { Head = 10, Tilt = 30, Squash = 0.12f, Kick = -45 }));
-            Add(MoveId.Spin, Hold(Slash.Down, new AttackPose { Squash = 0.05f, Kick = -35 }));
         }
     }
 }

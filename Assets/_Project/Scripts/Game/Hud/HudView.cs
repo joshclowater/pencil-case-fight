@@ -33,6 +33,7 @@ namespace PencilCase.Game.Hud
         private RectTransform _go;
         private GameObject _boss, _card, _table;
         private RectTransform _title, _logoTop, _logoBig, _start, _helpTip, _playersTip;
+        private const float StampFrom = 0.75f, StampedAt = 0.97f;
         private float _titleAge, _titleOut = 1f;
         private Image _bossHp;
         private Text _cardTitle, _cardBody, _cardHint;
@@ -41,6 +42,8 @@ namespace PencilCase.Game.Hud
         public bool ShowDebug;
         /// <summary>How to Play, opened from the title screen.</summary>
         public bool ShowHelp;
+        /// <summary>"Fight!" has landed on the title screen.</summary>
+        public bool TitleStamped => _titleOut <= 0f && _titleAge >= StampedAt;
 
         public void Init(GameConfig config)
         {
@@ -288,8 +291,8 @@ namespace PencilCase.Game.Hud
             var drop = 1f - Bounce(Mathf.Clamp01(_titleAge / 0.8f));
             _logoTop.anchoredPosition = new Vector2(0, -26 + drop * 460f + away + Mathf.Sin(t * 1.6f) * 5f);
             _logoTop.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 1.1f) * 0.9f);
-            var stamp = Mathf.Clamp01((_titleAge - 0.75f) / 0.22f);
-            var settle = _titleAge > 0.97f ? Mathf.Exp(-(_titleAge - 0.97f) * 7f) * Mathf.Sin((_titleAge - 0.97f) * 34f) * 0.09f : 0f;
+            var stamp = Mathf.Clamp01((_titleAge - StampFrom) / (StampedAt - StampFrom));
+            var settle = _titleAge > StampedAt ? Mathf.Exp(-(_titleAge - StampedAt) * 7f) * Mathf.Sin((_titleAge - StampedAt) * 34f) * 0.09f : 0f;
             _logoBig.gameObject.SetActive(stamp > 0f);
             _logoBig.localScale = Vector3.one * (Mathf.Lerp(2.4f, 1f, stamp * stamp) + settle);
             _logoBig.anchoredPosition = new Vector2(0, -196 + away + Mathf.Sin(t * 1.6f + 1f) * 5f);

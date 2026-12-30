@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using PencilCase.Game;
+using PencilCase.Game.Config;
+using PencilCase.Game.Sound;
 using PencilCase.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -14,7 +16,8 @@ using UnityEngine.TestTools;
 namespace PencilCase.PlayTests
 {
     /// <summary>
-    /// Plays the real scene with virtual controllers. Set PCF_SHOTS to a folder to also save screenshots.
+    /// Plays the real scene with virtual controllers. Set PCF_SHOTS to a folder to also save screenshots, and
+    /// PCF_SOUND to save a recording of the whole stage.
     /// </summary>
     public class SmokeTests
     {
@@ -39,6 +42,7 @@ namespace PencilCase.PlayTests
         {
             foreach (var d in _devices) if (d.added) InputSystem.RemoveDevice(d);
             _devices.Clear();
+            AudioListener.volume = 0f; // A recording that failed halfway must not leave the sound on.
             yield return null;
         }
 
@@ -168,6 +172,24 @@ namespace PencilCase.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator APadFallingAsleepWhilePausedMakesNoSound()
+        {
+            var sound = UnityEngine.Object.FindFirstObjectByType<SoundView>();
+            var pad = Pad(); yield return null;
+            yield return Tap(pad, GamepadButton.South); yield return new WaitForSeconds(0.2f);
+            Send(pad, Vector2.zero, GamepadButton.Start); yield return new WaitForSeconds(0.1f); Send(pad, Vector2.zero);
+            yield return Until(() => sound.Count(Cue.Pause) == 1, 1, "pausing is heard");
+            InputSystem.RemoveDevice(pad); yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(PauseReason.AllControllersLost, Sim.Paused);
+            var spare = Pad(); yield return null;
+            yield return Tap(spare, GamepadButton.South); yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(PauseReason.Player, Sim.Paused);
+            Assert.AreEqual(1, sound.Count(Cue.Pause), "still paused, so nothing to hear");
+            Send(spare, Vector2.zero, GamepadButton.Start); yield return new WaitForSeconds(0.1f); Send(spare, Vector2.zero);
+            yield return Until(() => sound.Count(Cue.Pause) == 2, 1, "carrying on is heard");
+        }
+
+        [UnityTest]
         public IEnumerator EveryDeviceMovesDiagonallyAndTurnsWhileMashing()
         {
             var k = Keys(); var pad = Pad(); yield return null;
@@ -239,6 +261,7 @@ namespace PencilCase.PlayTests
                 Assert.AreNotEqual(FighterState.Ultimate, Sim.Slots[0].Body.State);
             }
             Assert.Greater(swing, 3f, "the bar shakes");
+            Assert.AreEqual(1, UnityEngine.Object.FindFirstObjectByType<SoundView>().Count(Cue.NotReady), "one press, one sound");
             Assert.AreEqual(0f, otherSwing, "the friend's bar stays still");
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.AreEqual(0f, bar.anchoredPosition.x, "and settles");
@@ -247,7 +270,10 @@ namespace PencilCase.PlayTests
         [UnityTest, Timeout(180000)]
         public IEnumerator TwoPlayersCanFightThroughTheWholeStage()
         {
+            var recorder = SoundRecorder.Attach(); var tunes = new HashSet<Tune>();
+            var sound = UnityEngine.Object.FindFirstObjectByType<SoundView>();
             var pads = new[] { Pad(), Pad() }; yield return null;
+            if (recorder != null) yield return new WaitForSeconds(4f); // Some of the title tune.
             foreach (var p in pads) yield return Tap(p, GamepadButton.South);
             var shots = new HashSet<string>();
             var end = Time.realtimeSinceStartup + 170f; var frame = 0;
@@ -257,11 +283,21 @@ namespace PencilCase.PlayTests
                 frame++;
                 for (var i = 0; i < 2; i++) Drive(pads[i], Sim.Slots[i], frame + i * 3);
                 Snap(shots);
+                tunes.Add(sound.Playing);
                 yield return null;
             }
             Assert.AreEqual(2, Sim.Results.Count);
             yield return new WaitForSeconds(3.2f);
             Shot("9-results");
+            yield return Until(() => sound.Playing == Tune.Results, 5, "the title tune returns after the fanfare");
+            if (recorder != null) { yield return new WaitForSeconds(3f); recorder.Save("stage"); }
+
+            CollectionAssert.IsSupersetOf(tunes, new[] { Tune.Stage, Tune.Boss, Tune.Victory });
+            foreach (var cue in new[] { Cue.Swing, Cue.SwingBig, Cue.HitLight, Cue.HitHeavy, Cue.Ko, Cue.Thud, Cue.WaveStart, Cue.WaveClear, Cue.Go, Cue.BossAppear, Cue.BossWindup })
+                Assert.Greater(sound.Count(cue), 0, cue + " was never heard");
+            var heard = "SOUND";
+            foreach (Cue cue in Enum.GetValues(typeof(Cue))) heard += $" {cue} {sound.Count(cue)}";
+            Debug.Log(heard);
         }
 
         private void Drive(Gamepad pad, PlayerSlot s, int frame)

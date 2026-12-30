@@ -32,7 +32,7 @@ namespace PencilCase.PlayTests
             GameObject.Find("Title View").SetActive(false);
             var problems = new List<string>();
 
-            foreach (var routine in new[] { "mash", "spin", "turn", "walk" })
+            foreach (var routine in new[] { "mash", "turn", "walk" })
             for (var hero = 0; hero < config.heroes.Length; hero++)
             {
                 var root = new GameObject("Motion").transform;
@@ -53,8 +53,7 @@ namespace PencilCase.PlayTests
                 for (var t = 0; t < 100; t++)
                 {
                     var b = Btn.None; float x = 0f, z = 0f;
-                    if (routine != "spin" && routine != "walk" && t >= 6 && t % 8 == 0) b = Btn.Attack;
-                    if (routine == "spin" && t == 6) f.StartMove(config.content.HeroMove(MoveId.Spin)); // Only the title screen plays it.
+                    if (routine != "walk" && t >= 6 && t % 8 == 0) b = Btn.Attack;
                     if (routine == "turn") x = t / 25 % 2 == 0 ? 1f : -1f;
                     if (routine == "walk") { x = t / 10 % 2 == 0 ? 1f : -1f; z = t / 15 % 3 - 1f; } // A child wiggling WASD.
                     cmd[0] = new PlayerCommand(x, z, b);
@@ -80,18 +79,18 @@ namespace PencilCase.PlayTests
             {
                 var tilt = Mathf.DeltaAngle(frames[i - 1].Tilt, frames[i].Tilt);
                 worstTilt = Mathf.Max(worstTilt, Mathf.Abs(tilt));
-                // Turning flips the drawing at nearly full width, so only its size counts. A spin really goes round.
-                float now = frames[i].Width, before = frames[i - 1].Width;
-                if (routine != "spin") { now = Mathf.Abs(now); before = Mathf.Abs(before); thinnest = Mathf.Min(thinnest, now); }
+                // Turning flips the drawing at nearly full width, so only its size counts.
+                float now = Mathf.Abs(frames[i].Width), before = Mathf.Abs(frames[i - 1].Width);
+                thinnest = Mathf.Min(thinnest, now);
                 worstWidth = Mathf.Max(worstWidth, Mathf.Abs(now - before));
                 if (frames[i].Width * frames[i - 1].Width < 0f) mirrored++;
                 if (Mathf.Abs(tilt) > 1.5f && Math.Sign(tilt) != direction) { reversals++; direction = Math.Sign(tilt); }
             }
-            Debug.Log($"MOTION {label}: tilt {worstTilt:0.0} deg/frame, width {worstWidth:0.00}/frame, thinnest {(routine == "spin" ? "n/a" : thinnest.ToString("0.00"))}, mirrored {mirrored}, reversals {reversals}");
-            var turns = routine == "spin" ? 2 : routine == "turn" ? 4 : routine == "walk" ? 9 : 0;
+            Debug.Log($"MOTION {label}: tilt {worstTilt:0.0} deg/frame, width {worstWidth:0.00}/frame, thinnest {thinnest:0.00}, mirrored {mirrored}, reversals {reversals}");
+            var turns = routine == "turn" ? 4 : routine == "walk" ? 9 : 0;
             if (worstTilt > 9f) problems.Add($"{label}: the body snaps {worstTilt:0} degrees in one frame");
             if (worstWidth > 0.65f) problems.Add($"{label}: the body changes width by {worstWidth:0.00} in one frame");
-            if (routine != "spin" && thinnest < 0.75f) problems.Add($"{label}: the body squashes to {thinnest:0.00} of its width");
+            if (thinnest < 0.75f) problems.Add($"{label}: the body squashes to {thinnest:0.00} of its width");
             if (mirrored > turns) problems.Add($"{label}: the drawing flips {mirrored} times, expected at most {turns}");
         }
 

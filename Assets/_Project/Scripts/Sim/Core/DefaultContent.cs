@@ -43,12 +43,6 @@ namespace PencilCase.Sim
             float lunge = 0f, float lungeTo = 0f, bool air = false) => new MoveDef
         { Id = id, Duration = dur, ChainFrom = chain, Next = next, Hits = new[] { hit }, LungeSpeed = lunge, LungeTo = lungeTo, Air = air };
 
-        private static HitDef SpinPulse(float from) => new HitDef
-        {
-            From = from, To = from + 3, Offset = new Vec3(0, 1f, 0), Half = new Vec3(1.6f, 0.9f, 0.9f),
-            Damage = 4f, KnockX = 3f, Hitstop = 3, Hitstun = 18
-        };
-
         private static MoveDef[] HeroMoves() => new[]
         {
             Move(MoveId.Jab1, 18, 9, MoveId.Jab2, Hit(4, 7, 1.5f, 5, 1.5f, 0, 3, 20, 4), 3f, 6),
@@ -61,9 +55,7 @@ namespace PencilCase.Sim
             Move(MoveId.Air1, 16, 8, MoveId.Air2, Hit(3, 7, 1.5f, 5, 1f, 0, 3, 18, 4, 0.8f, 1.1f), 0, 0, true),
             Move(MoveId.Air2, 16, 8, MoveId.Air3, Hit(3, 7, 1.5f, 5, 1f, 0, 3, 18, 4, 0.8f, 1.1f), 0, 0, true),
             Move(MoveId.Air3, 22, 14, MoveId.Air1, Hit(5, 9, 1.7f, 9, 5f, -12f, 6, 20, 6, 0.8f, 1.1f), 0, 0, true),
-            Move(MoveId.Dive, 60, 60, MoveId.Air1, Hit(4, 60, 1.2f, 10, 3f, 5f, 5, 20, 6, 0.4f, 0.8f), 0, 0, true),
-            new MoveDef { Id = MoveId.Spin, Duration = 40, ChainFrom = 26, Next = MoveId.Jab1,
-                Hits = new[] { SpinPulse(5), SpinPulse(11), SpinPulse(17) } }
+            Move(MoveId.Dive, 60, 60, MoveId.Air1, Hit(4, 60, 1.2f, 10, 3f, 5f, 5, 20, 6, 0.4f, 0.8f), 0, 0, true)
         };
 
         private static HitDef EnemyHit(float from, float to, float reach, float halfZ, float dmg, float knock, bool heavy) => new HitDef
