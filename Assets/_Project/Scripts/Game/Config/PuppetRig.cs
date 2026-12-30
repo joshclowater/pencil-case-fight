@@ -36,8 +36,9 @@ namespace PencilCase.Game.Config
     public enum AttackStyle { Simple, Claws, Horn, Tail, Bump }
 
     /// <summary>
-    /// A piece of the drawing on its own layer, so it can swing all the way round without tearing the picture. Uses the
-    /// same canvas and pixel positions as the main picture. Its first bone moves the whole piece.
+    /// A piece of the drawing on its own layer, so it can swing freely without tearing its neighbours. Uses the same pixel
+    /// positions as the main picture, from the top left; its own picture may run on further down. Its first bone moves the
+    /// whole piece. Pieces are listed from back to front.
     /// </summary>
     [Serializable]
     public sealed class Part
@@ -46,9 +47,11 @@ namespace PencilCase.Game.Config
         public Texture2D texture;
         [Tooltip("Optional. Shown while this piece is striking, such as a paw with its claws out.")] public Texture2D striking;
         [Tooltip("Drawn behind the body.")] public bool behind;
+        [Tooltip("This is what the hero fights with, so attack moves pose it.")] public bool weapon;
         [Tooltip("The second weapon, such as the far claw.")] public bool off;
-        [Tooltip("How far it slides, in pixels, when it swings round in front of the body.")] public float across;
-        [Tooltip("Where its root moves, in pixels right and up, as it comes over the top. Keeps the cut end hidden behind the body.")] public Vector2 tuck;
+        [Tooltip("Optional, for tails and arms: a line down the middle, from the body to where the tip begins. The piece bends along " +
+                 "it and stretches only in length, and everything past the end stays stiff. The first bone turns it, the second curls it.")]
+        public Vector2[] line = new Vector2[0];
         public Bone[] bones = new Bone[0];
     }
 
@@ -73,6 +76,7 @@ namespace PencilCase.Game.Config
         public AttackStyle attackStyle;
         [Tooltip("Optional. The streak behind this character's swings, pointing right.")] public Sprite swing;
         [Tooltip("Draws the streak over the character, for thin marks that do not hide its face.")] public bool swingInFront;
+        [Tooltip("How far past the end of the hit box the streak may go to stay clear of the body. More looks cleaner, less feels fairer.")] public float swingAhead = 0.25f;
         [Tooltip("Optional. The streak behind a straight stab.")] public Sprite thrust;
         [Tooltip("Colors of the sparks that fly when it strikes.")] public Color[] sparks = new Color[0];
 

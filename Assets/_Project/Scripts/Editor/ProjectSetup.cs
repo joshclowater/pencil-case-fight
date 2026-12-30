@@ -63,6 +63,32 @@ namespace PencilCase.EditorTools
             Debug.Log("GameConfig rules reset to defaults.");
         }
 
+        /// <summary>For after the drawings are cut differently. Rigs are changed in place, so everything that uses them keeps working.</summary>
+        [MenuItem("Pencil Case/Reset Hero Rigs To Defaults", priority = 51)]
+        public static void ResetHeroRigs()
+        {
+            if (!Application.isBatchMode && !EditorUtility.DisplayDialog("Reset hero rigs?",
+                "Replaces the joints and parts of all four heroes with the defaults from code. Changes made to them in the Inspector are lost.", "Reset", "Cancel")) return;
+            Notes.Clear();
+            AssetDatabase.Refresh();
+            ImportArt();
+            for (var i = 0; i < Files.Length; i++)
+            {
+                var n = i; var path = Root + "Config/Rigs/" + Files[i] + ".asset";
+                var rig = Make(path, () => HeroRig(n)); var fresh = HeroRig(n);
+                fresh.name = rig.name;
+                Undo.RecordObject(rig, "Reset Hero Rigs");
+                EditorUtility.CopySerialized(fresh, rig);
+                UnityEngine.Object.DestroyImmediate(fresh);
+                EditorUtility.SetDirty(rig);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("Hero rigs reset to defaults.\n" + string.Join("\n", Notes));
+        }
+
+        private static readonly string[] Files = { "SunflowerDragon", "Unicorny", "Potato", "FireIceKiwi" };
+        private static PuppetRig HeroRig(int i) => RigDefaults.Hero(i, Picture("Heroes/" + Files[i]), Picture("Characters/" + Files[i] + "Blink"), Picture, Art);
+
         [MenuItem("Pencil Case/Open Game Scene", priority = 1)]
         public static void OpenScene()
         {
@@ -177,7 +203,7 @@ namespace PencilCase.EditorTools
             Make(Root + "Materials/Puppet.mat", () => new Material(LoadShader("Puppet")));
 
             var stats = DefaultContent.Heroes();
-            var files = new[] { "SunflowerDragon", "Unicorny", "Potato", "FireIceKiwi" };
+            var files = Files;
             var feels = new[] { "Balanced all-rounder.", "Quick: slightly faster feet and attacks.", "Heavy hitter: slightly stronger hits and launches.", "Long reach: fire-and-ice tail sweeps." };
             var heroes = new CharacterProfile[4];
             for (var i = 0; i < heroes.Length; i++)
@@ -222,7 +248,7 @@ namespace PencilCase.EditorTools
                 var n = i; var hero = c.heroes[i];
                 if (hero == null) { Notes.Add("PROBLEM: hero slot " + (i + 1) + " in GameConfig is empty."); continue; }
                 if (hero.sprite == null) hero.sprite = Art("Heroes/" + files[i]);
-                if (hero.rig == null) hero.rig = Make(Root + "Config/Rigs/" + files[i] + ".asset", () => RigDefaults.Hero(n, Picture("Heroes/" + files[n]), Picture("Characters/" + files[n] + "Blink"), Picture, Art));
+                if (hero.rig == null) hero.rig = Make(Root + "Config/Rigs/" + files[i] + ".asset", () => HeroRig(n));
                 EditorUtility.SetDirty(hero);
             }
 

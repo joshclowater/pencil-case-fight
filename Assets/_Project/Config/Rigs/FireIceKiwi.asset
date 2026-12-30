@@ -40,87 +40,97 @@ MonoBehaviour:
     area:
     - {x: 352, y: 372}
     - {x: 355, y: 340}
-    - {x: 420, y: 300}
-    - {x: 458, y: 320}
-    - {x: 440, y: 368}
-    - {x: 385, y: 395}
+    - {x: 420, y: 296}
+    - {x: 470, y: 320}
+    - {x: 460, y: 372}
+    - {x: 385, y: 400}
     soft: 40
     phase: 0.5
     gain: 0.6
-  - name: Front foot
-    role: 0
-    parent: -1
-    pivot: {x: 160, y: 480}
-    area:
-    - {x: 92, y: 549}
-    - {x: 105, y: 478}
-    - {x: 200, y: 474}
-    - {x: 214, y: 549}
-    soft: 30
-    phase: 0
-    gain: 1
-  - name: Back foot
-    role: 0
-    parent: -1
-    pivot: {x: 292, y: 480}
-    area:
-    - {x: 238, y: 549}
-    - {x: 250, y: 474}
-    - {x: 345, y: 478}
-    - {x: 356, y: 549}
-    soft: 30
-    phase: 0.5
-    gain: 1
   limbs: []
   parts:
   - name: Tail
     texture: {fileID: 2800000, guid: 0928bdbc024624632aafbb6da059ce03, type: 3}
     striking: {fileID: 0}
     behind: 1
+    weapon: 1
     off: 0
-    across: -150
-    tuck: {x: -110, y: 70}
+    line:
+    - {x: 350, y: 444}
+    - {x: 400, y: 443}
+    - {x: 448, y: 428}
+    - {x: 484, y: 394}
+    - {x: 503, y: 346}
+    - {x: 508, y: 290}
     bones:
     - name: Tail
       role: 2
       parent: -1
-      pivot: {x: 358, y: 444}
+      pivot: {x: 350, y: 444}
       area:
-      - {x: 318, y: 0}
+      - {x: 330, y: 0}
       - {x: 640, y: 0}
-      - {x: 640, y: 490}
-      - {x: 318, y: 490}
+      - {x: 640, y: 502}
+      - {x: 330, y: 502}
       soft: 1
       phase: 0
       gain: 1
-    - name: Bend
-      role: 3
-      parent: 0
-      pivot: {x: 455, y: 420}
-      area:
-      - {x: 455, y: 500}
-      - {x: 400, y: 360}
-      - {x: 380, y: 0}
-      - {x: 640, y: 0}
-      - {x: 640, y: 440}
-      soft: 90
-      phase: 0
-      gain: 0.5
     - name: Flame
       role: 3
-      parent: 1
-      pivot: {x: 503, y: 292}
+      parent: 0
+      pivot: {x: 508, y: 290}
       area:
-      - {x: 400, y: 292}
-      - {x: 400, y: 0}
+      - {x: 330, y: 0}
       - {x: 640, y: 0}
-      - {x: 640, y: 292}
-      soft: 50
+      - {x: 640, y: 502}
+      - {x: 330, y: 502}
+      soft: 1
       phase: 0
-      gain: 0.7
+      gain: 1
+  - name: Front foot
+    texture: {fileID: 2800000, guid: 11a93a51f21744ebfbfdc9df2ca6be72, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    bones:
+    - name: Front foot
+      role: 0
+      parent: -1
+      pivot: {x: 152, y: 474}
+      area:
+      - {x: 84, y: 430}
+      - {x: 218, y: 430}
+      - {x: 218, y: 549}
+      - {x: 84, y: 549}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Back foot
+    texture: {fileID: 2800000, guid: cf72ee174f0e14073afb134a31a01195, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    bones:
+    - name: Back foot
+      role: 0
+      parent: -1
+      pivot: {x: 297, y: 474}
+      area:
+      - {x: 232, y: 430}
+      - {x: 366, y: 430}
+      - {x: 366, y: 549}
+      - {x: 232, y: 549}
+      soft: 1
+      phase: 0.5
+      gain: 1
   attackStyle: 3
   swing: {fileID: 21300000, guid: a76051fcaf3f94e3bb1a35f4f9023ed7, type: 3}
   swingInFront: 0
+  swingAhead: 0.6
   thrust: {fileID: 0}
   sparks:
   - {r: 1, g: 0.5, b: 0.25, a: 1}
