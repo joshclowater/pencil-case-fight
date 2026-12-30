@@ -69,9 +69,10 @@ namespace PencilCase.Game.Views
         }
 
         /// <summary>A ring sweeping outward on the floor to the real reach of a spin attack.</summary>
-        public void Whirl(Vector3 ground, float reach, int pulse)
+        public void Whirl(Vector3 ground, float reach, int pulse, Color color)
         {
-            var b = Add(_art.playerRing, ground, reach * 0.7f, reach * 2.1f, 0.24f, new Color(1f, 0.86f, 0.35f, 0.95f), ViewMap.ShadowOrder + 4);
+            color.a = 0.95f;
+            var b = Add(_art.playerRing, ground, reach * 0.7f, reach * 2.1f, 0.24f, color, ViewMap.ShadowOrder + 4);
             b.Flat = true;
             b.Renderer.transform.rotation = ViewMap.Flat;
             Spray(_art.sparkle, ground + Vector3.up * 0.7f, 3, 0.4f, 4.5f, Color.white);

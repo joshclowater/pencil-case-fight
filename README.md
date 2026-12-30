@@ -62,5 +62,7 @@ dotnet test Tools/SimTests
 Each character is one drawing with joints, described by a rig in `Assets/_Project/Config/Rigs`. The view bends the drawing from the game state, so animation never delays a cancel.
 
 - **New drawing:** change `texture` on the rig, then move its joints to match. Changes to joints and limbs apply the next time you press Play. The `sprite` on a hero is only its portrait.
+- **Attack moves:** each hero has an `attackStyle` on its rig: claws, horn, tail or bump. `AttackMoves.cs` lists a different move for every attack as a few poses. Timing and reach still come from GameConfig.
+- **Parts:** claws and tails are separate pictures on the same canvas as the body, listed under `parts` on the rig, so they can swing right round. The dragon's front paws and the kiwi's tail are not in their body pictures.
 - **Sprite sheets or 3D models:** make a prefab with a component that extends `FighterView` and set it as `viewPrefab`.
 - **Pose sheets:** run the `PoseSheets` play mode test with the `PCF_SHOTS` environment variable set to a folder. It draws every character in every pose.

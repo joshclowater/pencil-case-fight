@@ -199,7 +199,7 @@ namespace PencilCase.EditorTools
                 var n = i; var hero = c.heroes[i];
                 if (hero == null) { Notes.Add("PROBLEM: hero slot " + (i + 1) + " in GameConfig is empty."); continue; }
                 if (hero.sprite == null) hero.sprite = Art("Heroes/" + files[i]);
-                if (hero.rig == null) hero.rig = Make(Root + "Config/Rigs/" + files[i] + ".asset", () => RigDefaults.Hero(n, Picture("Heroes/" + files[n]), Picture("Characters/" + files[n] + "Blink")));
+                if (hero.rig == null) hero.rig = Make(Root + "Config/Rigs/" + files[i] + ".asset", () => RigDefaults.Hero(n, Picture("Heroes/" + files[n]), Picture("Characters/" + files[n] + "Blink"), Picture, Art));
                 EditorUtility.SetDirty(hero);
             }
 

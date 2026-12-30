@@ -91,18 +91,45 @@ MonoBehaviour:
     pivot: {x: 235, y: 345}
     area:
     - {x: 0, y: 330}
+    - {x: 0, y: 220}
+    - {x: 0, y: 110}
     - {x: 0, y: 0}
+    - {x: 150, y: 0}
     - {x: 300, y: 0}
-    - {x: 430, y: 190}
+    - {x: 434, y: 60}
+    - {x: 434, y: 245}
+    - {x: 402, y: 264}
     - {x: 385, y: 335}
     - {x: 260, y: 340}
     - {x: 160, y: 330}
     soft: 80
     phase: 0
     gain: 1
+  - name: Horn
+    role: 7
+    parent: 5
+    pivot: {x: 122, y: 128}
+    area:
+    - {x: 40, y: 0}
+    - {x: 72, y: 0}
+    - {x: 162, y: 92}
+    - {x: 150, y: 112}
+    - {x: 98, y: 142}
+    - {x: 82, y: 110}
+    soft: 16
+    phase: 0
+    gain: 1
   limbs: []
+  parts: []
+  attackStyle: 2
+  swing: {fileID: 21300000, guid: c44eccee7b2824ddfa9a31775cbdc501, type: 3}
+  swingInFront: 0
+  thrust: {fileID: 21300000, guid: df099dedaaafc4262be8a969bdbb5ce6, type: 3}
+  sparks:
+  - {r: 0.98, g: 0.5, b: 0.55, a: 1}
+  - {r: 1, g: 0.85, b: 0.35, a: 1}
+  - {r: 0.45, g: 0.7, b: 1, a: 1}
   headStrike: 21
   limbStrike: 44
   tailStrike: 24
   legSwing: 28
-  fightsWithTail: 0

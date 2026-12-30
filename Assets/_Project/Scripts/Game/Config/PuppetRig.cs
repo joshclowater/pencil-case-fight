@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PencilCase.Game.Config
 {
-    public enum BoneRole { Leg, Head, Tail, TailTip, Wing, Arm, Front }
+    public enum BoneRole { Leg, Head, Tail, TailTip, Wing, Arm, Front, Horn }
 
     /// <summary>A joint inside a single drawing. The area around it bends; the crayon texture is never cut.</summary>
     [Serializable]
@@ -32,6 +32,26 @@ namespace PencilCase.Game.Config
         public LimbEnd end;
     }
 
+    /// <summary>What a hero fights with. The moves themselves are in AttackMoves. Simple is a plain lean, for enemies.</summary>
+    public enum AttackStyle { Simple, Claws, Horn, Tail, Bump }
+
+    /// <summary>
+    /// A piece of the drawing on its own layer, so it can swing all the way round without tearing the picture. Uses the
+    /// same canvas and pixel positions as the main picture. Its first bone moves the whole piece.
+    /// </summary>
+    [Serializable]
+    public sealed class Part
+    {
+        public string name;
+        public Texture2D texture;
+        [Tooltip("Optional. Shown while this piece is striking, such as a paw with its claws out.")] public Texture2D striking;
+        [Tooltip("Drawn behind the body.")] public bool behind;
+        [Tooltip("The second weapon, such as the far claw.")] public bool off;
+        [Tooltip("How far it slides, in pixels, when it swings round in front of the body.")] public float across;
+        [Tooltip("Where its root moves, in pixels right and up, as it comes over the top. Keeps the cut end hidden behind the body.")] public Vector2 tuck;
+        public Bone[] bones = new Bone[0];
+    }
+
     public enum MoveStyle { Hero, Runner, Hopper, Brawler }
 
     /// <summary>How one character is drawn and moves. Pure looks: nothing in here changes the rules.</summary>
@@ -47,10 +67,17 @@ namespace PencilCase.Game.Config
         public MoveStyle style;
         public Bone[] bones = new Bone[0];
         public Limb[] limbs = new Limb[0];
+        public Part[] parts = new Part[0];
 
-        [Header("Attack swing, in degrees")]
+        [Header("Attacks")]
+        public AttackStyle attackStyle;
+        [Tooltip("Optional. The streak behind this character's swings, pointing right.")] public Sprite swing;
+        [Tooltip("Draws the streak over the character, for thin marks that do not hide its face.")] public bool swingInFront;
+        [Tooltip("Optional. The streak behind a straight stab.")] public Sprite thrust;
+        [Tooltip("Colors of the sparks that fly when it strikes.")] public Color[] sparks = new Color[0];
+
+        [Header("Simple attack swing, in degrees")]
         public float headStrike = 24f;
         public float limbStrike = 45f, tailStrike = 40f, legSwing = 28f;
-        [Tooltip("Swings the tail over the top on every attack.")] public bool fightsWithTail;
     }
 }

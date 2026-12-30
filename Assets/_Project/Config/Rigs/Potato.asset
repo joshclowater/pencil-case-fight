@@ -82,8 +82,13 @@ MonoBehaviour:
     phase: 0
     gain: 1
   limbs: []
+  parts: []
+  attackStyle: 4
+  swing: {fileID: 0}
+  swingInFront: 0
+  thrust: {fileID: 0}
+  sparks: []
   headStrike: 26
   limbStrike: 50
   tailStrike: 0
   legSwing: 30
-  fightsWithTail: 0

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e24da33eb16cb4238a0006708067d003, type: 3}
   m_Name: SunflowerDragon
   m_EditorClassIdentifier: PencilCase.Game::PencilCase.Game.Config.PuppetRig
-  texture: {fileID: 2800000, guid: 621959b6cb09a46ef89ea3a8a866d3ad, type: 3}
+  texture: {fileID: 2800000, guid: d61407c3e839b4cb6b5652b91b7f5f55, type: 3}
   blink: {fileID: 2800000, guid: e1bbce1c6a46f406db4d4cd9bfd2448a, type: 3}
   artFacesLeft: 1
   artHeight: 2.1
@@ -64,33 +64,6 @@ MonoBehaviour:
     soft: 60
     phase: 0
     gain: 1
-  - name: Far front leg
-    role: 0
-    parent: -1
-    pivot: {x: 125, y: 445}
-    area:
-    - {x: 35, y: 601}
-    - {x: 35, y: 530}
-    - {x: 85, y: 430}
-    - {x: 135, y: 440}
-    - {x: 165, y: 530}
-    - {x: 165, y: 601}
-    soft: 50
-    phase: 0.5
-    gain: 0.6
-  - name: Near front leg
-    role: 0
-    parent: -1
-    pivot: {x: 245, y: 445}
-    area:
-    - {x: 168, y: 601}
-    - {x: 168, y: 530}
-    - {x: 210, y: 440}
-    - {x: 295, y: 440}
-    - {x: 304, y: 601}
-    soft: 60
-    phase: 0
-    gain: 0.6
   - name: Back leg
     role: 0
     parent: -1
@@ -124,8 +97,53 @@ MonoBehaviour:
     phase: 0
     gain: 1
   limbs: []
+  parts:
+  - name: Far claw
+    texture: {fileID: 2800000, guid: 3e4e2977e404644a9b388848a41192f7, type: 3}
+    striking: {fileID: 2800000, guid: 354a4c67e91b14a62864303b9792e8cb, type: 3}
+    behind: 1
+    off: 1
+    across: 0
+    bones:
+    - name: Far front leg
+      role: 0
+      parent: -1
+      pivot: {x: 128, y: 462}
+      area:
+      - {x: 30, y: 420}
+      - {x: 170, y: 420}
+      - {x: 170, y: 601}
+      - {x: 30, y: 601}
+      soft: 1
+      phase: 0.5
+      gain: 0.6
+  - name: Near claw
+    texture: {fileID: 2800000, guid: e40f6e6615f2c4626b3c6907754b5e96, type: 3}
+    striking: {fileID: 2800000, guid: 80be473f4860049bd949c1aee5728365, type: 3}
+    behind: 0
+    off: 0
+    across: 0
+    bones:
+    - name: Near front leg
+      role: 0
+      parent: -1
+      pivot: {x: 262, y: 472}
+      area:
+      - {x: 160, y: 440}
+      - {x: 312, y: 440}
+      - {x: 312, y: 601}
+      - {x: 160, y: 601}
+      soft: 1
+      phase: 0
+      gain: 0.6
+  attackStyle: 1
+  swing: {fileID: 21300000, guid: 19acc60276a5745d6a06793305deb77b, type: 3}
+  swingInFront: 1
+  thrust: {fileID: 0}
+  sparks:
+  - {r: 1, g: 0.85, b: 0.25, a: 1}
+  - {r: 1, g: 0.6, b: 0.15, a: 1}
   headStrike: 17
   limbStrike: 34
   tailStrike: 27
   legSwing: 28
-  fightsWithTail: 0

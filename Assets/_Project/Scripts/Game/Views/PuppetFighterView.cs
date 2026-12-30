@@ -24,6 +24,9 @@ namespace PencilCase.Game.Views
             public float Speed;
         }
 
+        /// <summary>A piece on its own layer: a claw or a tail.</summary>
+        private struct Piece { public Part Part; public PuppetMesh Puppet; public MeshRenderer Renderer; public MaterialPropertyBlock Block; }
+
         /// <summary>For showing a hero outside a game: no ring on the floor and no meter sparkles.</summary>
         public bool HidePlayerMarks;
 
@@ -33,15 +36,20 @@ namespace PencilCase.Game.Views
         private PuppetRig _rig;
         private PuppetMesh _puppet;
         private InkLimb[] _limbs = new InkLimb[0];
+        private Piece[] _pieces = new Piece[0];
+        private AttackMoves.Act _act; // The move being acted out, or null when there is none or it is a simple one.
+        private AttackPose _pose;
         private Transform _pivot, _bodyRoot;
         private MeshRenderer _body;
-        private SpriteRenderer _shadow, _ring, _swing, _shield, _danger, _dangerFill;
+        private SpriteRenderer _shadow, _ring, _swing, _swingBack, _shield, _danger, _dangerFill;
         private MaterialPropertyBlock _bodyBlock, _limbBlock, _endBlock;
         private float _flash, _pop, _walk, _blinkIn = 2f, _clock, _shieldAge, _shieldHit, _dust;
         private int _hero = -1;
         private float _tilt, _sx = 1f, _sy = 1f, _push, _hop, _roll, _face = 1f;
         private bool _posed;
         private int _whirls;
+        private bool _struck;
+        private float _streak;
         private bool _wasAirborne;
         private FighterState _was;
 
@@ -56,6 +64,8 @@ namespace PencilCase.Game.Views
             _bodyRoot = new GameObject("Body").transform;
             _bodyRoot.SetParent(_pivot, false);
             _swing = Draw.Sprite(transform, "Swing", _art.swing, _art.cutout, 0, Color.white);
+            _swingBack = Draw.Sprite(transform, "Swing Back", _art.swing, _art.cutout, 0, Color.white);
+            _swing.enabled = _swingBack.enabled = false;
             if (slot != null)
             {
                 _ring = Draw.Sprite(transform, "Player Ring", _art.playerRing, _art.cutout, ViewMap.ShadowOrder + 1, config.playerColors[slot.Index]);
@@ -84,7 +94,7 @@ namespace PencilCase.Game.Views
             }
             Strip();
             _rig = rig;
-            _puppet = new PuppetMesh(rig);
+            _puppet = new PuppetMesh(rig.texture, rig.bones);
             if (_body == null)
             {
                 _body = _bodyRoot.gameObject.AddComponent<MeshRenderer>();
@@ -94,12 +104,25 @@ namespace PencilCase.Game.Views
             _bodyRoot.GetComponent<MeshFilter>().sharedMesh = _puppet.Mesh;
             _limbs = new InkLimb[rig.limbs.Length];
             for (var i = 0; i < _limbs.Length; i++) _limbs[i] = new InkLimb(_pivot, rig.limbs[i], _art);
+            _pieces = new Piece[rig.parts.Length];
+            for (var i = 0; i < _pieces.Length; i++)
+            {
+                var part = rig.parts[i];
+                var go = new GameObject(part.name);
+                go.transform.SetParent(_bodyRoot, false);
+                var puppet = new PuppetMesh(part.texture, part.bones, true);
+                go.AddComponent<MeshFilter>().sharedMesh = puppet.Mesh;
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = _art.puppet;
+                _pieces[i] = new Piece { Part = part, Puppet = puppet, Renderer = r, Block = new MaterialPropertyBlock() };
+            }
         }
 
         private void Strip()
         {
             if (_puppet != null) Destroy(_puppet.Mesh);
             foreach (var l in _limbs) l.Dispose();
+            foreach (var p in _pieces) { Destroy(p.Puppet.Mesh); if (p.Renderer != null) Destroy(p.Renderer.gameObject); }
         }
 
         private void OnDestroy() => Strip();
@@ -115,7 +138,7 @@ namespace PencilCase.Game.Views
                 _hero = slot.HeroIndex;
                 Wear(_config.heroes[_hero].rig);
             }
-            if (_puppet.Target.Length != _rig.bones.Length || _limbs.Length != _rig.limbs.Length) Wear(_rig); // Edited while playing.
+            if (_puppet.Target.Length != _rig.bones.Length || _limbs.Length != _rig.limbs.Length || _pieces.Length != _rig.parts.Length) Wear(_rig); // Edited while playing.
             // Hitstop freezes the animation too. That stillness is what makes a hit feel heavy.
             var live = f.Freeze > 0 ? 0f : dt;
             _clock += live;
@@ -130,8 +153,14 @@ namespace PencilCase.Game.Views
             if (beat.Moving) _walk += live * (1.1f + beat.Speed * 0.36f);
 
             PlaceBody(f, beat, pos, live, out var hop);
-            PoseJoints(f, beat);
+            PoseJoints(f, beat, _puppet, _rig.bones, null);
             _puppet.Step(live);
+            foreach (var p in _pieces)
+            {
+                PoseJoints(f, beat, p.Puppet, p.Part.bones, p.Part);
+                p.Puppet.Step(live);
+                p.Renderer.sortingOrder = order + (p.Part.behind && _pose.Round < 0.05f ? -1 : 1);
+            }
             PoseLimbs(f, beat, order, live);
             _body.sortingOrder = order;
 
@@ -140,7 +169,7 @@ namespace PencilCase.Game.Views
             Draw.Size(_shadow, f.BodyHalf.X * 4.2f * shade, f.BodyHalf.X * 2.6f * shade);
 
             Paint(f, slot);
-            DrawSwing(f, pos, order);
+            DrawSwing(f, pos, order, live);
             if (slot != null) DrawHeroExtras(f, slot, ground, pos, order, dt); else DrawDanger(f);
             KickDust(f, ground, live);
         }
@@ -151,11 +180,20 @@ namespace PencilCase.Game.Views
         {
             var b = new Beat { Speed = Mathf.Abs(f.Vel.X) + Mathf.Abs(f.Vel.Z) * 0.8f };
             b.Moving = f.State == FighterState.Free && !f.Airborne && b.Speed > 0.25f;
+            _act = null; _pose = default;
             if (f.State != FighterState.Attack || f.Move == null) return b;
 
             var first = f.Move.Hits[0]; var last = f.Move.Hits[f.Move.Hits.Length - 1];
             if (f.MoveTime < first.From) { var t = f.MoveTime / first.From; b.Wind = 1f - (1f - t) * (1f - t); }
             else b.Strike = 1f - Mathf.SmoothStep(0f, 1f, (f.MoveTime - last.To) / Mathf.Max(1f, f.Move.Duration - last.To));
+            _act = AttackMoves.Find(_rig.attackStyle, f.Move.Id);
+            if (_act != null)
+            {
+                // The move itself says what the weapon does. This only keeps arms, wings and other tails joining in.
+                _pose = _act.At(f.Move, f.MoveTime);
+                b.Up = _act.Slash == Slash.Up; b.Limb = b.Head = 0.6f; b.Tail = 0.4f;
+                return b;
+            }
             switch (f.Move.Id)
             {
                 case MoveId.Jab1: b.Head = 1f; break;
@@ -172,14 +210,13 @@ namespace PencilCase.Game.Views
                 case MoveId.Spin: b.Tail = 1.2f; break;
                 default: b.Head = b.Limb = 1f; break;
             }
-            if (_rig.fightsWithTail) b.Tail = Mathf.Max(b.Tail, 0.8f);
             return b;
         }
 
         // ---- The whole body ----
 
         /// <summary>Four-legged heroes roll onto their backs with their feet in the air. The rest topple over.</summary>
-        private bool OnBack => _rig.style == MoveStyle.Hero && !_rig.fightsWithTail;
+        private bool OnBack => _rig.style == MoveStyle.Hero && _rig.attackStyle != AttackStyle.Tail;
 
         /// <summary>One full turn, over when the last hit lands. Values are the width of the doll as it goes round.</summary>
         private static float Twirl(float time)
@@ -218,7 +255,10 @@ namespace PencilCase.Game.Views
                     else { sy = 1f + Mathf.Sin(_clock * 2.6f) * 0.018f; sx = 2f - sy; }
                     break;
 
-                case FighterState.Attack: PlaceAttack(f, beat, ref tilt, ref sx, ref sy, ref push, ref hop); break;
+                case FighterState.Attack:
+                    PlaceAttack(f, beat, ref tilt, ref sx, ref sy, ref push, ref hop);
+                    if (_pose.Roll > 0f) { tilt = _pose.Roll; tumbling = true; }
+                    break;
                 case FighterState.Dodge: tilt = Mathf.Clamp01(f.StateTicks / 20f) * 360f; sx = sy = 0.84f; tumbling = true; break;
                 case FighterState.Block: sy = 0.9f - _shieldHit * 0.08f; sx = 2f - sy; push = -0.12f * _shieldHit; break;
                 case FighterState.Hitstun: tilt = -15f; sx = 0.94f; break;
@@ -265,6 +305,12 @@ namespace PencilCase.Game.Views
         {
             var id = f.Move.Id;
             if (id == MoveId.Spin) { hop = f.MoveTime < 26f ? 0.22f : 0f; sy = 1.05f; return; }
+            if (_act != null)
+            {
+                tilt = _pose.Tilt; push = _pose.Push; hop = _pose.Hop;
+                sx = 1f + _pose.Squash; sy = 1f - _pose.Squash;
+                return;
+            }
             if (id == MoveId.BruteSmash || id == MoveId.BossSlam)
             {
                 // Crouch, leap at the end of the warning, then land flat exactly when the hit comes out.
@@ -290,15 +336,17 @@ namespace PencilCase.Game.Views
 
         // ---- Joints inside the drawing. Angles are for art facing left: positive turns the head down, a leg back. ----
 
-        private void PoseJoints(Fighter f, in Beat beat)
+        private void PoseJoints(Fighter f, in Beat beat, PuppetMesh puppet, Bone[] bones, Part part)
         {
             var middle = _rig.texture.width * 0.5f;
-            for (var i = 0; i < _rig.bones.Length; i++)
+            for (var i = 0; i < bones.Length; i++)
             {
-                var b = _rig.bones[i];
+                var b = bones[i];
                 var front = b.pivot.x < middle; // Art faces left.
                 var stretch = 1f;
                 var a = 0f;
+                puppet.Drive[i] = 0f;
+                if (_act != null && Strike(b, part, i, puppet)) continue;
                 switch (b.role)
                 {
                     case BoneRole.Head: a = Head(f, beat); stretch = 1f + 0.08f * beat.Strike * beat.Head; break;
@@ -306,12 +354,30 @@ namespace PencilCase.Game.Views
                     case BoneRole.Leg: a = Leg(f, beat, b, front); if (front) stretch = 1f + 0.18f * beat.Strike * beat.Limb; break;
                     case BoneRole.Arm: a = Arm(f, beat, b, front); if (front) stretch = 1f + 0.55f * beat.Strike * Mathf.Max(beat.Limb, beat.Head * 0.8f); break;
                     case BoneRole.Wing: a = Wing(f, beat); break;
-                    case BoneRole.Tail: a = Tail(f, beat, 0f); stretch = 1f + (_rig.fightsWithTail ? 0.22f : 0.08f) * beat.Strike * beat.Tail; break;
+                    case BoneRole.Tail: a = Tail(f, beat, 0f); stretch = 1f + 0.08f * beat.Strike * beat.Tail; break;
                     case BoneRole.TailTip: a = Tail(f, beat, -0.9f) * 0.7f; break;
                 }
-                _puppet.Target[i] = a * b.gain;
-                _puppet.Stretch[i] = stretch;
+                puppet.Target[i] = a * b.gain;
+                puppet.Stretch[i] = stretch;
             }
+            puppet.Width = Mathf.Cos(part != null ? _pose.Round * Mathf.PI : 0f);
+            puppet.Slide = part != null ? new Vector2(part.across * _pose.Round, 0f) + part.tuck * Mathf.SmoothStep(0f, 1f, _pose.Weapon / 45f) : Vector2.zero;
+        }
+
+        private float Weapon(Part part) => part.off ? _pose.Off : _pose.Weapon;
+
+        /// <summary>Poses the joints this hero fights with. False leaves the joint to join in as usual.</summary>
+        private bool Strike(Bone b, Part part, int index, PuppetMesh puppet)
+        {
+            float angle, stretch = 1f;
+            if (part != null && index == 0) { angle = Weapon(part); stretch = Mathf.Abs(angle) > 1f ? 1f + _pose.Reach : 1f; }
+            else if (part != null) angle = _pose.Curl * b.gain;
+            else if (b.role == BoneRole.Head || b.role == BoneRole.Front) angle = _pose.Head;
+            else if (b.role == BoneRole.Horn) { angle = 0f; stretch = 1f + _pose.Reach; }
+            else if (b.role == BoneRole.Leg && b.pivot.x < _rig.texture.width * 0.5f && _rig.attackStyle != AttackStyle.Tail) angle = _pose.Kick * (b.phase < 0.25f ? 1f : 0.7f);
+            else return false;
+            puppet.Target[index] = angle; puppet.Stretch[index] = stretch; puppet.Drive[index] = 75f;
+            return true;
         }
 
         private float Cycle(float phase) => Mathf.Sin((_walk + phase) * Mathf.PI * 2f);
@@ -379,7 +445,7 @@ namespace PencilCase.Game.Views
             switch (f.State)
             {
                 case FighterState.Attack:
-                    var whip = f.Move.Id == MoveId.Sweep ? (_rig.fightsWithTail ? -0.4f : -0.45f) : 1f; // A sweep goes low, everything else over the top.
+                    var whip = f.Move.Id == MoveId.Sweep ? -0.45f : 1f; // A sweep goes low, everything else over the top.
                     return -16f * beat.Wind + _rig.tailStrike * whip * beat.Strike * beat.Tail;
                 case FighterState.Block: return 12f;
                 case FighterState.Hitstun: case FighterState.Launched: return 22f;
@@ -498,6 +564,7 @@ namespace PencilCase.Game.Views
             var shut = _blinkIn < 0f || f.State == FighterState.Hitstun || f.State == FighterState.Launched || f.State == FighterState.Knockdown || f.State == FighterState.Downed;
             Fill(_bodyBlock, shut && _rig.blink != null ? _rig.blink : _rig.texture, c, flash, flashColor);
             _body.SetPropertyBlock(_bodyBlock);
+            foreach (var p in _pieces) { Fill(p.Block, p.Part.striking != null && Mathf.Abs(Weapon(p.Part)) > 1f ? p.Part.striking : p.Part.texture, c, flash, flashColor); p.Renderer.SetPropertyBlock(p.Block); }
             if (_limbs.Length == 0) return;
             var ink = Color.white; ink.a = c.a;
             Fill(_limbBlock, _art.limb, ink, flash, flashColor);
@@ -510,20 +577,21 @@ namespace PencilCase.Game.Views
             b.SetTexture(MainTexId, t); b.SetColor(ColorId, c); b.SetFloat(FlashId, flash); b.SetColor(FlashColorId, flashColor);
         }
 
-        private void DrawSwing(Fighter f, Vector3 pos, int order)
+        private void DrawSwing(Fighter f, Vector3 pos, int order, float dt)
         {
             HitDef live = null;
             if (f.State == FighterState.Attack) foreach (var h in f.Move.Hits) if (f.IsActive(h)) live = h;
             if (f.State == FighterState.Attack && f.Move.Id == MoveId.Spin)
             {
                 // The spin hits all round, so it shows a ring on the floor for each pulse instead of an arc in front.
-                _swing.enabled = false;
+                _swing.enabled = _swingBack.enabled = false;
                 if (live == null) { _whirls = 0; return; }
                 var pulse = System.Array.IndexOf(f.Move.Hits, live) + 1;
-                if (pulse != _whirls) { _whirls = pulse; _effects.Whirl(new Vector3(pos.x, 0.05f, pos.z), f.HitBox(live).Half.X, pulse); }
+                if (pulse != _whirls) { _whirls = pulse; _effects.Whirl(new Vector3(pos.x, 0.05f, pos.z), f.HitBox(live).Half.X, pulse, _rig.sparks.Length > 0 ? _rig.sparks[pulse % _rig.sparks.Length] : new Color(1f, 0.86f, 0.35f)); }
                 return;
             }
             _whirls = 0;
+            if (_act != null || _streak > 0f) { DrawStreak(f, live, pos, order, dt); return; }
             // The boss's own moves are big enough to read without a swing drawn on top.
             _swing.enabled = live != null && !f.Armored && f.Move.Id != MoveId.BruteSmash;
             if (!_swing.enabled) return;
@@ -535,10 +603,52 @@ namespace PencilCase.Game.Views
             Draw.Size(_swing, wide, high);
             var s = _swing.transform.localScale;
             if (f.Facing < 0) s.x = -s.x;
-            if (f.Move.Id == MoveId.Jab2 || f.Move.Id == MoveId.Air2) s.y = -s.y;
             _swing.transform.localScale = s;
             _swing.color = f.IsHero ? new Color(1f, 0.90f, 0.42f, 1f) : new Color(1f, 0.55f, 0.45f, 0.9f);
             _swing.sortingOrder = order - 6; // Behind the attacker, so faces stay readable.
+        }
+
+        /// <summary>A hero's streak: claw marks, a rainbow, fire and ice. It opens up during the hit and fades just after.</summary>
+        private void DrawStreak(Fighter f, HitDef live, Vector3 pos, int order, float dt)
+        {
+            if (live == null || _act == null)
+            {
+                _struck = false;
+                _streak = Mathf.MoveTowards(_streak, 0f, dt * 11f);
+                _swing.enabled = _streak > 0f; _swingBack.enabled &= _streak > 0f;
+                var fade = _swing.color; fade.a = _streak; _swing.color = _swingBack.color = fade;
+                return;
+            }
+            _streak = 1f;
+            var box = f.HitBox(live);
+            var stab = _act.Slash == Slash.Thrust && _rig.thrust != null;
+            var sprite = stab ? _rig.thrust : _rig.swing != null ? _rig.swing : _art.swing;
+            var open = Mathf.Lerp(0.7f, 1f, Mathf.Clamp01((f.MoveTime - live.From) / Mathf.Max(1f, Mathf.Min(4f, live.To - live.From))));
+            var size = sprite.bounds.size;
+            // The leading edge is the real reach of the attack.
+            var high = box.Half.Y * 2.2f * open; var wide = box.Half.Y * 2.2f * size.x / size.y;
+            if (stab) { wide = box.Half.X * 2.3f * open; high = 1.15f * open; } // Wraps the horn.
+            var at = ViewMap.World(box.Center) + new Vector3((box.Half.X - wide * 0.47f + (stab ? 0.2f : 0f)) * f.Facing, 0f, 0f) + (pos - ViewMap.World(f.Pos));
+            Streak(_swing, sprite, at, wide, high, f.Facing < 0, _act.Slash == Slash.Up, order);
+            _swingBack.enabled = _act.Slash == Slash.Cross;
+            if (_swingBack.enabled) Streak(_swingBack, sprite, at - new Vector3(wide * 0.3f * f.Facing, 0f, 0f), wide * 0.8f, high * 0.8f, f.Facing < 0, true, order - 1);
+
+            if (_struck) return;
+            _struck = true;
+            var tip = at + new Vector3(wide * 0.3f * f.Facing, 0f, 0f);
+            foreach (var c in _rig.sparks) _effects.Sparkles(tip, 1, c);
+            if (_act.Stomp && !f.Airborne) _effects.Dust(new Vector3(pos.x + 0.5f * f.Facing, 0f, pos.z), 1.2f * f.Facing, 4);
+        }
+
+        private void Streak(SpriteRenderer r, Sprite sprite, Vector3 at, float wide, float high, bool left, bool up, int order)
+        {
+            r.enabled = true; r.sprite = sprite;
+            r.transform.SetPositionAndRotation(at, ViewMap.Upright);
+            Draw.Size(r, wide, high);
+            var s = r.transform.localScale;
+            r.transform.localScale = new Vector3(left ? -s.x : s.x, up ? -s.y : s.y, 1f);
+            r.color = _rig.swing != null ? Color.white : new Color(1f, 0.90f, 0.42f, 1f);
+            r.sortingOrder = order + (_rig.swingInFront && r == _swing ? 3 : -6); // Usually behind the attacker, so faces stay readable.
         }
 
         private void DrawHeroExtras(Fighter f, PlayerSlot slot, Vector3 ground, Vector3 pos, int order, float dt)

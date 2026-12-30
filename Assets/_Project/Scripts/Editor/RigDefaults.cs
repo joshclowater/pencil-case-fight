@@ -11,37 +11,47 @@ namespace PencilCase.EditorTools
     /// </summary>
     public static class RigDefaults
     {
-        public static PuppetRig Hero(int index, Texture2D art, Texture2D blink)
+        public static PuppetRig Hero(int index, Texture2D art, Texture2D blink, Func<string, Texture2D> picture, Func<string, Sprite> sprite)
         {
             var r = ScriptableObject.CreateInstance<PuppetRig>();
             r.texture = art; r.blink = blink; r.artFacesLeft = true; r.style = MoveStyle.Hero;
             switch (index)
             {
-                case 0: Dragon(r); break;
-                case 1: Unicorn(r); break;
+                case 0: Dragon(r, picture, sprite); break;
+                case 1: Unicorn(r, sprite); break;
                 case 2: Potato(r); break;
-                default: Kiwi(r); break;
+                default: Kiwi(r, picture, sprite); break;
             }
             return r;
         }
 
-        private static void Dragon(PuppetRig r)
+        private static void Dragon(PuppetRig r, Func<string, Texture2D> picture, Func<string, Sprite> sprite)
         {
+            r.texture = picture("Characters/SunflowerDragonBody"); // The front legs are separate, so they can swipe.
+            r.attackStyle = AttackStyle.Claws; r.swing = sprite("Effects/ClawSwing"); r.swingInFront = true;
+            r.sparks = new[] { new Color(1f, 0.85f, 0.25f), new Color(1f, 0.6f, 0.15f) };
+            r.parts = new[]
+            {
+                P("Far claw", picture("Characters/SunflowerDragonFarClaw"), true, 0f, B("Far front leg", BoneRole.Leg, 128, 462, 1, 30, 420, 170, 420, 170, 601, 30, 601).At(0.5f).Gain(0.6f)),
+                P("Near claw", picture("Characters/SunflowerDragonNearClaw"), false, 0f, B("Near front leg", BoneRole.Leg, 262, 472, 1, 160, 440, 312, 440, 312, 601, 160, 601).Gain(0.6f))
+            };
+            r.parts[0].off = true;
+            r.parts[0].striking = picture("Characters/SunflowerDragonFarClawOut"); r.parts[1].striking = picture("Characters/SunflowerDragonNearClawOut");
             r.artHeight = 2.1f; r.headStrike = 17; r.limbStrike = 34; r.tailStrike = 27; r.legSwing = 28;
             r.bones = new[]
             {
                 B("Wing", BoneRole.Wing, 322, 352, 45, 318, 372, 340, 270, 380, 248, 440, 280, 500, 392, 400, 392).Gain(0.45f),
                 B("Tail", BoneRole.Tail, 440, 525, 80, 432, 580, 428, 470, 400, 430, 400, 395, 500, 395, 500, 330, 440, 330, 420, 100, 640, 100, 640, 580),
                 B("Flower", BoneRole.TailTip, 575, 320, 60, 420, 330, 420, 100, 640, 100, 640, 330).On(1),
-                B("Far front leg", BoneRole.Leg, 125, 445, 50, 35, 601, 35, 530, 85, 430, 135, 440, 165, 530, 165, 601).At(0.5f).Gain(0.6f),
-                B("Near front leg", BoneRole.Leg, 245, 445, 60, 168, 601, 168, 530, 210, 440, 295, 440, 304, 601).Gain(0.6f),
                 B("Back leg", BoneRole.Leg, 375, 470, 60, 305, 601, 318, 470, 350, 430, 420, 460, 436, 601).At(0.5f).Gain(0.6f),
                 B("Head", BoneRole.Head, 205, 335, 70, 0, 340, 0, 120, 130, 0, 340, 0, 385, 150, 335, 250, 330, 355, 215, 355, 180, 300, 120, 360, 60, 345)
             };
         }
 
-        private static void Unicorn(PuppetRig r)
+        private static void Unicorn(PuppetRig r, Func<string, Sprite> sprite)
         {
+            r.attackStyle = AttackStyle.Horn; r.swing = sprite("Effects/HornSwing"); r.thrust = sprite("Effects/HornThrust");
+            r.sparks = new[] { new Color(0.98f, 0.5f, 0.55f), new Color(1f, 0.85f, 0.35f), new Color(0.45f, 0.7f, 1f) };
             r.artHeight = 1.95f; r.headStrike = 21; r.limbStrike = 44; r.tailStrike = 24; r.legSwing = 28;
             r.bones = new[]
             {
@@ -50,12 +60,14 @@ namespace PencilCase.EditorTools
                 B("Far back leg", BoneRole.Leg, 360, 440, 34, 322, 530, 325, 455, 345, 430, 388, 450, 392, 530),
                 B("Near front leg", BoneRole.Leg, 255, 425, 44, 192, 556, 205, 410, 298, 410, 292, 556),
                 B("Near back leg", BoneRole.Leg, 430, 420, 46, 392, 556, 372, 440, 365, 405, 455, 405, 490, 556).At(0.5f),
-                B("Head", BoneRole.Head, 235, 345, 80, 0, 330, 0, 0, 300, 0, 430, 190, 385, 335, 260, 340, 160, 330)
+                B("Head", BoneRole.Head, 235, 345, 80, 0, 330, 0, 220, 0, 110, 0, 0, 150, 0, 300, 0, 434, 60, 434, 245, 402, 264, 385, 335, 260, 340, 160, 330),
+                B("Horn", BoneRole.Horn, 122, 128, 16, 40, 0, 72, 0, 162, 92, 150, 112, 98, 142, 82, 110).On(5)
             };
         }
 
         private static void Potato(PuppetRig r)
         {
+            r.attackStyle = AttackStyle.Bump;
             r.artHeight = 1.6f; r.headStrike = 26; r.limbStrike = 50; r.tailStrike = 0; r.legSwing = 30;
             r.bones = new[]
             {
@@ -67,13 +79,22 @@ namespace PencilCase.EditorTools
             };
         }
 
-        private static void Kiwi(PuppetRig r)
+        private static void Kiwi(PuppetRig r, Func<string, Texture2D> picture, Func<string, Sprite> sprite)
         {
-            r.artHeight = 1.95f; r.headStrike = 20; r.limbStrike = 40; r.tailStrike = 60; r.legSwing = 32; r.fightsWithTail = true;
+            r.texture = picture("Characters/FireIceKiwiBody"); // The tail is separate, so it can swing right round.
+            r.attackStyle = AttackStyle.Tail; r.swing = sprite("Effects/TailSwing");
+            r.sparks = new[] { new Color(1f, 0.5f, 0.25f), new Color(0.5f, 0.78f, 1f) };
+            r.parts = new[]
+            {
+                P("Tail", picture("Characters/FireIceKiwiTail"), true, -150f,
+                    B("Tail", BoneRole.Tail, 358, 444, 1, 318, 0, 640, 0, 640, 490, 318, 490),
+                    B("Bend", BoneRole.TailTip, 455, 420, 90, 455, 500, 400, 360, 380, 0, 640, 0, 640, 440).On(0).Gain(0.5f),
+                    B("Flame", BoneRole.TailTip, 503, 292, 50, 400, 292, 400, 0, 640, 0, 640, 292).On(1).Gain(0.7f))
+            };
+            r.parts[0].tuck = new Vector2(-110f, 70f);
+            r.artHeight = 1.95f; r.headStrike = 20; r.limbStrike = 40; r.tailStrike = 60; r.legSwing = 32;
             r.bones = new[]
             {
-                B("Tail", BoneRole.Tail, 372, 452, 80, 350, 482, 352, 440, 386, 410, 406, 400, 440, 380, 455, 360, 462, 340, 460, 320, 442, 300, 427, 280, 410, 260, 401, 240, 389, 200, 385, 160, 385, 0, 640, 0, 640, 300, 548, 300, 545, 400, 480, 490),
-                B("Flame", BoneRole.TailTip, 500, 290, 50, 400, 285, 400, 0, 640, 0, 640, 290).On(0),
                 B("Front arm", BoneRole.Arm, 95, 345, 40, 0, 370, 0, 285, 60, 285, 112, 345, 90, 375).Gain(0.6f),
                 B("Back arm", BoneRole.Arm, 365, 355, 40, 352, 372, 355, 340, 420, 300, 458, 320, 440, 368, 385, 395).At(0.5f).Gain(0.6f),
                 B("Front foot", BoneRole.Leg, 160, 480, 30, 92, 549, 105, 478, 200, 474, 214, 549),
@@ -123,6 +144,9 @@ namespace PencilCase.EditorTools
             for (var i = 0; i < area.Length; i++) area[i] = new Vector2(outline[i * 2], outline[i * 2 + 1]);
             return new Bone { name = name, role = role, pivot = new Vector2(px, py), soft = soft, area = area };
         }
+
+        private static Part P(string name, Texture2D texture, bool behind, float across, params Bone[] bones) => new Part
+        { name = name, texture = texture, behind = behind, across = across, bones = bones };
 
         private static Bone Gain(this Bone b, float gain) { b.gain = gain; return b; }
         private static Bone On(this Bone b, int parent) { b.parent = parent; return b; }
