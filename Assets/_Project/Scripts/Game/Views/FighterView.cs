@@ -5,12 +5,12 @@ using UnityEngine;
 namespace PencilCase.Game.Views
 {
     /// <summary>
-    /// The art swap point. Subclass this for animated sprites or 3D models: everything needed is on Fighter
+    /// The art swap point. Subclass this for sprite sheets or 3D models: everything needed is on Fighter
     /// (state, move, move time, facing). Views only read; they never change the game.
     /// </summary>
     public abstract class FighterView : MonoBehaviour
     {
-        public abstract void Setup(GameConfig config, Fighter fighter, PlayerSlot slot);
+        public abstract void Setup(GameConfig config, Fighter fighter, PlayerSlot slot, Effects effects);
         /// <summary>
         /// Called every rendered frame. Alpha is how far we are between the last two game ticks. DeltaTime is 0
         /// while the game is paused.

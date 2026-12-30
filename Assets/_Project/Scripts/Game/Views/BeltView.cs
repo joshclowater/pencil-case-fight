@@ -5,19 +5,18 @@ using UnityEngine;
 
 namespace PencilCase.Game.Views
 {
-    /// <summary>Draws the world: camera, paper floor, fighters, pickups and effects. Created by GameRunner.</summary>
+    /// <summary>Draws the world: camera, page and desk, fighters, pickups and effects. Created by GameRunner.</summary>
     public sealed class BeltView : MonoBehaviour
     {
-        private sealed class Puff { public SpriteRenderer Renderer; public float Age, Life, Size; public Vector3 Velocity; }
-
         private GameConfig _config;
+        private ArtSet _art;
+        private Effects _effects;
         private Camera _camera;
         private float _shake;
         private readonly Dictionary<int, FighterView> _views = new Dictionary<int, FighterView>();
         private readonly Dictionary<int, SpriteRenderer> _pickups = new Dictionary<int, SpriteRenderer>();
         private readonly HashSet<int> _seen = new HashSet<int>();
         private readonly List<int> _gone = new List<int>();
-        private readonly List<Puff> _puffs = new List<Puff>();
         private readonly List<SpriteRenderer> _boxes = new List<SpriteRenderer>();
         private int _boxCount;
 
@@ -26,31 +25,33 @@ namespace PencilCase.Game.Views
 
         public void Init(GameConfig config, Camera cam)
         {
-            _config = config; _camera = cam;
+            _config = config; _camera = cam; _art = config.art;
+            _effects = new Effects(transform, _art);
             cam.orthographic = true;
             cam.transform.rotation = ViewMap.Upright;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.86f, 0.92f, 0.96f);
+            cam.backgroundColor = new Color(0.98f, 0.96f, 0.91f);
             cam.nearClipPlane = 0.1f; cam.farClipPlane = 80f;
 
-            var m = config.cutout; var depth = config.content.Tuning.Depth;
-            const float from = -14f, to = 80f;
-            var wall = Draw.Sprite(transform, "Page", config.paper, m, ViewMap.GroundOrder, Color.white);
-            wall.drawMode = SpriteDrawMode.Tiled;
-            wall.size = new Vector2((to - from), 12f);
-            wall.transform.SetPositionAndRotation(new Vector3((from + to) * 0.5f, 6f, depth + 0.6f), Quaternion.identity);
-            var floor = Draw.Sprite(transform, "Desk", config.square, m, ViewMap.GroundOrder + 1, new Color(0.93f, 0.85f, 0.70f));
-            floor.transform.SetPositionAndRotation(new Vector3((from + to) * 0.5f, 0f, depth * 0.5f - 3f), ViewMap.Flat);
-            Draw.Size(floor, to - from, depth + 7.2f);
-            var edge = Draw.Sprite(transform, "Edge", config.square, m, ViewMap.GroundOrder + 2, new Color(0.23f, 0.22f, 0.26f));
-            edge.transform.SetPositionAndRotation(new Vector3((from + to) * 0.5f, 0f, depth + 0.6f), ViewMap.Flat);
-            Draw.Size(edge, to - from, 0.14f);
-            for (var x = from; x < to; x += 4f)
+            const float from = -18f, to = 84f;
+            var back = config.content.Tuning.Depth + 0.6f;
+            var pageSize = new Vector2(18f, 18f * 1.08f * _art.page.bounds.size.y / _art.page.bounds.size.x);
+            for (var x = from + pageSize.x * 0.5f; x < to; x += pageSize.x)
             {
-                var line = Draw.Sprite(transform, "Mark", config.square, m, ViewMap.GroundOrder + 2, new Color(0.80f, 0.70f, 0.54f));
-                line.transform.SetPositionAndRotation(new Vector3(x, 0f, depth * 0.5f - 3f), ViewMap.Flat);
-                Draw.Size(line, 0.06f, depth + 7.2f);
+                var page = Draw.Sprite(transform, "Page", _art.page, _art.cutout, ViewMap.GroundOrder, Color.white);
+                page.transform.SetPositionAndRotation(new Vector3(x, 0, back) + ViewMap.Upright * Vector3.up * pageSize.y * 0.5f, ViewMap.Upright);
+                Draw.Size(page, pageSize.x + 0.02f, pageSize.y);
             }
+            const float plank = 6f, front = -8f;
+            for (var x = from + plank * 0.5f; x < to; x += plank)
+            {
+                var floor = Draw.Sprite(transform, "Floor", _art.floor, _art.cutout, ViewMap.GroundOrder + 1, Color.white);
+                floor.transform.SetPositionAndRotation(new Vector3(x, 0, (back + front) * 0.5f), ViewMap.Flat);
+                Draw.Size(floor, plank + 0.02f, back - front);
+            }
+            var edge = Draw.Sprite(transform, "Edge", _art.square, _art.cutout, ViewMap.GroundOrder + 2, new Color(0.23f, 0.18f, 0.16f));
+            edge.transform.SetPositionAndRotation(new Vector3((from + to) * 0.5f, 0f, back), ViewMap.Flat);
+            Draw.Size(edge, to - from, 0.09f);
         }
 
         public void OnEvents(GameSim sim)
@@ -61,14 +62,20 @@ namespace PencilCase.Game.Views
                 var at = ViewMap.World(e.Pos) + Vector3.up;
                 switch (e.Type)
                 {
-                    case SimEventType.Hit: if (view != null) view.OnHit(); Burst(at, new Color(1f, 0.85f, 0.3f), 4, 0.35f); Shake(0.05f); break;
-                    case SimEventType.Blocked: if (view != null) view.OnBlocked(); Burst(at, new Color(0.5f, 0.8f, 1f), 3, 0.3f); break;
-                    case SimEventType.Ko: Burst(at, new Color(0.35f, 0.33f, 0.4f), 9, 0.5f); Shake(0.12f); break;
-                    case SimEventType.Revived:
-                    case SimEventType.Healed: Burst(at, new Color(1f, 0.5f, 0.6f), 6, 0.35f); break;
-                    case SimEventType.DroppedIn: Burst(at, Color.white, 6, 0.4f); break;
-                    case SimEventType.HeroChanged: Burst(at, Color.white, 6, 0.3f); break;
-                    case SimEventType.UltimateFired: Burst(at, new Color(1f, 0.8f, 0.2f), 40, 1.1f, 14f); Shake(0.45f); break;
+                    case SimEventType.Hit:
+                        if (view != null) view.OnHit();
+                        _effects.Hit(at, e.Value >= 11f); Shake(e.Value >= 11f ? 0.09f : 0.04f);
+                        break;
+                    case SimEventType.Blocked:
+                        if (view != null) view.OnBlocked();
+                        _effects.Block(at, e.Id >= 1 && e.Id <= GameSim.MaxPlayers ? _config.playerColors[e.Id - 1] : Color.white); Shake(0.05f);
+                        break;
+                    case SimEventType.Ko: _effects.Ko(at); Shake(0.12f); break;
+                    case SimEventType.Healed: _effects.Hearts(at); break;
+                    case SimEventType.Revived: _effects.Hearts(at); _effects.Sparkles(at, 8, Color.white); break;
+                    case SimEventType.DroppedIn:
+                    case SimEventType.HeroChanged: _effects.Sparkles(at, 7, Color.white); break;
+                    case SimEventType.UltimateFired: _effects.Ultimate(at, e.Id <= GameSim.MaxPlayers ? _config.playerColors[e.Id - 1] : Color.white); Shake(0.45f); break;
                     case SimEventType.Downed: Shake(0.15f); break;
                 }
             }
@@ -80,7 +87,7 @@ namespace PencilCase.Game.Views
             _shake = Mathf.MoveTowards(_shake, 0f, Time.deltaTime * 0.9f);
             var x = Mathf.Lerp(sim.Stage.PrevCameraX, sim.Stage.CameraX, alpha);
             _camera.orthographicSize = t.HalfWidth / _camera.aspect;
-            var focus = new Vector3(x, 2.6f, t.Depth * 0.5f);
+            var focus = new Vector3(x, 2.2f, t.Depth * 0.5f);
             var jitter = _shake > 0 ? new Vector3(Mathf.Sin(Time.time * 71f), Mathf.Cos(Time.time * 83f), 0) * _shake : Vector3.zero;
             _camera.transform.position = focus - _camera.transform.forward * 30f + jitter;
 
@@ -96,8 +103,8 @@ namespace PencilCase.Game.Views
             foreach (var id in _views.Keys) if (!_seen.Contains(id)) _gone.Add(id);
             foreach (var id in _gone) { Destroy(_views[id].gameObject); _views.Remove(id); }
 
-            RenderPickups(sim);
-            RenderPuffs();
+            RenderPickups(sim, running);
+            _effects.Step(running ? Time.deltaTime : 0f);
             RenderBoxes(sim);
         }
 
@@ -110,15 +117,16 @@ namespace PencilCase.Game.Views
             {
                 var go = new GameObject(slot != null ? "Hero P" + (slot.Index + 1) : f.Def.Kind + " " + f.Id);
                 go.transform.SetParent(transform, false);
-                v = go.AddComponent<CutoutFighterView>();
+                v = go.AddComponent<PuppetFighterView>();
             }
-            v.Setup(_config, f, slot);
+            v.Setup(_config, f, slot, _effects);
             return v;
         }
 
-        /// <summary>Drops a hero's view, so a custom view prefab is swapped in when the player changes hero.</summary>
-        public void Rebuild(int fighterId)
+        /// <summary>Drops a hero's view when a custom view prefab has to be swapped in. Puppets change by themselves.</summary>
+        public void Rebuild(int fighterId, CharacterProfile hero)
         {
+            if (hero.viewPrefab == null && _views.TryGetValue(fighterId, out var old) && old is PuppetFighterView) return;
             if (!_views.TryGetValue(fighterId, out var v)) return;
             Destroy(v.gameObject); _views.Remove(fighterId);
         }
@@ -131,16 +139,26 @@ namespace PencilCase.Game.Views
             _views.Clear(); _pickups.Clear();
         }
 
-        private void RenderPickups(GameSim sim)
+        private void RenderPickups(GameSim sim, bool running)
         {
             _seen.Clear();
             foreach (var p in sim.Stage.Pickups)
             {
                 _seen.Add(p.Id);
                 if (!_pickups.TryGetValue(p.Id, out var r))
-                    _pickups[p.Id] = r = Draw.Sprite(transform, "Heart", _config.heart, _config.cutout, 0, Color.white);
-                r.transform.SetPositionAndRotation(ViewMap.World(p.Pos) + Vector3.up * (0.6f + Mathf.Sin(Time.time * 4f) * 0.12f), ViewMap.Upright);
-                Draw.Size(r, 0.9f, 0.9f);
+                    _pickups[p.Id] = r = Draw.Sprite(transform, "Heart", _art.heart, _art.cutout, 0, Color.white);
+                var shade = r.transform.childCount > 0 ? r.transform.GetChild(0) : null;
+                if (shade == null)
+                {
+                    var made = Draw.Sprite(r.transform, "Shadow", _art.shadow, _art.cutout, ViewMap.ShadowOrder, new Color(0.25f, 0.16f, 0.1f, 0.35f));
+                    shade = made.transform;
+                }
+                var beat = 1f + Mathf.Pow(Mathf.Abs(Mathf.Sin(Time.time * 3.2f)), 6f) * 0.14f; // A double-thump, like a heartbeat.
+                r.transform.SetPositionAndRotation(ViewMap.World(p.Pos) + Vector3.up * (0.85f + Mathf.Sin(Time.time * 2.4f) * 0.12f), ViewMap.Upright);
+                Draw.Size(r, 1.05f * beat, 0.94f * beat);
+                shade.SetPositionAndRotation(ViewMap.World(p.Pos), ViewMap.Flat);
+                var k = 1f / Mathf.Max(0.01f, r.transform.localScale.x); shade.localScale = new Vector3(0.34f * k, 0.22f * k, 1f);
+                if (running && Random.value < Time.deltaTime * 3f) _effects.Sparkles(r.transform.position + new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(-0.4f, 0.5f), 0), 1, Color.white);
                 r.sortingOrder = ViewMap.Order(p.Pos.Z);
             }
             _gone.Clear();
@@ -149,38 +167,6 @@ namespace PencilCase.Game.Views
         }
 
         private void Shake(float amount) => _shake = Mathf.Max(_shake, amount);
-
-        private void Burst(Vector3 at, Color color, int count, float size, float speed = 5f)
-        {
-            for (var i = 0; i < count; i++)
-            {
-                Puff p = null;
-                foreach (var q in _puffs) if (!q.Renderer.enabled) { p = q; break; }
-                if (p == null)
-                {
-                    p = new Puff { Renderer = Draw.Sprite(transform, "Puff", _config.disc, _config.cutout, ViewMap.EffectOrder, color) };
-                    _puffs.Add(p);
-                }
-                var a = Random.value * Mathf.PI * 2f;
-                p.Renderer.enabled = true; p.Renderer.color = color;
-                p.Renderer.transform.SetPositionAndRotation(at, ViewMap.Upright);
-                p.Age = 0; p.Life = 0.18f + Random.value * 0.2f; p.Size = size * (0.5f + Random.value * 0.6f);
-                p.Velocity = ViewMap.Upright * new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * speed * (0.5f + Random.value);
-            }
-        }
-
-        private void RenderPuffs()
-        {
-            foreach (var p in _puffs)
-            {
-                if (!p.Renderer.enabled) continue;
-                p.Age += Time.deltaTime;
-                if (p.Age >= p.Life) { p.Renderer.enabled = false; continue; }
-                p.Renderer.transform.position += p.Velocity * Time.deltaTime;
-                var s = p.Size * (1f - p.Age / p.Life);
-                Draw.Size(p.Renderer, s, s);
-            }
-        }
 
         // ---- F1: the boxes the rules actually use ----
 
@@ -210,7 +196,7 @@ namespace PencilCase.Game.Views
 
         private SpriteRenderer NextBox(Color c)
         {
-            if (_boxCount == _boxes.Count) _boxes.Add(Draw.Sprite(transform, "Box", _config.square, _config.cutout, ViewMap.EffectOrder + 1, c));
+            if (_boxCount == _boxes.Count) _boxes.Add(Draw.Sprite(transform, "Box", _art.square, _art.cutout, ViewMap.EffectOrder + 1, c));
             var r = _boxes[_boxCount++];
             r.enabled = true; r.color = c;
             return r;

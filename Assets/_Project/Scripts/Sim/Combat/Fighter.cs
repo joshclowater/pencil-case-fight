@@ -35,6 +35,7 @@ namespace PencilCase.Sim
         public readonly List<int> AlreadyHit = new List<int>();
 
         // Hero only
+        public int SinceSteer = 9999;
         public int AirJumps, SinceHitstun = 9999, SinceDodgeInvuln = 9999, ComboMemory;
         public MoveId ComboNext = MoveId.Jab1;
         public float SlideZ;

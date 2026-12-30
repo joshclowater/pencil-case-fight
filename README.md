@@ -22,12 +22,14 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 | Special / Ultimate | Y | G | / |
 | Dodge / Block | B or RB | H or Left Shift | M or Right Shift |
 | Swap hero | LB | Q | N |
+| How to Play (on the title screen) | Y | Tab | |
 | Pause (tap) / leave (hold 2 s) | Menu | Tab | Enter |
 
 - **Dodge or Block:** with a direction held it dodges, without one it blocks.
 - **Launcher / sweep:** flick up or down, then Attack. In the air, flick down and Attack to dive.
 - **Dash-Attack:** Attack during a dodge.
 - **Special:** a spin, or the Ultimate once the blue bar is full.
+- **Back to the title:** the last player holds Menu, Tab or Enter.
 - **Revive:** stand next to a teammate who is down.
 
 **F1** shows the real hit boxes and state. **F2** switches between the stage and a training room.
@@ -55,4 +57,10 @@ Run the rule tests without opening Unity:
 dotnet test Tools/SimTests
 ```
 
-To replace the art, make a prefab with a component that extends `FighterView` and set it as `viewPrefab` on a hero, or just swap the sprite.
+## Art and animation
+
+Each character is one drawing with joints, described by a rig in `Assets/_Project/Config/Rigs`. The view bends the drawing from the game state, so animation never delays a cancel.
+
+- **New drawing:** change `texture` on the rig, then move its joints to match. Changes to joints and limbs apply the next time you press Play. The `sprite` on a hero is only its portrait.
+- **Sprite sheets or 3D models:** make a prefab with a component that extends `FighterView` and set it as `viewPrefab`.
+- **Pose sheets:** run the `PoseSheets` play mode test with the `PCF_SHOTS` environment variable set to a folder. It draws every character in every pose.

@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e24da33eb16cb4238a0006708067d003, type: 3}
+  m_Name: Grunt
+  m_EditorClassIdentifier: PencilCase.Game::PencilCase.Game.Config.PuppetRig
+  texture: {fileID: 2800000, guid: 6664e1ab2b770428c897789790424394, type: 3}
+  blink: {fileID: 0}
+  artFacesLeft: 0
+  artHeight: 1.4
+  lift: 0.4
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  style: 1
+  bones: []
+  limbs:
+  - leg: 1
+    far: 0
+    anchor: {x: 0.24, y: 0.62}
+    rest: {x: 0.3, y: 0.22559999}
+    length: 0.62
+    width: 0.09
+    endSize: 0.24
+    phase: 0
+    end: 0
+  - leg: 1
+    far: 1
+    anchor: {x: -0.2, y: 0.62}
+    rest: {x: -0.2, y: 0.22559999}
+    length: 0.62
+    width: 0.09
+    endSize: 0.24
+    phase: 0.5
+    end: 0
+  - leg: 0
+    far: 0
+    anchor: {x: -0.56, y: 1.05}
+    rest: {x: -0.8, y: 0.75}
+    length: 0.68
+    width: 0.085
+    endSize: 0.32
+    phase: 0.5
+    end: 1
+  - leg: 0
+    far: 1
+    anchor: {x: 0.52, y: 1}
+    rest: {x: 0.95, y: 0.98}
+    length: 0.6
+    width: 0.085
+    endSize: 0.3
+    phase: 0
+    end: 1
+  headStrike: 24
+  limbStrike: 45
+  tailStrike: 40
+  legSwing: 28
+  fightsWithTail: 0

@@ -167,6 +167,16 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
+        public void TheLastPlayerHoldingStartGoesBackToTheTitle()
+        {
+            var r = new Rig(1);
+            for (var i = 0; i < 125; i++) r.Hold(Btn.Start);
+            Assert.AreEqual(GamePhase.Title, r.Sim.Phase);
+            r.Sim.Join(0); r.Tick();
+            Assert.AreEqual(GamePhase.Playing, r.Sim.Phase);
+        }
+
+        [Test]
         public void TheJoinPressDoesNotAlsoJump()
         {
             var r = Rig.Empty(1); r.Sim.Join(1);

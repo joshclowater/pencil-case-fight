@@ -107,7 +107,8 @@ namespace PencilCase.Sim.Tests
                 for (var i = 0; i < players; i++) sim.Join(i);
                 var ticks = Bots.Play(sim, seed, 60 * 60 * 12, false);
                 Assert.AreEqual(GamePhase.Results, sim.Phase, $"seed {seed}: stuck in {sim.Stage.Phase} arena {sim.Stage.ArenaIndex} wave {sim.Stage.WaveIndex}");
-                TestContext.WriteLine($"{players}P seed {seed}: {ticks / 60f:0} s");
+                TestContext.WriteLine($"{players}P seed {seed}: {ticks / 60f:0} s, {Bots.Ultimates} ultimates");
+                Assert.LessOrEqual(Bots.Ultimates, 5 * players, "an Ultimate should feel special");
             }
         }
 
@@ -147,10 +148,12 @@ namespace PencilCase.Sim.Tests
     /// <summary>Simple players: walk to the nearest enemy, mash, sometimes defend.</summary>
     public static class Bots
     {
+        public static int Ultimates;
+
         public static int Play(GameSim sim, uint seed, int maxTicks, bool chaos)
         {
             var rng = new SimRandom(seed); var cmd = new PlayerCommand[4];
-            var t = 0;
+            var t = 0; Ultimates = 0;
             for (; t < maxTicks && sim.Phase != GamePhase.Results; t++)
             {
                 if (chaos) Chaos(sim, rng, t);
@@ -159,6 +162,7 @@ namespace PencilCase.Sim.Tests
                 if (chaos && sim.Paused == PauseReason.Player && rng.Range(0, 40) == 0) for (var i = 0; i < 4; i++) if (sim.Slots[i].Occupied) { cmd[i] = new PlayerCommand(0, 0, Btn.Start); break; }
                 sim.Tick(cmd);
                 Check(sim);
+                foreach (var e in sim.Events) if (e.Type == SimEventType.UltimateFired) Ultimates++;
             }
             return t;
         }

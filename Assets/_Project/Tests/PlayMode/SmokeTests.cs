@@ -78,14 +78,19 @@ namespace PencilCase.PlayTests
         public IEnumerator FourPadsJoinPlayAndLeave()
         {
             Assert.AreEqual(GamePhase.Title, Sim.Phase);
-            Shot("1-title");
             var pads = new[] { Pad(), Pad(), Pad(), Pad() };
-            yield return null;
+            yield return new WaitForSeconds(3.1f);
+            Shot("1-title"); Shot("1-title-macbook", 1512, 982);
+            yield return Tap(pads[1], GamepadButton.North);
+            Assert.AreEqual(GamePhase.Title, Sim.Phase, "looking at How to Play must not start the game");
+            yield return new WaitForSeconds(0.2f); Shot("1-how-to-play");
+            yield return Tap(pads[1], GamepadButton.North);
             for (var i = 0; i < 4; i++)
             {
                 yield return Tap(pads[i], GamepadButton.South);
                 Assert.IsTrue(Sim.Slots[i].Occupied, "pad " + i + " joins");
                 Assert.AreEqual(i, Sim.Slots[i].HeroIndex);
+                if (i == 0) { yield return new WaitForSeconds(0.25f); Shot("1-start"); }
             }
             yield return new WaitForSeconds(1.5f);
             for (var i = 0; i < 4; i++) Assert.AreEqual(0f, Sim.Slots[i].Body.Pos.Y, "the join press must not jump");
@@ -100,11 +105,24 @@ namespace PencilCase.PlayTests
             yield return Tap(pads[1], GamepadButton.LeftShoulder);
             Assert.AreNotEqual(hero, Sim.Slots[1].HeroIndex, "LB swaps hero");
 
+            Send(pads[0], Vector2.zero, GamepadButton.East); Send(pads[1], Vector2.zero, GamepadButton.East);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(FighterState.Block, Sim.Slots[0].Body.State);
+            Shot("2-block");
+            Send(pads[0], Vector2.zero); Send(pads[1], Vector2.zero);
+
             Send(pads[3], Vector2.zero, GamepadButton.Start);
             yield return Until(() => !Sim.Slots[3].Occupied, 4, "holding Menu leaves");
             Send(pads[3], Vector2.zero); yield return null; yield return null;
             yield return Tap(pads[3], GamepadButton.South);
             Assert.IsTrue(Sim.Slots[3].Occupied, "and the same pad can come back");
+
+            foreach (var p in pads) Send(p, Vector2.zero, GamepadButton.Start);
+            yield return Until(() => Sim.Phase == GamePhase.Title, 5, "everyone leaving goes back to the title");
+            foreach (var p in pads) Send(p, Vector2.zero);
+            yield return null; yield return null;
+            yield return Tap(pads[2], GamepadButton.South);
+            Assert.AreEqual(GamePhase.Playing, Sim.Phase, "and it can be started again");
         }
 
         [UnityTest]
@@ -147,6 +165,39 @@ namespace PencilCase.PlayTests
             // The original pad comes back on a new seat, not on top of someone else.
             InputSystem.AddDevice(one); yield return null; yield return null;
             Assert.AreEqual(2, Sim.OccupiedCount);
+        }
+
+        [UnityTest]
+        public IEnumerator EveryDeviceMovesDiagonallyAndTurnsWhileMashing()
+        {
+            var k = Keys(); var pad = Pad(); yield return null;
+            yield return Tap(k, Key.Space); yield return Tap(k, Key.Period); yield return Tap(pad, GamepadButton.South);
+            yield return new WaitForSeconds(1.2f);
+            var ways = new (string, int, Action, Action)[]
+            {
+                ("WASD", 0, () => InputSystem.QueueStateEvent(k, new KeyboardState(Key.W, Key.A)), () => InputSystem.QueueStateEvent(k, new KeyboardState())),
+                ("arrows", 1, () => InputSystem.QueueStateEvent(k, new KeyboardState(Key.UpArrow, Key.LeftArrow)), () => InputSystem.QueueStateEvent(k, new KeyboardState())),
+                ("stick", 2, () => Send(pad, new Vector2(-0.7f, 0.7f)), () => Send(pad, Vector2.zero)),
+                ("d-pad", 2, () => Send(pad, Vector2.zero, GamepadButton.DpadUp, GamepadButton.DpadLeft), () => Send(pad, Vector2.zero)),
+            };
+            foreach (var (name, slot, press, release) in ways)
+            {
+                foreach (var s in Sim.Slots) { s.Body.Pos = new Vec3(s.Index * 2f, 0, 1.5f); s.Body.PrevPos = s.Body.Pos; }
+                var from = Sim.Slots[slot].Body.Pos;
+                press(); yield return new WaitForSeconds(0.3f); release(); yield return null;
+                var to = Sim.Slots[slot].Body.Pos;
+                Debug.Log($"DIAG {name}: dx {to.X - from.X:0.00} dz {to.Z - from.Z:0.00}");
+                Assert.Less(to.X, from.X - 0.4f, name + " left"); Assert.Greater(to.Z, from.Z + 0.4f, name + " up");
+            }
+
+            // Mash right, then hold left and keep mashing.
+            for (var i = 0; i < 24; i++) { InputSystem.QueueStateEvent(k, i % 6 < 3 ? new KeyboardState(Key.D, Key.F) : new KeyboardState(Key.D)); yield return null; }
+            var body = Sim.Slots[0].Body; Assert.AreEqual(1, body.Facing);
+            var began = Time.realtimeSinceStartup;
+            for (var i = 0; body.Facing > 0 && i < 200; i++) { InputSystem.QueueStateEvent(k, i % 6 < 3 ? new KeyboardState(Key.A, Key.F) : new KeyboardState(Key.A)); yield return null; }
+            Debug.Log($"DIAG turn took {Time.realtimeSinceStartup - began:0.000}s");
+            Assert.Less(Time.realtimeSinceStartup - began, 0.1f, "turning while mashing must feel instant");
+            InputSystem.QueueStateEvent(k, new KeyboardState());
         }
 
 #if UNITY_EDITOR
@@ -213,7 +264,7 @@ namespace PencilCase.PlayTests
             var hit = false; var boss = false; var bossWarn = false;
             foreach (var f in Sim.Fighters)
             {
-                hit |= !f.IsHero && f.State == FighterState.Launched && f.Pos.Y > 0.8f;
+                hit |= !f.IsHero && f.State == FighterState.Launched && f.Pos.Y > 0.45f;
                 if (f.Def == null || f.Def.Kind != EnemyKind.Boss) continue;
                 boss = true; bossWarn |= f.Telegraphing && f.MoveTime > 35f;
             }

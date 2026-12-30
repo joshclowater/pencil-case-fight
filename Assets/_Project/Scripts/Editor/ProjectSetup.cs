@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using PencilCase.Game;
 using PencilCase.Game.Config;
 using PencilCase.Game.Input;
@@ -87,19 +88,20 @@ namespace PencilCase.EditorTools
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var imp = (TextureImporter)AssetImporter.GetAtPath(path);
-                if (imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Single) continue;
-                imp.textureType = TextureImporterType.Sprite;
-                imp.spriteImportMode = SpriteImportMode.Single;
-                imp.spritePixelsPerUnit = 100;
-                imp.mipmapEnabled = true;
-                imp.alphaIsTransparency = true;
                 var s = new TextureImporterSettings();
                 imp.ReadTextureSettings(s);
-                s.spriteMeshType = SpriteMeshType.FullRect;
-                // Characters stand on their feet; effects are placed by their centre.
-                var stands = path.Contains("/Heroes/") || path.EndsWith("Grunt.png") || path.EndsWith("Brute.png") || path.EndsWith("Boss.png") || path.EndsWith("Dummy.png");
-                s.spriteAlignment = (int)(stands ? SpriteAlignment.BottomCenter : SpriteAlignment.Center);
-                if (path.EndsWith("Paper.png")) s.wrapMode = TextureWrapMode.Repeat;
+                // Feet and claws hang from the ankle and wrist; heroes stand on their feet; the rest is centred.
+                var file = Path.GetFileNameWithoutExtension(path);
+                var align = path.Contains("/Heroes/") ? SpriteAlignment.BottomCenter : file == "Foot" || file == "Claw" ? SpriteAlignment.Custom : SpriteAlignment.Center;
+                var pivot = file == "Foot" ? new Vector2(0.79f, 0.94f) : file == "Claw" ? new Vector2(0.78f, 0.97f) : new Vector2(0.5f, 0.5f);
+                var border = file == "Danger" ? new Vector4(40, 40, 40, 40) : Vector4.zero;
+                var done = imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Single && s.spriteAlignment == (int)align &&
+                           s.spriteBorder == border && (align != SpriteAlignment.Custom || s.spritePivot == pivot);
+                if (done) continue;
+                s.textureType = TextureImporterType.Sprite; s.spriteMode = (int)SpriteImportMode.Single;
+                s.spritePixelsPerUnit = 100; s.mipmapEnabled = true; s.alphaIsTransparency = true;
+                s.spriteMeshType = SpriteMeshType.FullRect; s.wrapMode = TextureWrapMode.Clamp;
+                s.spriteAlignment = (int)align; s.spritePivot = pivot; s.spriteBorder = border;
                 imp.SetTextureSettings(s);
                 imp.SaveAndReimport();
                 Notes.Add("Imported " + Path.GetFileName(path));
@@ -149,17 +151,12 @@ namespace PencilCase.EditorTools
 
         private static GameConfig MakeConfig()
         {
-            var material = Make(Root + "Materials/Cutout.mat", () =>
-            {
-                var shader = AssetDatabase.LoadAssetAtPath<Shader>(Root + "Shaders/Cutout.shader");
-                if (shader == null) throw new InvalidOperationException("Cutout.shader did not import.");
-                return new Material(shader);
-            });
+            Make(Root + "Materials/Cutout.mat", () => new Material(LoadShader("Cutout")));
+            Make(Root + "Materials/Puppet.mat", () => new Material(LoadShader("Puppet")));
 
             var stats = DefaultContent.Heroes();
             var files = new[] { "SunflowerDragon", "Unicorny", "Potato", "FireIceKiwi" };
             var feels = new[] { "Balanced all-rounder.", "Quick: slightly faster feet and attacks.", "Heavy hitter: slightly stronger hits and launches.", "Long reach: fire-and-ice tail sweeps." };
-            var heights = new[] { 2.1f, 1.95f, 1.6f, 1.95f };
             var heroes = new CharacterProfile[4];
             for (var i = 0; i < heroes.Length; i++)
             {
@@ -170,28 +167,83 @@ namespace PencilCase.EditorTools
                     p.displayName = DefaultContent.HeroNames[n]; p.feel = feels[n];
                     p.moveSpeed = stats[n].MoveSpeed; p.attackPower = stats[n].AttackPower;
                     p.attackSpeed = stats[n].AttackSpeed; p.attackRange = stats[n].AttackRange;
-                    p.sprite = Art("Heroes/" + files[n]); p.artHeight = heights[n];
+                    
                     return p;
                 });
             }
 
-            return Make(ConfigPath, () =>
+            var config = Make(ConfigPath, () =>
             {
                 var c = ScriptableObject.CreateInstance<GameConfig>();
                 c.content = DefaultContent.Create();
                 c.heroes = heroes;
-                c.cutout = material;
-                c.enemies = new[]
-                {
-                    new EnemyLook { kind = EnemyKind.Grunt, sprite = Art("Placeholders/Grunt"), artHeight = 1.75f },
-                    new EnemyLook { kind = EnemyKind.Brute, sprite = Art("Placeholders/Brute"), artHeight = 2.5f },
-                    new EnemyLook { kind = EnemyKind.Boss, sprite = Art("Placeholders/Boss"), artHeight = 3.5f },
-                    new EnemyLook { kind = EnemyKind.Dummy, sprite = Art("Placeholders/Dummy"), artHeight = 1.75f }
-                };
-                c.disc = Art("Placeholders/Disc"); c.ring = Art("Placeholders/Ring"); c.square = Art("Placeholders/Square");
-                c.swoosh = Art("Placeholders/Swoosh"); c.heart = Art("Placeholders/Heart"); c.paper = Art("Placeholders/Paper");
                 return c;
             });
+            FillArt(config, files);
+            return config;
+        }
+
+        private static Shader LoadShader(string name)
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(Root + "Shaders/" + name + ".shader");
+            if (shader == null) throw new InvalidOperationException(name + ".shader did not import.");
+            return shader;
+        }
+
+        /// <summary>Fills only empty slots, so art you have swapped in yourself is kept. Also upgrades older configs.</summary>
+        private static void FillArt(GameConfig c, string[] files)
+        {
+            Directory.CreateDirectory(Root + "Config/Rigs");
+            for (var i = 0; i < Math.Min(files.Length, c.heroes.Length); i++)
+            {
+                var n = i; var hero = c.heroes[i];
+                if (hero == null) { Notes.Add("PROBLEM: hero slot " + (i + 1) + " in GameConfig is empty."); continue; }
+                if (hero.sprite == null) hero.sprite = Art("Heroes/" + files[i]);
+                if (hero.rig == null) hero.rig = Make(Root + "Config/Rigs/" + files[i] + ".asset", () => RigDefaults.Hero(n, Picture("Heroes/" + files[n]), Picture("Characters/" + files[n] + "Blink")));
+                EditorUtility.SetDirty(hero);
+            }
+
+            if (c.enemies == null || c.enemies.Length == 0)
+                c.enemies = new[] { EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Boss, EnemyKind.Dummy }.Select(k => new EnemyLook { kind = k }).ToArray();
+            foreach (var e in c.enemies)
+            {
+                if (e.rig != null) continue;
+                var kind = e.kind; var picture = kind == EnemyKind.Dummy ? "Grunt" : kind.ToString();
+                e.rig = Make(Root + "Config/Rigs/" + kind + ".asset", () => RigDefaults.Enemy(kind, Picture("Characters/" + picture + "Body")));
+            }
+
+            foreach (var hero in c.heroes)
+                if (hero != null && hero.viewPrefab == null && (hero.rig == null || hero.rig.texture == null)) Notes.Add("PROBLEM: " + hero.name + " has no rig, or its rig has no texture.");
+            foreach (var e in c.enemies)
+                if (e.viewPrefab == null && (e.rig == null || e.rig.texture == null)) Notes.Add("PROBLEM: " + e.kind + " has no rig, or its rig has no texture.");
+
+            var a = c.art ??= new ArtSet();
+            a.cutout = a.cutout != null ? a.cutout : AssetDatabase.LoadAssetAtPath<Material>(Root + "Materials/Cutout.mat");
+            a.puppet = a.puppet != null ? a.puppet : AssetDatabase.LoadAssetAtPath<Material>(Root + "Materials/Puppet.mat");
+            a.limb = a.limb != null ? a.limb : Picture("Characters/Limb");
+            Fill(ref a.page, "Stage/Page"); Fill(ref a.floor, "Stage/Floor"); Fill(ref a.square, "Effects/Square");
+            Fill(ref a.foot, "Characters/Foot"); Fill(ref a.fist, "Characters/Fist"); Fill(ref a.claw, "Characters/Claw");
+            Fill(ref a.shadow, "Effects/Shadow"); Fill(ref a.playerRing, "Effects/PlayerRing"); Fill(ref a.swing, "Effects/Swing");
+            Fill(ref a.danger, "Effects/Danger"); Fill(ref a.hitStar, "Effects/HitStar"); Fill(ref a.sparkle, "Effects/Sparkle");
+            Fill(ref a.puff, "Effects/Puff"); Fill(ref a.heart, "Effects/Heart");
+            if (a.shield == null || a.shield.Length == 0 || a.shield.Any(x => x == null))
+                a.shield = new[] { Art("Effects/Shield1"), Art("Effects/Shield2"), Art("Effects/Shield3") };
+            Fill(ref a.card, "Hud/Card"); Fill(ref a.rounded, "Hud/Rounded"); Fill(ref a.sketch, "Hud/Sketch"); Fill(ref a.pad, "Hud/Pad");
+            Fill(ref a.barBack, "Hud/BarBack"); Fill(ref a.barFill, "Hud/BarFill"); Fill(ref a.barFrame, "Hud/BarFrame");
+            Fill(ref a.goArrow, "Hud/GoArrow"); Fill(ref a.notePage, "Hud/Page");
+            Fill(ref a.bossFrame, "Hud/BossFrame"); Fill(ref a.bossFill, "Hud/BossFill"); Fill(ref a.bossEmpty, "Hud/BossEmpty");
+            Fill(ref a.logoTop, "Title/LogoTop"); Fill(ref a.logoBig, "Title/LogoBig"); Fill(ref a.pencilCase, "Title/PencilCase");
+            Fill(ref a.buttonA, "Title/ButtonA"); Fill(ref a.buttonY, "Title/ButtonY");
+            EditorUtility.SetDirty(c);
+        }
+
+        private static void Fill(ref Sprite slot, string art) { if (slot == null) slot = Art(art); }
+
+        private static Texture2D Picture(string name)
+        {
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Art/" + name + ".png");
+            if (t == null) Notes.Add("PROBLEM: missing art " + name);
+            return t;
         }
 
         private static void MakeSeatPrefab()

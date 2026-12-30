@@ -11,34 +11,42 @@ namespace PencilCase.Game.Hud
     public sealed class HudView : MonoBehaviour
     {
         private static readonly Color Ink = new Color(0.20f, 0.19f, 0.24f);
-        private static readonly Color Paper = new Color(1f, 0.99f, 0.95f, 0.92f);
 
         private sealed class Panel
         {
-            public GameObject Root, Filled;
-            public Image Face, Hp, Meter, MeterGlow;
-            public Text Name, State, Empty;
+            public GameObject Filled, Empty;
+            public RectTransform Root;
+            public float LastHp = 1f, Jolt;
+            public Image Face, Hp, Meter, Glow;
+            public Text Name, State;
             public int Hero = -1;
         }
 
         private GameConfig _config;
+        private ArtSet _art;
         private Font _font;
         private RectTransform _root;
         private readonly Panel[] _panels = new Panel[GameSim.MaxPlayers];
         private readonly Image[] _rings = new Image[GameSim.MaxPlayers];
         private readonly Image[] _ringBacks = new Image[GameSim.MaxPlayers];
-        private Text _go, _bossName, _debug;
-        private GameObject _boss, _card, _titleArt;
+        private Text _debug;
+        private RectTransform _go;
+        private GameObject _boss, _card, _table;
+        private RectTransform _title, _logoTop, _logoBig, _start, _helpTip, _playersTip;
+        private float _titleAge, _titleOut = 1f;
         private Image _bossHp;
         private Text _cardTitle, _cardBody, _cardHint;
         private readonly StringBuilder _sb = new StringBuilder();
 
         public bool ShowDebug;
+        /// <summary>How to Play, opened from the title screen.</summary>
+        public bool ShowHelp;
 
         public void Init(GameConfig config)
         {
-            _config = config;
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _config = config; _art = config.art;
+            // Rounded, friendly system fonts, with Unity's built-in one as the last resort.
+            _font = PickFont("Arial Rounded MT Bold", "Chalkboard SE", "Segoe UI Black", "Segoe UI") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = gameObject.AddComponent<CanvasScaler>();
@@ -50,21 +58,28 @@ namespace PencilCase.Game.Hud
             for (var i = 0; i < _panels.Length; i++) _panels[i] = BuildPanel(i);
             for (var i = 0; i < _rings.Length; i++)
             {
-                _ringBacks[i] = Img(_root, "Ring Back", _config.ring, new Color(0, 0, 0, 0.45f), Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(110, 110));
-                _rings[i] = Img(_root, "Ring", _config.ring, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(110, 110));
+                _ringBacks[i] = Img(_root, "Ring Back", _art.playerRing, new Color(0.2f, 0.15f, 0.2f, 0.5f), Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(130, 130));
+                _rings[i] = Img(_root, "Ring", _art.playerRing, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(130, 130));
                 _rings[i].type = Image.Type.Filled;
                 _rings[i].fillMethod = Image.FillMethod.Radial360;
                 _rings[i].fillOrigin = (int)Image.Origin360.Top;
             }
 
-            _go = Txt(_root, "Go", "GO ->", 120, new Vector2(-70, 60), new Vector2(1, 0.5f), new Vector2(520, 160), TextAnchor.MiddleRight, new Color(0.95f, 0.3f, 0.25f));
-            Outline(_go);
+            _go = Rect(_root, "Go", new Vector2(-60, 225), new Vector2(1, 0.5f), new Vector2(300, 170));
+            Img(_go, "Arrow", _art.goArrow, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(300, 170));
+            Txt(_go, "Text", "GO!", 54, new Vector2(-42, 6), new Vector2(0.5f, 0.5f), new Vector2(220, 90), TextAnchor.MiddleCenter, Ink);
 
-            _boss = Rect(_root, "Boss", new Vector2(0, 60), new Vector2(0.5f, 0), new Vector2(900, 34)).gameObject;
-            Img((RectTransform)_boss.transform, "Back", _config.square, Ink, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(910, 44));
-            _bossHp = Bar((RectTransform)_boss.transform, new Color(0.85f, 0.3f, 0.35f), new Vector2(0, 0), new Vector2(900, 34));
-            _bossName = Txt((RectTransform)_boss.transform, "Name", "THE SCRIBBLER", 30, new Vector2(0, 44), new Vector2(0.5f, 0.5f), new Vector2(900, 40), TextAnchor.MiddleCenter, Ink);
+            // The frame picture is 1724 x 252 with a window cut out for the bar.
+            const float k = 860f / 1724f;
+            var boss = Rect(_root, "Boss", new Vector2(0, 6), new Vector2(0.5f, 0), new Vector2(860, 252 * k));
+            _boss = boss.gameObject;
+            var window = new Vector2(1552 * k, 74 * k); var at = new Vector2(4 * k, -31 * k);
+            Img(boss, "Empty", _art.bossEmpty, Color.white, at, new Vector2(0.5f, 0.5f), window);
+            _bossHp = Img(boss, "Bar", _art.bossFill, Color.white, at, new Vector2(0.5f, 0.5f), window);
+            _bossHp.type = Image.Type.Filled; _bossHp.fillMethod = Image.FillMethod.Horizontal;
+            Img(boss, "Frame", _art.bossFrame, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(860, 252 * k));
 
+            BuildTitle();
             BuildCard();
             _debug = Txt(_root, "Debug", "", 20, new Vector2(16, 16), new Vector2(0, 0), new Vector2(1400, 260), TextAnchor.LowerLeft, Ink);
         }
@@ -72,10 +87,16 @@ namespace PencilCase.Game.Hud
         public void Render(GameSim sim, Camera cam)
         {
             var playing = sim.Phase == GamePhase.Playing || sim.Phase == GamePhase.Continue;
-            for (var i = 0; i < _panels.Length; i++) RenderPanel(_panels[i], sim, sim.Slots[i]);
+            RenderTitle(sim.Phase == GamePhase.Title);
+            for (var i = 0; i < _panels.Length; i++)
+            {
+                _panels[i].Root.gameObject.SetActive(sim.Phase != GamePhase.Title);
+                RenderPanel(_panels[i], sim, sim.Slots[i]);
+            }
             for (var i = 0; i < _rings.Length; i++) RenderRing(i, sim, cam, playing);
 
-            _go.enabled = sim.Phase == GamePhase.Playing && sim.Stage.ShowGo && Mathf.Repeat(Time.unscaledTime, 0.7f) < 0.45f;
+            _go.gameObject.SetActive(sim.Phase == GamePhase.Playing && sim.Stage.ShowGo && Mathf.Repeat(Time.unscaledTime, 0.9f) < 0.66f);
+            _go.anchoredPosition = new Vector2(-60 + Mathf.Sin(Time.unscaledTime * 9f) * 14f, 225);
 
             Fighter boss = null;
             foreach (var f in sim.Fighters) if (f.Def != null && f.Def.Kind == EnemyKind.Boss) boss = f;
@@ -90,47 +111,70 @@ namespace PencilCase.Game.Hud
 
         private Panel BuildPanel(int i)
         {
-            var p = new Panel();
-            var root = Rect(_root, "P" + (i + 1), new Vector2(24 + i * 470, -20), new Vector2(0, 1), new Vector2(450, 120));
-            p.Root = root.gameObject;
-            var back = Img(root, "Back", _config.square, Paper, Vector2.zero, new Vector2(0, 1), new Vector2(450, 120));
-            back.gameObject.AddComponent<Outline>().effectColor = _config.playerColors[i];
-            p.Empty = Txt(root, "Empty", "P" + (i + 1) + "\nJoin: A, Space or .", 26, Vector2.zero, new Vector2(0, 1), new Vector2(450, 120), TextAnchor.MiddleCenter, new Color(0.45f, 0.44f, 0.5f));
+            var mine = _config.playerColors[i];
+            var top = new Vector2(0, 1); var full = new Vector2(456, 160);
+            var p = new Panel { Root = Rect(_root, "P" + (i + 1), new Vector2(12 + i * 480, -6), top, full) };
+            Img(p.Root, "Card", _art.card, Color.Lerp(mine, Color.white, 0.76f), Vector2.zero, top, full);
 
-            var filled = Rect(root, "Filled", Vector2.zero, new Vector2(0, 1), new Vector2(450, 120));
+            var empty = Rect(p.Root, "Empty", Vector2.zero, top, full);
+            p.Empty = empty.gameObject;
+            var soft = Color.Lerp(mine, Ink, 0.25f);
+            Img(empty, "Sketch", _art.sketch, new Color(soft.r, soft.g, soft.b, 0.4f), new Vector2(24, -20), top, new Vector2(112, 112));
+            Img(empty, "Pad", _art.pad, soft, new Vector2(33, -42), top, new Vector2(94, 68));
+            Txt(empty, "Name", "P" + (i + 1), 34, new Vector2(146, -26), top, new Vector2(290, 44), TextAnchor.MiddleCenter, soft);
+            Txt(empty, "Join", "Press A to join\n<size=17>or Space / . on the keyboard</size>", 25, new Vector2(146, -70), top, new Vector2(290, 60), TextAnchor.MiddleCenter, soft);
+
+            var filled = Rect(p.Root, "Filled", Vector2.zero, top, full);
             p.Filled = filled.gameObject;
-            p.Face = Img(filled, "Face", null, Color.white, new Vector2(8, -10), new Vector2(0, 1), new Vector2(110, 100));
+            Img(filled, "Face Back", _art.rounded, Color.Lerp(mine, Color.white, 0.35f), new Vector2(20, -17), top, new Vector2(120, 116));
+            p.Face = Img(filled, "Face", null, Color.white, new Vector2(22, -20), top, new Vector2(116, 110));
             p.Face.preserveAspect = true;
-            p.Name = Txt(filled, "Name", "", 26, new Vector2(126, -6), new Vector2(0, 1), new Vector2(316, 34), TextAnchor.MiddleLeft, _config.playerColors[i] * 0.8f);
-            Img(filled, "Hp Back", _config.square, Ink, new Vector2(126, -44), new Vector2(0, 1), new Vector2(312, 30));
-            p.Hp = Bar(filled, new Color(0.35f, 0.8f, 0.4f), new Vector2(129, -47), new Vector2(306, 24), new Vector2(0, 1));
-            Img(filled, "Meter Back", _config.square, Ink, new Vector2(126, -80), new Vector2(0, 1), new Vector2(312, 20));
-            p.Meter = Bar(filled, new Color(0.35f, 0.65f, 0.95f), new Vector2(129, -83), new Vector2(306, 14), new Vector2(0, 1));
-            p.State = Txt(filled, "State", "", 18, new Vector2(126, -98), new Vector2(0, 1), new Vector2(316, 22), TextAnchor.MiddleLeft, Ink);
+            p.Name = Txt(filled, "Name", "", 25, new Vector2(152, -13), top, new Vector2(290, 34), TextAnchor.MiddleLeft, Ink);
+            p.Hp = Meter(filled, new Vector2(150, -48), new Vector2(288, 36), out _);
+            p.Meter = Meter(filled, new Vector2(150, -87), new Vector2(288, 28), out p.Glow);
+            p.State = Txt(filled, "State", "", 17, new Vector2(154, -115), top, new Vector2(286, 22), TextAnchor.MiddleLeft, Ink);
             return p;
+        }
+
+        private Image Meter(RectTransform parent, Vector2 pos, Vector2 size, out Image glow)
+        {
+            var top = new Vector2(0, 1);
+            glow = Img(parent, "Glow", _art.rounded, Color.clear, pos + new Vector2(-6, 6), top, size + new Vector2(12, 12));
+            Img(parent, "Back", _art.barBack, Color.white, pos, top, size);
+            var bar = Img(parent, "Bar", _art.barFill, Color.white, pos, top, size);
+            bar.type = Image.Type.Filled; bar.fillMethod = Image.FillMethod.Horizontal;
+            Img(parent, "Frame", _art.barFrame, Color.white, pos, top, size);
+            return bar;
         }
 
         private void RenderPanel(Panel p, GameSim sim, PlayerSlot s)
         {
             p.Filled.SetActive(s.Occupied);
-            p.Empty.enabled = !s.Occupied;
-            if (!s.Occupied) return;
+            p.Empty.SetActive(!s.Occupied);
+            if (!s.Occupied) { p.LastHp = 1f; p.Hp.fillAmount = 1f; p.Meter.fillAmount = 0f; return; }
             if (p.Hero != s.HeroIndex)
             {
                 p.Hero = s.HeroIndex;
                 p.Face.sprite = _config.heroes[s.HeroIndex].sprite;
-                p.Name.text = "P" + (s.Index + 1) + "  " + _config.heroes[s.HeroIndex].displayName;
+                var c = ColorUtility.ToHtmlStringRGB(_config.playerColors[s.Index] * 0.85f);
+                p.Name.text = "<color=#" + c + ">P" + (s.Index + 1) + "</color>  " + _config.heroes[s.HeroIndex].displayName;
             }
             var hp = s.Vital == Vital.Standing ? s.Body.Hp / s.Body.MaxHp : 0f;
+            if (hp < p.LastHp - 0.001f) p.Jolt = 1f; // The card flinches with its hero.
+            p.LastHp = hp;
+            p.Jolt = Mathf.MoveTowards(p.Jolt, 0f, Time.unscaledDeltaTime * 4f);
+            p.Root.anchoredPosition = new Vector2(12 + s.Index * 480 + Mathf.Sin(Time.unscaledTime * 70f) * 7f * p.Jolt, -6);
             Fill(p.Hp, hp);
-            p.Hp.color = hp > 0.5f ? new Color(0.35f, 0.8f, 0.4f) : hp > 0.25f ? new Color(0.95f, 0.75f, 0.25f) : new Color(0.95f, 0.35f, 0.3f);
+            p.Hp.color = hp > 0.5f ? new Color(0.46f, 0.80f, 0.38f) : hp > 0.25f ? new Color(0.98f, 0.76f, 0.28f) : new Color(0.95f, 0.38f, 0.34f);
             var full = s.Meter >= sim.Tuning.MeterMax;
+            var pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7f);
             Fill(p.Meter, s.Meter / sim.Tuning.MeterMax);
-            p.Meter.color = full ? Color.Lerp(new Color(1f, 0.8f, 0.2f), Color.white, Mathf.PingPong(Time.unscaledTime * 3f, 0.6f)) : new Color(0.35f, 0.65f, 0.95f);
+            p.Meter.color = full ? Color.Lerp(new Color(1f, 0.76f, 0.2f), new Color(1f, 0.94f, 0.6f), pulse) : new Color(0.40f, 0.72f, 0.95f);
+            p.Glow.color = full ? new Color(1f, 0.82f, 0.25f, 0.35f + 0.5f * pulse) : Color.clear;
             p.State.text =
                 s.StartHeld > sim.Tuning.StartTapTicks ? "Keep holding to leave..." :
                 sim.Phase == GamePhase.Results ? "Ready!" :
-                s.Away ? "Controller lost: press A on any free pad" :
+                s.Away ? "Controller lost: press A on any pad" :
                 s.Vital == Vital.Downed ? (s.BeingRevived ? "Getting up!" : "Help! Stand next to me") :
                 s.Vital == Vital.Out ? "Back in " + Mathf.CeilToInt(s.OutTicks / 60f) :
                 full ? "SPECIAL READY!" : "";
@@ -153,38 +197,126 @@ namespace PencilCase.Game.Hud
 
         private void BuildCard()
         {
-            var card = Rect(_root, "Card", new Vector2(0, -20), new Vector2(0.5f, 0.5f), new Vector2(1240, 640));
+            var card = Rect(_root, "Card", new Vector2(0, -40), new Vector2(0.5f, 0.5f), new Vector2(1300, 720));
             _card = card.gameObject;
-            var back = Img(card, "Back", _config.square, new Color(1f, 0.99f, 0.95f, 0.96f), Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(1240, 640));
-            back.gameObject.AddComponent<Outline>().effectColor = Ink;
-            _cardTitle = Txt(card, "Title", "", 76, new Vector2(0, -24), new Vector2(0.5f, 1), new Vector2(1200, 100), TextAnchor.MiddleCenter, Ink);
-            _cardBody = Txt(card, "Body", "", 32, new Vector2(0, -20), new Vector2(0.5f, 0.5f), new Vector2(1160, 380), TextAnchor.MiddleCenter, Ink);
-            _cardHint = Txt(card, "Hint", "", 36, new Vector2(0, 24), new Vector2(0.5f, 0), new Vector2(1200, 60), TextAnchor.MiddleCenter, new Color(0.9f, 0.35f, 0.3f));
-            _titleArt = Rect(card, "Heroes", new Vector2(0, 70), new Vector2(0.5f, 0.5f), new Vector2(1160, 230)).gameObject;
-            for (var i = 0; i < _config.heroes.Length; i++)
+            Img(card, "Page", _art.notePage, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(1300, 720));
+            _cardTitle = Txt(card, "Title", "", 66, new Vector2(30, -62), new Vector2(0.5f, 1), new Vector2(1150, 100), TextAnchor.MiddleCenter, Ink);
+            _cardBody = Txt(card, "Body", "", 32, new Vector2(30, -20), new Vector2(0.5f, 0.5f), new Vector2(1130, 380), TextAnchor.MiddleCenter, Ink);
+            _cardHint = Txt(card, "Hint", "", 36, new Vector2(30, 56), new Vector2(0.5f, 0), new Vector2(1150, 60), TextAnchor.MiddleCenter, new Color(0.9f, 0.35f, 0.3f));
+            BuildTable(card);
+        }
+
+        /// <summary>Every control for every device, in columns. Shown on How to Play and while paused.</summary>
+        private void BuildTable(RectTransform card)
+        {
+            var table = Rect(card, "Controls", new Vector2(34, -12), new Vector2(0.5f, 0.5f), new Vector2(1110, 380));
+            _table = table.gameObject;
+            var columns = new[]
             {
-                var face = Img((RectTransform)_titleArt.transform, "Hero", _config.heroes[i].sprite, Color.white, new Vector2(30 + i * 285, 0), new Vector2(0, 0.5f), new Vector2(245, 220));
-                face.preserveAspect = true;
+                "\nMove\nAttack\nJump\nSpecial\nDodge or block\nSwap hero\nPause / hold to leave",
+                "<color=#4E9A46>Xbox</color>\nStick or D-pad\nX\nA\nY\nB or RB\nLB\nMenu",
+                "<color=#3D7FC4>Keyboard 1</color>\nW A S D\nF\nSpace\nG\nH or left Shift\nQ\nTab",
+                "<color=#9A5CC0>Keyboard 2</color>\nArrows\n,\n.\n/\nM or right Shift\nN\nEnter"
+            };
+            var left = new[] { 0f, 330f, 590f, 850f };
+            for (var c = 0; c < columns.Length; c++)
+            {
+                var t = Txt(table, "Column", columns[c], 27, new Vector2(left[c], 0), new Vector2(0, 1), new Vector2(c == 0 ? 320 : 255, 380), TextAnchor.UpperLeft, Ink);
+                t.lineSpacing = 1.4f;
             }
         }
 
-        private void Card(string title, string body, string hint, bool art = false)
+        // ---- Title screen ----
+
+        private void BuildTitle()
+        {
+            _title = Rect(_root, "Title", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero);
+            _title.anchorMin = Vector2.zero; _title.anchorMax = Vector2.one; _title.offsetMin = _title.offsetMax = Vector2.zero;
+            var middle = new Vector2(0.5f, 0.5f);
+            _logoTop = Logo("Pencil Case", _art.logoTop, 960);
+            _logoBig = Logo("Fight", _art.logoBig, 720);
+
+            _start = Rect(_title, "Start", new Vector2(0, 26), new Vector2(0.5f, 0), new Vector2(640, 128));
+            Img(_start, "Card", _art.card, new Color(1f, 0.93f, 0.66f), Vector2.zero, middle, new Vector2(640, 142));
+            Txt(_start, "Press", "Press", 48, new Vector2(-168, 14), middle, new Vector2(180, 70), TextAnchor.MiddleRight, Ink);
+            Img(_start, "A", _art.buttonA, Color.white, new Vector2(-30, 14), middle, new Vector2(78, 78));
+            Txt(_start, "To start", "to start!", 48, new Vector2(156, 14), middle, new Vector2(260, 70), TextAnchor.MiddleLeft, Ink);
+            Txt(_start, "Keys", "or Space on the keyboard", 21, new Vector2(0, -38), middle, new Vector2(600, 30), TextAnchor.MiddleCenter, new Color(0.45f, 0.38f, 0.32f));
+
+            _helpTip = Rect(_title, "Help", new Vector2(-30, 34), new Vector2(1, 0), new Vector2(330, 60));
+            Img(_helpTip, "Y", _art.buttonY, Color.white, new Vector2(0, 0), new Vector2(0, 0.5f), new Vector2(54, 54));
+            Outlined(Txt(_helpTip, "How to play", "or Tab: How to play", 26, new Vector2(64, 0), new Vector2(0, 0.5f), new Vector2(280, 50), TextAnchor.MiddleLeft, Ink));
+            var players = Txt(_title, "Players", "1 to 4 players", 26, new Vector2(40, 40), new Vector2(0, 0), new Vector2(330, 50), TextAnchor.MiddleLeft, Ink);
+            Outlined(players);
+            _playersTip = players.rectTransform;
+        }
+
+        private RectTransform Logo(string label, Sprite sprite, float width)
+        {
+            var size = sprite.bounds.size;
+            return Img(_title, label, sprite, Color.white, Vector2.zero, new Vector2(0.5f, 1f), new Vector2(width, width * size.y / size.x)).rectTransform;
+        }
+
+        private static void Outlined(Text t)
+        {
+            var o = t.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color(1f, 0.98f, 0.92f, 0.95f); o.effectDistance = new Vector2(2.5f, -2.5f);
+        }
+
+        private void RenderTitle(bool on)
+        {
+            var dt = Time.unscaledDeltaTime;
+            if (on && _titleOut > 0f) { _titleOut = 0f; _titleAge = 0f; }
+            if (!on) _titleOut = Mathf.Min(1f, _titleOut + dt * 2.4f);
+            _titleAge += dt;
+            _title.gameObject.SetActive(_titleOut < 1f);
+            if (_titleOut >= 1f) return;
+
+            var away = _titleOut * _titleOut * 700f; // On start the logo flies up and the prompt drops away.
+            var t = Time.unscaledTime;
+            // "Pencil Case" drops in and bounces, then "Fight!" is stamped underneath.
+            var drop = 1f - Bounce(Mathf.Clamp01(_titleAge / 0.8f));
+            _logoTop.anchoredPosition = new Vector2(0, -26 + drop * 460f + away + Mathf.Sin(t * 1.6f) * 5f);
+            _logoTop.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 1.1f) * 0.9f);
+            var stamp = Mathf.Clamp01((_titleAge - 0.75f) / 0.22f);
+            var settle = _titleAge > 0.97f ? Mathf.Exp(-(_titleAge - 0.97f) * 7f) * Mathf.Sin((_titleAge - 0.97f) * 34f) * 0.09f : 0f;
+            _logoBig.gameObject.SetActive(stamp > 0f);
+            _logoBig.localScale = Vector3.one * (Mathf.Lerp(2.4f, 1f, stamp * stamp) + settle);
+            _logoBig.anchoredPosition = new Vector2(0, -196 + away + Mathf.Sin(t * 1.6f + 1f) * 5f);
+            _logoBig.localRotation = Quaternion.Euler(0, 0, -2f + Mathf.Sin(t * 1.3f + 2f) * 1.1f);
+
+            var ready = Mathf.Clamp01((_titleAge - 1.2f) / 0.3f) * (ShowHelp ? 0f : 1f);
+            _start.anchoredPosition = new Vector2(0, 26 - (1f - ready) * 240f - away);
+            _start.localScale = Vector3.one * (1f + Mathf.Sin(t * 4f) * 0.025f);
+            var tips = ShowHelp ? 200f : away;
+            _helpTip.anchoredPosition = new Vector2(-30, 34 - tips);
+            _playersTip.anchoredPosition = new Vector2(40, 40 - tips);
+        }
+
+        private static float Bounce(float x)
+        {
+            if (x < 0.3636f) return 7.5625f * x * x;
+            if (x < 0.7273f) { x -= 0.5455f; return 7.5625f * x * x + 0.75f; }
+            if (x < 0.9091f) { x -= 0.8182f; return 7.5625f * x * x + 0.9375f; }
+            x -= 0.9545f; return 7.5625f * x * x + 0.984375f;
+        }
+
+        private void Card(string title, string body, string hint, bool table = false)
         {
             _card.SetActive(true);
-            _titleArt.SetActive(art);
+            _table.SetActive(table);
             _cardTitle.text = title; _cardHint.text = hint; _cardBody.text = body;
-            _cardBody.rectTransform.anchoredPosition = new Vector2(0, art ? -150 : -10);
+            _cardBody.rectTransform.anchoredPosition = new Vector2(30, table ? -212 : -10);
         }
 
         private void RenderCard(GameSim sim)
         {
-            const string controls = "Xbox:  X attack   A jump   Y special   B dodge / block   LB swap hero   Menu pause (hold to leave)\n" +
-                                    "Keys 1:  WASD   F attack   Space jump   G special   H dodge / block   Q swap   Tab pause\n" +
-                                    "Keys 2:  Arrows   , attack   . jump   / special   M dodge / block   N swap   Enter pause";
+            const string tips = "<size=22>Point the stick to dodge, or keep it still to block. Flick up or down and attack for special hits.\n" +
+                                "Friend knocked over? Stand next to them to help them up!</size>";
             switch (sim.Phase)
             {
                 case GamePhase.Title:
-                    Card("PENCIL CASE FIGHT", "<size=25>" + controls + "</size>", "Press A, Space or . to play!", true);
+                    if (ShowHelp) Card("HOW TO PLAY", tips, "Press Y or Tab to go back", true); else _card.SetActive(false);
                     return;
                 case GamePhase.Continue:
                     Card("OOPS!", "Everybody fell down.\nNo problem, you can always keep going.", sim.PhaseTicks > sim.Tuning.ContinueLockTicks ? "Press any button to jump back in!" : "");
@@ -195,7 +327,7 @@ namespace PencilCase.Game.Hud
             }
             switch (sim.Paused)
             {
-                case PauseReason.Player: Card("PAUSED", "<size=25>" + controls + "</size>", "Tap Menu, Tab or Enter to keep playing"); return;
+                case PauseReason.Player: Card("PAUSED", tips, "Tap Menu, Tab or Enter to keep playing", true); return;
                 case PauseReason.NobodyHere: Card("WHERE DID EVERYONE GO?", "The scribbles are waiting politely.", "Press A, Space or . to jump back in!"); return;
                 case PauseReason.AllControllersLost: Card("CONTROLLER LOST", "Your spot, hero and score are safe.", "Reconnect it, or press A on another pad"); return;
             }
@@ -252,28 +384,22 @@ namespace PencilCase.Game.Hud
             return i;
         }
 
-        private Image Bar(RectTransform parent, Color color, Vector2 pos, Vector2 size, Vector2? anchor = null)
-        {
-            var i = Img(parent, "Bar", _config.square, color, pos, anchor ?? new Vector2(0.5f, 0.5f), size);
-            i.type = Image.Type.Filled; i.fillMethod = Image.FillMethod.Horizontal;
-            return i;
-        }
-
         private static void Fill(Image bar, float value) => bar.fillAmount = Mathf.MoveTowards(bar.fillAmount, Mathf.Clamp01(value), Time.unscaledDeltaTime * 2.5f);
 
         private Text Txt(RectTransform parent, string name, string text, int size, Vector2 pos, Vector2 anchor, Vector2 box, TextAnchor align, Color color)
         {
             var t = Rect(parent, name, pos, anchor, box).gameObject.AddComponent<Text>();
             t.font = _font; t.text = text; t.fontSize = size; t.alignment = align; color.a = 1f; t.color = color;
-            t.fontStyle = FontStyle.Bold; t.raycastTarget = false; t.supportRichText = true;
+            t.raycastTarget = false; t.supportRichText = true;
             t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
             return t;
         }
 
-        private static void Outline(Text t)
+        private static Font PickFont(params string[] names)
         {
-            var o = t.gameObject.AddComponent<Outline>();
-            o.effectColor = Color.white; o.effectDistance = new Vector2(4, -4);
+            var installed = new System.Collections.Generic.HashSet<string>(Font.GetOSInstalledFontNames());
+            foreach (var n in names) if (installed.Contains(n)) return Font.CreateDynamicFontFromOSFont(n, 32);
+            return null;
         }
     }
 }

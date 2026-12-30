@@ -9,10 +9,22 @@ namespace PencilCase.Game.Config
     public sealed class EnemyLook
     {
         public EnemyKind kind;
-        public Sprite sprite;
-        public float artHeight = 1.8f;
-        public bool artFacesLeft = true;
+        public PuppetRig rig;
         public FighterView viewPrefab;
+    }
+
+    /// <summary>Shared drawings. Filled in by the setup command.</summary>
+    [Serializable]
+    public sealed class ArtSet
+    {
+        public Material cutout, puppet;
+        [Header("Stage")] public Sprite page, floor, square;
+        [Header("Limbs")] public Texture2D limb;
+        public Sprite foot, fist, claw;
+        [Header("Effects")] public Sprite shadow, playerRing, swing, danger, hitStar, sparkle, puff, heart;
+        public Sprite[] shield;
+        [Header("Title")] public Sprite logoTop, logoBig, pencilCase, buttonA, buttonY;
+        [Header("HUD")] public Sprite card, rounded, sketch, pad, barBack, barFill, barFrame, goArrow, notePage, bossFrame, bossFill, bossEmpty;
     }
 
     /// <summary>Every number and picture the game uses. Editable in the Inspector, including during Play.</summary>
@@ -23,9 +35,8 @@ namespace PencilCase.Game.Config
         public GameContent content;
 
         [Header("Look")]
-        public Material cutout;
         public EnemyLook[] enemies;
-        public Sprite disc, ring, square, swoosh, heart, paper;
+        public ArtSet art;
         public Color[] playerColors =
         {
             new Color(0.95f, 0.35f, 0.35f), new Color(0.30f, 0.60f, 0.95f),

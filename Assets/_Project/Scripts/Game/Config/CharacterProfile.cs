@@ -21,10 +21,9 @@ namespace PencilCase.Game.Config
         [Range(0.7f, 1.4f)] public float attackRange = 1f;
 
         [Header("Look")]
-        public Sprite sprite;
-        public bool artFacesLeft = true;
-        [Tooltip("Height of the drawing in world units.")] public float artHeight = 2f;
-        [Tooltip("Optional. Replaces the cut-out with your own view, such as an animated 3D model.")]
+        [Tooltip("Portrait for the HUD and title screen.")] public Sprite sprite;
+        [Tooltip("The drawing and its joints.")] public PuppetRig rig;
+        [Tooltip("Optional. Replaces the puppet with your own view, such as an animated 3D model.")]
         public FighterView viewPrefab;
 
         /// <summary>Writes into the object the game already holds, so slider changes apply while playing.</summary>

@@ -173,7 +173,12 @@ namespace PencilCase.Sim
                 // Start: tap to pause, hold to leave.
                 if ((commands[i].Held & Btn.Start) != 0)
                 {
-                    if (++s.StartHeld >= Tuning.StartHoldLeaveTicks) { Leave(i); commands[i] = default; continue; }
+                    if (++s.StartHeld >= Tuning.StartHoldLeaveTicks)
+                    {
+                        Leave(i); commands[i] = default;
+                        if (OccupiedCount == 0) { ToTitle(); return; } // The last player chose to go, so there is nothing to wait for.
+                        continue;
+                    }
                 }
                 else
                 {
@@ -280,7 +285,7 @@ namespace PencilCase.Sim
         public void AddMeter(Fighter hero, float amount)
         {
             var s = Slots[hero.Slot];
-            s.Meter = Math.Min(Tuning.MeterMax, s.Meter + amount);
+            s.Meter = Math.Min(Tuning.MeterMax, s.Meter + amount * Tuning.MeterGain);
         }
 
         public void Hurt(Fighter v, Fighter from, float damage)

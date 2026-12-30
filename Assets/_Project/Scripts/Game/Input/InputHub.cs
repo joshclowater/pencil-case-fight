@@ -36,6 +36,13 @@ namespace PencilCase.Game.Input
             if (kb.periodKey.wasPressedThisFrame && !SchemeTaken(RightScheme)) TryJoin(sim, RightScheme, kb);
         }
 
+        /// <summary>Opens or closes How to Play. Read straight from the devices, because nobody has a seat yet.</summary>
+        public static bool HelpPressed()
+        {
+            foreach (var pad in Gamepad.all) if (pad.buttonNorth.wasPressedThisFrame) return true;
+            return Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame;
+        }
+
         public void Fill(PlayerCommand[] commands)
         {
             for (var i = 0; i < _seats.Length; i++)

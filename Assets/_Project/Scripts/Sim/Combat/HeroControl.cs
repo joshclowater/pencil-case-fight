@@ -22,6 +22,7 @@ namespace PencilCase.Sim
             if (f.FreezeCooldown > 0) f.FreezeCooldown--;
             f.StateTicks++;
             f.SinceHitstun++;
+            f.SinceSteer++;
             Advance(s, c, sim);
         }
 
@@ -41,7 +42,7 @@ namespace PencilCase.Sim
             // A waiting Guard press wins: leftover mashing must not eat a panic Block.
             if (f.State == FighterState.Dodge && !b.Peek(Btn.Guard, t, out _) && b.Peek(Btn.Attack, t, out var da) && CancelRules.Allows(f, HeroAction.DashAttack, t))
             {
-                b.Consume(da.Age); StartAttack(s, MoveId.DashAttack, da, sim); return true;
+                b.Consume(da.Age); StartAttack(s, MoveId.DashAttack, da, c.MoveX, sim); return true;
             }
 
             if (b.Peek(Btn.Guard, t, out var g))
@@ -69,12 +70,12 @@ namespace PencilCase.Sim
 
             if (b.Peek(Btn.Special, t, out sp) && CancelRules.Allows(f, HeroAction.Special, t))
             {
-                b.Consume(sp.Age); StartAttack(s, MoveId.Spin, sp, sim); return true;
+                b.Consume(sp.Age); StartAttack(s, MoveId.Spin, sp, c.MoveX, sim); return true;
             }
 
             if (b.Peek(Btn.Attack, t, out var a) && CancelRules.Allows(f, HeroAction.Attack, t))
             {
-                b.Consume(a.Age); StartAttack(s, NextAttack(f, a, sim.Content), a, sim); return true;
+                b.Consume(a.Age); StartAttack(s, NextAttack(f, a, sim.Content), a, c.MoveX, sim); return true;
             }
             return false;
         }
@@ -93,11 +94,13 @@ namespace PencilCase.Sim
             return content.HeroMove(next).Air ? MoveId.Jab1 : next;
         }
 
-        private static void StartAttack(PlayerSlot s, MoveId id, in Press p, GameSim sim)
+        private static void StartAttack(PlayerSlot s, MoveId id, in Press p, float stickX, GameSim sim)
         {
             var f = s.Body; var t = sim.Tuning;
-            if (Math.Abs(p.X) > Dead) f.Facing = p.X > 0 ? 1 : -1;
-            Assist(f, Math.Abs(p.X) > Dead, sim);
+            // Where the stick is now beats where it was when the button went down.
+            var x = Math.Abs(stickX) > Dead ? stickX : p.X;
+            if (Math.Abs(x) > Dead) f.Facing = x > 0 ? 1 : -1;
+            Assist(f, Math.Abs(x) > Dead, sim);
             f.StartMove(sim.Content.HeroMove(id));
             f.ComboNext = f.Move.Next;
             f.ComboMemory = t.ComboMemory;
@@ -168,6 +171,38 @@ namespace PencilCase.Sim
             sim.Emit(SimEventType.UltimateStarted, f, f, 0);
         }
 
+        /// <summary>
+        /// Full speed on both axes when moving diagonally. The camera flattens depth, so without this a diagonal
+        /// barely looks like one.
+        /// </summary>
+        private static void Walk(in PlayerCommand c, out float x, out float z)
+        {
+            var big = Math.Max(Math.Abs(c.MoveX), Math.Abs(c.MoveZ));
+            var k = big < 0.001f ? 0f : Math.Min(1f, (float)Math.Sqrt(c.MoveX * c.MoveX + c.MoveZ * c.MoveZ)) / big;
+            x = c.MoveX * k; z = c.MoveZ * k;
+        }
+
+        private static bool EnemyAhead(Fighter f, GameSim sim)
+        {
+            foreach (var e in sim.Fighters)
+            {
+                if (e.IsHero || !e.Alive || Math.Abs(e.Pos.Z - f.Pos.Z) > 0.9f) continue;
+                var ahead = (e.Pos.X - f.Pos.X) * f.Facing;
+                if (ahead > -0.3f && ahead < 1.3f + e.BodyHalf.X) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Turns at once in the middle of a swing. Only the few ticks that are actually hitting are fixed.</summary>
+        private static void Steer(Fighter f, in PlayerCommand c, Tuning t)
+        {
+            if (Math.Abs(c.MoveX) <= Dead || c.MoveX * f.Facing > 0f) return;
+            if (f.Move.Id == MoveId.DashAttack || f.Move.Id == MoveId.Dive || f.SinceSteer < t.SteerRest) return;
+            foreach (var h in f.Move.Hits) if (f.IsActive(h)) return;
+            f.Facing = -f.Facing;
+            f.SinceSteer = 0;
+        }
+
         private static void Advance(PlayerSlot s, in PlayerCommand c, GameSim sim)
         {
             var f = s.Body; var t = sim.Tuning;
@@ -176,19 +211,25 @@ namespace PencilCase.Sim
             {
                 case FighterState.Free:
                     if (f.ComboMemory > 0 && --f.ComboMemory == 0) f.ComboNext = MoveId.Jab1;
-                    f.Vel.X = c.MoveX * t.RunSpeed * f.Stats.MoveSpeed;
-                    f.Vel.Z = c.MoveZ * t.DepthSpeed * f.Stats.MoveSpeed;
+                    Walk(c, out var walkX, out var walkZ);
+                    f.Vel.X = walkX * t.RunSpeed * f.Stats.MoveSpeed;
+                    f.Vel.Z = walkZ * t.DepthSpeed * f.Stats.MoveSpeed;
                     if (Math.Abs(c.MoveX) > Dead) f.Facing = c.MoveX > 0 ? 1 : -1;
                     break;
 
                 case FighterState.Attack:
+                    Steer(f, c, t);
                     f.PrevMoveTime = f.MoveTime;
                     f.MoveTime += f.Stats.AttackSpeed;
                     if (f.Move.Id != MoveId.Dive)
                     {
                         var lunging = f.MoveTime > f.Move.LungeFrom && f.PrevMoveTime < f.Move.LungeTo;
-                        if (!f.Airborne) f.Vel.X = lunging ? f.Facing * f.Move.LungeSpeed : 0f;
-                        f.Vel.Z = 0f;
+                        Walk(c, out var stepX, out var stepZ);
+                        var share = f.Move.Id == MoveId.DashAttack ? 0f : t.AttackMove * f.Stats.MoveSpeed;
+                        // Never strolls through the enemy it is hitting, or the rest of the combo would miss.
+                        if (stepX * f.Facing > 0f && EnemyAhead(f, sim)) stepX = 0f;
+                        if (!f.Airborne) f.Vel.X = (lunging ? f.Facing * f.Move.LungeSpeed : 0f) + stepX * t.RunSpeed * share;
+                        f.Vel.Z = stepZ * t.DepthSpeed * share;
                         if (f.SlideZ != 0f)
                         {
                             var step = MathS.Clamp(f.SlideZ, -0.12f, 0.12f);

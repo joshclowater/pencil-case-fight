@@ -21,7 +21,8 @@ MonoBehaviour:
     Tuning:
       MaxHp: 100
       RunSpeed: 5.5
-      DepthSpeed: 4
+      DepthSpeed: 6.2
+      AttackMove: 0.35
       Gravity: 28
       JumpVelocity: 10
       AirJumps: 1
@@ -52,8 +53,9 @@ MonoBehaviour:
       JugglePop: 5
       AirHitFloat: 2.5
       AssistRangeX: 2.5
-      AssistRangeZ: 1.2
-      AssistSlideZ: 0.5
+      AssistRangeZ: 1.5
+      AssistSlideZ: 0.8
+      MeterGain: 0.3
       MeterMax: 100
       UltimateBossDamage: 120
       UltimateTicks: 70
@@ -88,9 +90,9 @@ MonoBehaviour:
       WaveBreakTicks: 60
       EnterTicks: 180
       HalfWidth: 8
-      Depth: 4
+      Depth: 5.5
       CameraSpeed: 8
-      EdgeMargin: 0.7
+      EdgeMargin: 1.05
       BossTiredTicks: 90
       MvpPerKo: 10
       MvpPerDamage: 0.1
@@ -620,34 +622,58 @@ MonoBehaviour:
       - Groups:
         - Kind: 2
           BaseCount: 1
-  cutout: {fileID: 2100000, guid: 36c48319ed372424e928b00a7ec18b31, type: 2}
   enemies:
   - kind: 0
-    sprite: {fileID: 21300000, guid: e1863ffe24a9c4b67ae0906ea425e012, type: 3}
-    artHeight: 1.75
-    artFacesLeft: 1
+    rig: {fileID: 11400000, guid: 135e8f9a2900d45d8adeb5c0043961f9, type: 2}
     viewPrefab: {fileID: 0}
   - kind: 1
-    sprite: {fileID: 21300000, guid: 2859b2dd187e241719b6318a3e47f51f, type: 3}
-    artHeight: 2.5
-    artFacesLeft: 1
+    rig: {fileID: 11400000, guid: 42c206a66c3304fe2b84826997ce7dde, type: 2}
     viewPrefab: {fileID: 0}
   - kind: 2
-    sprite: {fileID: 21300000, guid: 58f4ce0f107e04b28aa2d760ed5f2f51, type: 3}
-    artHeight: 3.5
-    artFacesLeft: 1
+    rig: {fileID: 11400000, guid: 96bb762d0a08046c783b10abb53aa041, type: 2}
     viewPrefab: {fileID: 0}
   - kind: 3
-    sprite: {fileID: 21300000, guid: 9f62f05c242c24f4ba86e93d164469da, type: 3}
-    artHeight: 1.75
-    artFacesLeft: 1
+    rig: {fileID: 11400000, guid: 2313b3f4f760241478dfac3fad7818c7, type: 2}
     viewPrefab: {fileID: 0}
-  disc: {fileID: 21300000, guid: 3a376f7687ba04d698cd6086e5e9b464, type: 3}
-  ring: {fileID: 21300000, guid: e2693c595c1024eefb31dd763a256324, type: 3}
-  square: {fileID: 21300000, guid: 275f7eca2a0a3486f9f412f3efe7de86, type: 3}
-  swoosh: {fileID: 21300000, guid: 4df6ed931f3844982800793a0e06ae1b, type: 3}
-  heart: {fileID: 21300000, guid: fb76170013b4243d3961fb83369632ff, type: 3}
-  paper: {fileID: 21300000, guid: 55a4eeeb733ff406a9bafd6b25369f3c, type: 3}
+  art:
+    cutout: {fileID: 2100000, guid: 36c48319ed372424e928b00a7ec18b31, type: 2}
+    puppet: {fileID: 2100000, guid: 3905c6dbcb16c465780c70fd90817f3a, type: 2}
+    page: {fileID: 21300000, guid: 06cc3419ba85f466aaf8f25dfa87eb5e, type: 3}
+    floor: {fileID: 21300000, guid: 08971663105a2471bb5f442d5fea8024, type: 3}
+    square: {fileID: 21300000, guid: 275f7eca2a0a3486f9f412f3efe7de86, type: 3}
+    limb: {fileID: 2800000, guid: e9247a535830b422f9053154c5776b59, type: 3}
+    foot: {fileID: 21300000, guid: 6e64b47764bc44c1b959309abbea02df, type: 3}
+    fist: {fileID: 21300000, guid: 01a5f73bd17be4c13a583acbcc3132cf, type: 3}
+    claw: {fileID: 21300000, guid: 1bb41f9e1dc3140a586cec8d639cf12e, type: 3}
+    shadow: {fileID: 21300000, guid: 8089aae7cf34d4b9b9e7e911befb8f3a, type: 3}
+    playerRing: {fileID: 21300000, guid: cb75962d0a3444414a80d5579ec9f7d4, type: 3}
+    swing: {fileID: 21300000, guid: 13d6c21f3374144a98b8fdf26bad3cd9, type: 3}
+    danger: {fileID: 21300000, guid: 97b7f67305af8494b861c7c41a486dba, type: 3}
+    hitStar: {fileID: 21300000, guid: 69ad529fe54494f22b408276b72796d6, type: 3}
+    sparkle: {fileID: 21300000, guid: 972b8c566a419428cbf59422f35d857f, type: 3}
+    puff: {fileID: 21300000, guid: 11b556fac1b834aa8a4292c459e9af02, type: 3}
+    heart: {fileID: 21300000, guid: 96029acafeeef4b43b2f39a88f774984, type: 3}
+    shield:
+    - {fileID: 21300000, guid: 2698b75b3b48a473f9948bdd3df3e0eb, type: 3}
+    - {fileID: 21300000, guid: a0d4db9a5420c448eb26100bd9a69068, type: 3}
+    - {fileID: 21300000, guid: c5c4802957607431a842140b632a757a, type: 3}
+    logoTop: {fileID: 21300000, guid: ec78a88854e8248b0b19c1085ad399f3, type: 3}
+    logoBig: {fileID: 21300000, guid: ca6d3d1f1801540b1888fe60158270c1, type: 3}
+    pencilCase: {fileID: 21300000, guid: 890ccee2a5ab64d1c95ef6723bebcfaa, type: 3}
+    buttonA: {fileID: 21300000, guid: 5f7d29a2474e047708a11d8c5eb86395, type: 3}
+    buttonY: {fileID: 21300000, guid: fb616b516bcb04a8eac47863a9b43e2e, type: 3}
+    card: {fileID: 21300000, guid: 3565633a6433d49a299b487029b61d8e, type: 3}
+    rounded: {fileID: 21300000, guid: 4a162c3aee1fd4a22a7c7a0b118a2b63, type: 3}
+    sketch: {fileID: 21300000, guid: 915b4a8e788bc4602ab231f17d969672, type: 3}
+    pad: {fileID: 21300000, guid: 485a9cf547253442f8dd3b6310637f36, type: 3}
+    barBack: {fileID: 21300000, guid: e2760ef3a33d34fa3b7578b732dfd49f, type: 3}
+    barFill: {fileID: 21300000, guid: ade159613dccb495cb838313026a930e, type: 3}
+    barFrame: {fileID: 21300000, guid: f070d10bb54db4c908c3975b177252ef, type: 3}
+    goArrow: {fileID: 21300000, guid: 56c322c7d95404ea898b87102051d5fc, type: 3}
+    notePage: {fileID: 21300000, guid: a5c53409009244e2ba462dc7f1b19d59, type: 3}
+    bossFrame: {fileID: 21300000, guid: ab56420a576da46358b46a544723e2b8, type: 3}
+    bossFill: {fileID: 21300000, guid: 2073098f3f8324f6e92564650f809fc2, type: 3}
+    bossEmpty: {fileID: 21300000, guid: d9bcb15f381c44aeba6f4faf329effa3, type: 3}
   playerColors:
   - {r: 0.95, g: 0.35, b: 0.35, a: 1}
   - {r: 0.3, g: 0.6, b: 0.95, a: 1}

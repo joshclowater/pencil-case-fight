@@ -77,7 +77,11 @@ namespace PencilCase.Sim
     {
         // Shared by every hero on purpose: MaxHp must never differ between them.
         public float MaxHp = 100f;
-        public float RunSpeed = 5.5f, DepthSpeed = 4f;
+        public float RunSpeed = 5.5f, DepthSpeed = 6.2f;
+        /// <summary>After turning mid-attack, how long before turning again. Stops a wobbling stick from flickering.</summary>
+        public int SteerRest = 12;
+        /// <summary>Share of walking speed kept while attacking on the ground, so mashing never roots a hero.</summary>
+        public float AttackMove = 0.35f;
         public float Gravity = 28f, JumpVelocity = 10f;
         public int AirJumps = 1;
 
@@ -99,8 +103,10 @@ namespace PencilCase.Sim
         public int JuggleCap = 12, JuggleCapPerExtraPlayer = 2;
         public float JuggleGravityPerHit = 0.08f, JuggleLaunchDecay = 0.92f, JugglePop = 5f, AirHitFloat = 2.5f;
 
-        public float AssistRangeX = 2.5f, AssistRangeZ = 1.2f, AssistSlideZ = 0.5f;
+        public float AssistRangeX = 2.5f, AssistRangeZ = 1.5f, AssistSlideZ = 0.8f;
 
+        /// <summary>Scales all meter earned. At 0.3 a solo player gets about two Ultimates in a run.</summary>
+        public float MeterGain = 0.3f;
         public float MeterMax = 100f, UltimateBossDamage = 120f;
         public int UltimateTicks = 70, UltimateFireTick = 40, UltimateAfterInvuln = 30;
 
@@ -120,9 +126,9 @@ namespace PencilCase.Sim
         public int AliveCapBase = 4, AliveCapPerPlayer = 2;
         public int SpawnInterval = 30, WaveBreakTicks = 60, EnterTicks = 180;
 
-        public float HalfWidth = 8f, Depth = 4f, CameraSpeed = 8f;
+        public float HalfWidth = 8f, Depth = 5.5f, CameraSpeed = 8f;
         /// <summary>Space kept between a fighter's body and the screen edge, so the art is not cut off.</summary>
-        public float EdgeMargin = 0.7f;
+        public float EdgeMargin = 1.05f;
         public int BossTiredTicks = 90;
 
         public float MvpPerKo = 10f, MvpPerDamage = 0.1f, MvpPerRevive = 30f, MvpPerHeal = 0.5f;

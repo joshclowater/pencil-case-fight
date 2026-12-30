@@ -1,0 +1,605 @@
+using PencilCase.Game.Config;
+using PencilCase.Sim;
+using UnityEngine;
+
+namespace PencilCase.Game.Views
+{
+    /// <summary>
+    /// Animates a drawing with joints and inked limbs. Every pose is worked out from the game state, so the
+    /// animation can never fall out of step with the rules, and any attack can be cancelled at any moment.
+    /// </summary>
+    public sealed class PuppetFighterView : FighterView
+    {
+        private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static readonly int FlashId = Shader.PropertyToID("_Flash");
+        private static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
+
+        /// <summary>What the body is doing right now, shared by every joint and limb.</summary>
+        private struct Beat
+        {
+            public float Wind, Strike;      // 0-1: pulling back, and following through.
+            public float Head, Limb, Tail;  // How much each part takes part in this attack.
+            public bool Up, Moving;
+            public float Speed;
+        }
+
+        /// <summary>For showing a hero outside a game: no ring on the floor and no meter sparkles.</summary>
+        public bool HidePlayerMarks;
+
+        private GameConfig _config;
+        private ArtSet _art;
+        private Effects _effects;
+        private PuppetRig _rig;
+        private PuppetMesh _puppet;
+        private InkLimb[] _limbs = new InkLimb[0];
+        private Transform _pivot, _bodyRoot;
+        private MeshRenderer _body;
+        private SpriteRenderer _shadow, _ring, _swing, _shield, _danger, _dangerFill;
+        private MaterialPropertyBlock _bodyBlock, _limbBlock, _endBlock;
+        private float _flash, _pop, _walk, _blinkIn = 2f, _clock, _shieldAge, _shieldHit, _dust;
+        private int _hero = -1;
+        private float _tilt, _sx = 1f, _sy = 1f, _push, _hop, _roll, _face = 1f;
+        private bool _posed;
+        private int _whirls;
+        private bool _wasAirborne;
+        private FighterState _was;
+
+        public override void Setup(GameConfig config, Fighter f, PlayerSlot slot, Effects effects)
+        {
+            _config = config; _art = config.art; _effects = effects;
+            _bodyBlock = new MaterialPropertyBlock(); _limbBlock = new MaterialPropertyBlock(); _endBlock = new MaterialPropertyBlock();
+            _clock = f.Id * 1.37f;
+            _shadow = Draw.Sprite(transform, "Shadow", _art.shadow, _art.cutout, ViewMap.ShadowOrder, new Color(0.25f, 0.16f, 0.1f, 0.38f));
+            _pivot = new GameObject("Pivot").transform;
+            _pivot.SetParent(transform, false);
+            _bodyRoot = new GameObject("Body").transform;
+            _bodyRoot.SetParent(_pivot, false);
+            _swing = Draw.Sprite(transform, "Swing", _art.swing, _art.cutout, 0, Color.white);
+            if (slot != null)
+            {
+                _ring = Draw.Sprite(transform, "Player Ring", _art.playerRing, _art.cutout, ViewMap.ShadowOrder + 1, config.playerColors[slot.Index]);
+                _shield = Draw.Sprite(transform, "Shield", _art.shield[0], _art.cutout, 0, Color.white);
+                return;
+            }
+            _danger = Zone("Danger", 0);
+            _dangerFill = Zone("Danger Fill", 1);
+            Wear(config.Look(f.Def.Kind).rig);
+        }
+
+        private SpriteRenderer Zone(string label, int order)
+        {
+            var r = Draw.Sprite(transform, label, _art.danger, _art.cutout, ViewMap.MarkerOrder + order, Color.white);
+            r.drawMode = SpriteDrawMode.Sliced;
+            return r;
+        }
+
+        private void Wear(PuppetRig rig)
+        {
+            if (rig == null || rig.texture == null)
+            {
+                // One loud message and a stand-in beats an error on every frame.
+                Debug.LogError("A character has no rig or its rig has no texture. Run Pencil Case > Set Up Project.", this);
+                foreach (var h in _config.heroes) if (h.rig != null && h.rig.texture != null) { rig = h.rig; break; }
+            }
+            Strip();
+            _rig = rig;
+            _puppet = new PuppetMesh(rig);
+            if (_body == null)
+            {
+                _body = _bodyRoot.gameObject.AddComponent<MeshRenderer>();
+                _bodyRoot.gameObject.AddComponent<MeshFilter>();
+                _body.sharedMaterial = _art.puppet;
+            }
+            _bodyRoot.GetComponent<MeshFilter>().sharedMesh = _puppet.Mesh;
+            _limbs = new InkLimb[rig.limbs.Length];
+            for (var i = 0; i < _limbs.Length; i++) _limbs[i] = new InkLimb(_pivot, rig.limbs[i], _art);
+        }
+
+        private void Strip()
+        {
+            if (_puppet != null) Destroy(_puppet.Mesh);
+            foreach (var l in _limbs) l.Dispose();
+        }
+
+        private void OnDestroy() => Strip();
+
+        public override void OnHit() { _flash = 1f; _pop = 1f; }
+        public override void OnBlocked() { _shieldHit = 1f; }
+
+        public override void Render(Fighter f, PlayerSlot slot, float alpha, float dt)
+        {
+            if (slot != null && _hero != slot.HeroIndex)
+            {
+                if (_hero >= 0) _pop = 1f;
+                _hero = slot.HeroIndex;
+                Wear(_config.heroes[_hero].rig);
+            }
+            if (_puppet.Target.Length != _rig.bones.Length || _limbs.Length != _rig.limbs.Length) Wear(_rig); // Edited while playing.
+            // Hitstop freezes the animation too. That stillness is what makes a hit feel heavy.
+            var live = f.Freeze > 0 ? 0f : dt;
+            _clock += live;
+            _flash = Mathf.MoveTowards(_flash, 0f, dt * 9f);
+            _pop = Mathf.MoveTowards(_pop, 0f, dt * 6f);
+            _shieldHit = Mathf.MoveTowards(_shieldHit, 0f, dt * 5f);
+
+            var pos = ViewMap.World(f.PrevPos, f.Pos, f.Freeze > 0 ? 1f : alpha);
+            var order = ViewMap.Order(pos.z);
+            var ground = new Vector3(pos.x, 0f, pos.z);
+            var beat = ReadBeat(f);
+            if (beat.Moving) _walk += live * (1.1f + beat.Speed * 0.36f);
+
+            PlaceBody(f, beat, pos, live, out var hop);
+            PoseJoints(f, beat);
+            _puppet.Step(live);
+            PoseLimbs(f, beat, order, live);
+            _body.sortingOrder = order;
+
+            var shade = Mathf.Lerp(1f, 0.55f, Mathf.Clamp01((pos.y + hop) / 4f));
+            _shadow.transform.SetPositionAndRotation(ground, ViewMap.Flat);
+            Draw.Size(_shadow, f.BodyHalf.X * 4.2f * shade, f.BodyHalf.X * 2.6f * shade);
+
+            Paint(f, slot);
+            DrawSwing(f, pos, order);
+            if (slot != null) DrawHeroExtras(f, slot, ground, pos, order, dt); else DrawDanger(f);
+            KickDust(f, ground, live);
+        }
+
+        // ---- What is happening ----
+
+        private Beat ReadBeat(Fighter f)
+        {
+            var b = new Beat { Speed = Mathf.Abs(f.Vel.X) + Mathf.Abs(f.Vel.Z) * 0.8f };
+            b.Moving = f.State == FighterState.Free && !f.Airborne && b.Speed > 0.25f;
+            if (f.State != FighterState.Attack || f.Move == null) return b;
+
+            var first = f.Move.Hits[0]; var last = f.Move.Hits[f.Move.Hits.Length - 1];
+            if (f.MoveTime < first.From) { var t = f.MoveTime / first.From; b.Wind = 1f - (1f - t) * (1f - t); }
+            else b.Strike = 1f - Mathf.SmoothStep(0f, 1f, (f.MoveTime - last.To) / Mathf.Max(1f, f.Move.Duration - last.To));
+            switch (f.Move.Id)
+            {
+                case MoveId.Jab1: b.Head = 1f; break;
+                case MoveId.Jab2: b.Limb = 1f; b.Head = 0.35f; break;
+                case MoveId.Hook: b.Head = 0.6f; b.Tail = 0.8f; break;
+                case MoveId.Finisher: b.Head = 1.3f; b.Limb = 1f; b.Tail = 1.2f; break;
+                case MoveId.Launcher: b.Head = 1.3f; b.Up = true; b.Limb = 0.5f; break;
+                case MoveId.Sweep: b.Tail = 1.3f; b.Limb = 0.6f; break;
+                case MoveId.DashAttack: b.Head = 1.1f; b.Limb = 0.4f; break;
+                case MoveId.Air1: b.Limb = 1f; break;
+                case MoveId.Air2: b.Head = 1f; break;
+                case MoveId.Air3: b.Limb = 1.2f; b.Tail = 1f; break;
+                case MoveId.Dive: b.Limb = 1f; b.Head = 0.5f; break;
+                case MoveId.Spin: b.Tail = 1.2f; break;
+                default: b.Head = b.Limb = 1f; break;
+            }
+            if (_rig.fightsWithTail) b.Tail = Mathf.Max(b.Tail, 0.8f);
+            return b;
+        }
+
+        // ---- The whole body ----
+
+        /// <summary>Four-legged heroes roll onto their backs with their feet in the air. The rest topple over.</summary>
+        private bool OnBack => _rig.style == MoveStyle.Hero && !_rig.fightsWithTail;
+
+        /// <summary>One full turn, over when the last hit lands. Values are the width of the doll as it goes round.</summary>
+        private static float Twirl(float time)
+        {
+            var t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((time - 2f) / 26f));
+            return Mathf.Cos(t * Mathf.PI * 2f);
+        }
+
+        /// <summary>Keeps a sliver of width when seen edge-on, so the drawing never vanishes.</summary>
+        private static float Edge(float w) => (w < 0f ? -1f : 1f) * Mathf.Max(0.16f, Mathf.Abs(w));
+
+        private void PlaceBody(Fighter f, in Beat beat, Vector3 pos, float live, out float hop)
+        {
+            float tilt = 0f, sx = 1f, sy = 1f, push = 0f; hop = 0f;
+            var tumbling = false;
+            switch (f.State)
+            {
+                case FighterState.Free:
+                    if (f.Airborne)
+                    {
+                        var stretch = Mathf.Clamp(f.Vel.Y * 0.012f, -0.1f, 0.14f);
+                        sy = 1f + stretch; sx = 1f - stretch; tilt = Mathf.Clamp(-f.Vel.Y * 0.8f, -8f, 10f);
+                    }
+                    else if (beat.Moving)
+                    {
+                        var step = Mathf.Abs(Mathf.Sin(_walk * Mathf.PI * 2f));
+                        hop = step * (_rig.style == MoveStyle.Hopper ? 0.28f : 0.1f);
+                        sy = 1f + (step - 0.5f) * 0.05f; sx = 2f - sy; tilt = _rig.style == MoveStyle.Hero ? 2f : 8f;
+                    }
+                    else { sy = 1f + Mathf.Sin(_clock * 2.6f) * 0.018f; sx = 2f - sy; }
+                    break;
+
+                case FighterState.Attack: PlaceAttack(f, beat, ref tilt, ref sx, ref sy, ref push, ref hop); break;
+                case FighterState.Dodge: tilt = Mathf.Clamp01(f.StateTicks / 20f) * 360f; sx = sy = 0.84f; tumbling = true; break;
+                case FighterState.Block: sy = 0.9f - _shieldHit * 0.08f; sx = 2f - sy; push = -0.12f * _shieldHit; break;
+                case FighterState.Hitstun: tilt = -15f; sx = 0.94f; break;
+                case FighterState.Launched: tilt = -f.StateTicks * 11f; tumbling = true; break;
+                case FighterState.Knockdown:
+                case FighterState.Downed: tilt = OnBack ? -172f : -88f; sy = 0.94f; tumbling = true; break;
+                case FighterState.Dead: tilt = -Mathf.Min(f.StateTicks * 14f, 270f); tumbling = true; break;
+                case FighterState.Tired: sy = 0.86f + Mathf.Sin(_clock * 8f) * 0.035f; sx = 2f - sy; tilt = 6f; break;
+                case FighterState.Ultimate:
+                    sx = sy = f.UltimateFired ? 1.28f : 1f + Mathf.PingPong(f.StateTicks * 0.05f, 0.22f);
+                    hop = Mathf.Min(1.1f, f.StateTicks * 0.03f) * (f.StateTicks > 55 ? (70 - f.StateTicks) / 15f : 1f);
+                    break;
+            }
+            // The whole body eases from pose to pose. Attacks change pose every few ticks, so a hard cut would jerk.
+            if (!_posed) { _posed = true; _tilt = tilt; _sx = sx; _sy = sy; _push = push; _hop = hop; _roll = tumbling ? 1f : 0f; _face = f.Facing; }
+            var ease = 1f - Mathf.Exp(-26f * live); var quick = 1f - Mathf.Exp(-40f * live);
+            _tilt += Mathf.DeltaAngle(_tilt, tilt) * ease;
+            _sx = Mathf.Lerp(_sx, sx, quick); _sy = Mathf.Lerp(_sy, sy, quick);
+            _push = Mathf.Lerp(_push, push, quick); _hop = Mathf.Lerp(_hop, hop, quick);
+            _roll = Mathf.Lerp(_roll, tumbling ? 1f : 0f, ease);
+            hop = _hop;
+            // Turning is a quick swivel, like flipping a paper doll, and never a one-frame mirror.
+            _face = Mathf.MoveTowards(_face, f.Facing, live * 21f);
+            var twirl = f.State == FighterState.Attack && f.Move.Id == MoveId.Spin ? Twirl(f.MoveTime) : 1f;
+            var width = Edge(_face) * Edge(twirl);
+
+            var shake = f.Freeze > 0 && (f.State == FighterState.Hitstun || f.State == FighterState.Launched) ? Mathf.Sin(Time.time * 90f) * 0.07f : 0f;
+            // Leans swing over with the swivel. Full rolls keep their direction, or half a roll would unwind.
+            var lean = Mathf.Lerp(_face, f.Facing, _roll);
+            _pivot.SetPositionAndRotation(pos + new Vector3(_push * _face + shake, hop, 0f), ViewMap.Upright * Quaternion.Euler(0, 0, -_tilt * lean));
+            // Rolls and tumbles turn around the middle; leaning turns around the feet.
+            var mid = _rig.lift + _rig.artHeight * 0.45f;
+            var lying = f.State == FighterState.Knockdown || f.State == FighterState.Downed || f.State == FighterState.Dead;
+            var low = lying ? _rig.artHeight * (OnBack && f.State != FighterState.Dead ? 0.02f : 0.12f) : 0f;
+            _pivot.position += (ViewMap.Upright * Vector3.up * (mid - low) - _pivot.rotation * Vector3.up * mid) * _roll;
+            var bump = 1f + _pop * 0.1f;
+            _pivot.localScale = new Vector3(_sx * bump * width, _sy * bump, 1f); // Everything inside faces right.
+            var k = _rig.artHeight / _rig.texture.height;
+            _bodyRoot.localPosition = new Vector3(0, _rig.lift, 0);
+            _bodyRoot.localScale = new Vector3(_rig.artFacesLeft ? -k : k, k, 1f);
+        }
+
+        private void PlaceAttack(Fighter f, in Beat beat, ref float tilt, ref float sx, ref float sy, ref float push, ref float hop)
+        {
+            var id = f.Move.Id;
+            if (id == MoveId.Spin) { hop = f.MoveTime < 26f ? 0.22f : 0f; sy = 1.05f; return; }
+            if (id == MoveId.BruteSmash || id == MoveId.BossSlam)
+            {
+                // Crouch, leap at the end of the warning, then land flat exactly when the hit comes out.
+                var t = f.MoveTime / f.Move.Hits[0].From;
+                if (t < 0.6f) { sy = 1f - 0.2f * (t / 0.6f); sx = 2f - sy; push = Mathf.Sin(_clock * 60f) * 0.03f; }
+                else if (t < 1f) { var a = (t - 0.6f) / 0.4f; hop = Mathf.Sin(a * Mathf.PI) * (id == MoveId.BossSlam ? 1.5f : 1.1f); sy = 1.1f; sx = 0.92f; }
+                else { sy = 1f - 0.3f * beat.Strike; sx = 1f + 0.26f * beat.Strike; }
+                return;
+            }
+            if (id == MoveId.BossCharge)
+            {
+                if (beat.Wind > 0f) { tilt = -12f * beat.Wind; push = -0.25f * beat.Wind + Mathf.Sin(_clock * 55f) * 0.04f; }
+                else { tilt = 20f * beat.Strike; hop = Mathf.Abs(Mathf.Sin(_clock * 24f)) * 0.14f * beat.Strike; }
+                return;
+            }
+            // Quick jabs stay small and tidy; the big hits get the big movement.
+            var force = id == MoveId.Jab1 || id == MoveId.Jab2 || id == MoveId.Air1 || id == MoveId.Air2 ? 0.5f : id == MoveId.Hook ? 0.75f : 1f;
+            tilt = (-8f * beat.Wind + (beat.Up ? -18f : 12f) * beat.Strike) * force;
+            push = -0.1f * beat.Wind + 0.3f * beat.Strike;
+            sx = 1f + 0.05f * beat.Wind + 0.12f * beat.Strike; sy = 1f - 0.09f * beat.Wind - 0.05f * beat.Strike;
+            if (id == MoveId.Dive) tilt = 34f;
+        }
+
+        // ---- Joints inside the drawing. Angles are for art facing left: positive turns the head down, a leg back. ----
+
+        private void PoseJoints(Fighter f, in Beat beat)
+        {
+            var middle = _rig.texture.width * 0.5f;
+            for (var i = 0; i < _rig.bones.Length; i++)
+            {
+                var b = _rig.bones[i];
+                var front = b.pivot.x < middle; // Art faces left.
+                var stretch = 1f;
+                var a = 0f;
+                switch (b.role)
+                {
+                    case BoneRole.Head: a = Head(f, beat); stretch = 1f + 0.08f * beat.Strike * beat.Head; break;
+                    case BoneRole.Front: a = Head(f, beat) * 0.55f; break;
+                    case BoneRole.Leg: a = Leg(f, beat, b, front); if (front) stretch = 1f + 0.18f * beat.Strike * beat.Limb; break;
+                    case BoneRole.Arm: a = Arm(f, beat, b, front); if (front) stretch = 1f + 0.55f * beat.Strike * Mathf.Max(beat.Limb, beat.Head * 0.8f); break;
+                    case BoneRole.Wing: a = Wing(f, beat); break;
+                    case BoneRole.Tail: a = Tail(f, beat, 0f); stretch = 1f + (_rig.fightsWithTail ? 0.22f : 0.08f) * beat.Strike * beat.Tail; break;
+                    case BoneRole.TailTip: a = Tail(f, beat, -0.9f) * 0.7f; break;
+                }
+                _puppet.Target[i] = a * b.gain;
+                _puppet.Stretch[i] = stretch;
+            }
+        }
+
+        private float Cycle(float phase) => Mathf.Sin((_walk + phase) * Mathf.PI * 2f);
+
+        private float Head(Fighter f, in Beat beat)
+        {
+            switch (f.State)
+            {
+                case FighterState.Attack: return (beat.Up ? 1f : -1f) * 16f * beat.Wind + (beat.Up ? -1.2f : 1f) * _rig.headStrike * beat.Strike * beat.Head;
+                case FighterState.Block: return 13f;
+                case FighterState.Hitstun: case FighterState.Launched: return -20f;
+                case FighterState.Downed: case FighterState.Knockdown: return 12f;
+                case FighterState.Ultimate: return -20f + Mathf.Sin(_clock * 40f) * 4f;
+                case FighterState.Dodge: return 22f;
+            }
+            if (f.Airborne) return Mathf.Clamp(-f.Vel.Y * 1.2f, -12f, 10f);
+            return beat.Moving ? Mathf.Sin(_walk * Mathf.PI * 4f) * 5f : Mathf.Sin(_clock * 2.6f) * 2.5f;
+        }
+
+        private float Leg(Fighter f, in Beat beat, Bone b, bool front)
+        {
+            var side = front ? -1f : 1f; // Front legs reach forward, back legs push back.
+            switch (f.State)
+            {
+                case FighterState.Attack:
+                    if (!front) return 12f * (beat.Wind + beat.Strike);
+                    return b.phase < 0.25f ? 16f * beat.Wind * beat.Limb - _rig.limbStrike * beat.Strike * beat.Limb : -9f * beat.Strike;
+                case FighterState.Block: return 13f * side;
+                case FighterState.Dodge: return -46f * side;
+                case FighterState.Hitstun: case FighterState.Launched: return 24f * side + Mathf.Sin(_clock * 30f + b.phase * 6f) * 8f;
+                case FighterState.Knockdown: case FighterState.Downed: return 10f * side + Mathf.Sin(_clock * 3f + b.phase * 6f) * 7f;
+                case FighterState.Ultimate: return 26f * side;
+            }
+            if (f.Airborne) return f.Vel.Y > 0f ? 32f * side : 14f * side;
+            return beat.Moving ? Cycle(b.phase) * _rig.legSwing : 0f;
+        }
+
+        private float Arm(Fighter f, in Beat beat, Bone b, bool front)
+        {
+            var up = front ? -1f : 1f; // Which way lifts this arm.
+            switch (f.State)
+            {
+                case FighterState.Attack:
+                    var share = Mathf.Max(beat.Limb, beat.Head * 0.8f);
+                    return front ? -up * 26f * beat.Wind * share + up * (beat.Up ? 70f : 18f) * beat.Strike * share : up * (34f * beat.Wind - 24f * beat.Strike) * share;
+                case FighterState.Block: return up * 48f;
+                case FighterState.Hitstun: case FighterState.Launched: return up * (40f + Mathf.Sin(_clock * 34f + b.phase * 6f) * 14f);
+                case FighterState.Ultimate: return up * (60f + Mathf.Sin(_clock * 30f) * 8f);
+                case FighterState.Downed: case FighterState.Knockdown: return up * -20f;
+            }
+            if (f.Airborne) return up * (f.Vel.Y > 0f ? 38f : 20f + Mathf.Sin(_clock * 26f) * 12f);
+            return beat.Moving ? Cycle(b.phase) * 26f : up * (Mathf.Sin(_clock * 2.6f) * 5f);
+        }
+
+        private float Wing(Fighter f, in Beat beat)
+        {
+            if (f.State == FighterState.Ultimate) return Mathf.Sin(_clock * 46f) * 34f;
+            if (f.Airborne) return Mathf.Sin(_clock * (f.Vel.Y > 0f ? 40f : 26f)) * 26f + 8f;
+            if (f.State == FighterState.Attack) return -14f * beat.Wind + 24f * beat.Strike;
+            return beat.Moving ? Mathf.Sin(_walk * Mathf.PI * 4f) * 11f : Mathf.Sin(_clock * 2.6f) * 4f;
+        }
+
+        private float Tail(Fighter f, in Beat beat, float lag)
+        {
+            switch (f.State)
+            {
+                case FighterState.Attack:
+                    var whip = f.Move.Id == MoveId.Sweep ? (_rig.fightsWithTail ? -0.4f : -0.45f) : 1f; // A sweep goes low, everything else over the top.
+                    return -16f * beat.Wind + _rig.tailStrike * whip * beat.Strike * beat.Tail;
+                case FighterState.Block: return 12f;
+                case FighterState.Hitstun: case FighterState.Launched: return 22f;
+                case FighterState.Downed: case FighterState.Knockdown: return -14f;
+                case FighterState.Ultimate: return 14f + Mathf.Sin(_clock * 34f + lag) * 12f;
+                case FighterState.Dodge: return 30f;
+            }
+            if (f.Airborne) return Mathf.Clamp(-f.Vel.Y * 2.2f, -20f, 20f);
+            return beat.Moving ? 4f + Mathf.Sin(_walk * Mathf.PI * 2f + lag) * 9f : Mathf.Sin(_clock * 2f + lag) * 6f;
+        }
+
+        // ---- Inked arms and legs. X is forward, Y is up from the ground. ----
+
+        private void PoseLimbs(Fighter f, in Beat beat, int order, float dt)
+        {
+            for (var i = 0; i < _limbs.Length; i++)
+            {
+                var l = _rig.limbs[i];
+                var target = l.rest; var angle = 0f; var size = 1f; var speed = 26f;
+                if (l.leg) LegTarget(f, beat, l, ref target, ref angle); else ArmTarget(f, beat, l, ref target, ref angle, ref size, ref speed);
+                _limbs[i].Place(l.anchor, target, angle, size, order, dt, speed);
+            }
+        }
+
+        private void LegTarget(Fighter f, in Beat beat, Limb l, ref Vector2 to, ref float angle)
+        {
+            var charging = f.State == FighterState.Attack && f.Move.Id == MoveId.BossCharge && beat.Strike > 0.4f;
+            if (beat.Moving || charging)
+            {
+                var c = (charging ? _clock * 4f : _walk) + l.phase;
+                var swing = Mathf.Sin(c * Mathf.PI * 2f); var lift = Mathf.Max(0f, Mathf.Cos(c * Mathf.PI * 2f));
+                to += new Vector2(swing * l.length * 0.55f, lift * l.length * 0.4f);
+                angle = -lift * 28f - Mathf.Min(0f, swing) * -30f;
+                return;
+            }
+            switch (f.State)
+            {
+                case FighterState.Hitstun:
+                case FighterState.Launched:
+                case FighterState.Dead:
+                    to += new Vector2(Mathf.Sin(_clock * 26f + l.phase * 6.28f) * 0.18f, 0.08f); angle = 25f; break;
+                case FighterState.Tired: to.x *= 1.35f; break;
+                case FighterState.Attack:
+                    if (f.Move.Id == MoveId.BruteSmash || f.Move.Id == MoveId.BossSlam)
+                    {
+                        var t = f.MoveTime / f.Move.Hits[0].From;
+                        if (t > 0.6f && t < 1f) { to = Vector2.Lerp(l.anchor, to, 0.6f); angle = -20f; } else to.x *= 1.25f;
+                    }
+                    else to.x += (l.far ? 0.22f : -0.2f) * (beat.Wind + beat.Strike);
+                    break;
+            }
+        }
+
+        private void ArmTarget(Fighter f, in Beat beat, Limb l, ref Vector2 to, ref float angle, ref float size, ref float speed)
+        {
+            var a = l.anchor; var r = l.length;
+            switch (f.State)
+            {
+                case FighterState.Attack:
+                    speed = 45f;
+                    if (f.Move.Id == MoveId.BossSlam)
+                    {
+                        var high = f.MoveTime < f.Move.Hits[0].From;
+                        to = high ? a + new Vector2(l.rest.x > a.x ? 0.35f : -0.35f, r * Mathf.Lerp(0.3f, 1.05f, beat.Wind)) : a + new Vector2((l.rest.x > a.x ? 0.75f : -0.75f) * r, -r * 0.7f);
+                        angle = (high ? 170f : 0f) * (l.rest.x > a.x ? 1f : -1f); size = high ? 1f + 0.35f * beat.Wind : 1.35f;
+                        return;
+                    }
+                    if (f.Move.Id == MoveId.BossCharge)
+                    {
+                        to = beat.Wind > 0f || !l.far ? a + new Vector2(-r * 0.75f, 0.25f) : a + new Vector2(r * 0.95f, Mathf.Sin(_clock * 40f + l.phase * 6f) * 0.2f);
+                        angle = beat.Wind > 0f || !l.far ? 0f : 80f; size = 1.2f;
+                        return;
+                    }
+                    if (!l.far) { to = a + new Vector2(-0.3f, -0.05f); return; } // The back arm keeps guard.
+                    // The punching fist swells as a warning, then shoots forward.
+                    to = beat.Wind > 0f ? a + new Vector2(-r * 0.7f, 0.18f + 0.25f * beat.Wind) : Vector2.Lerp(l.rest, a + new Vector2(r * 1.15f, 0.02f), beat.Strike);
+                    size = 1f + 0.5f * beat.Wind + 0.35f * beat.Strike;
+                    return;
+                case FighterState.Hitstun:
+                case FighterState.Launched:
+                case FighterState.Dead:
+                    to = a + new Vector2((l.rest.x > a.x ? 0.4f : -0.4f) * r, r * (0.7f + Mathf.Sin(_clock * 30f + l.phase * 6f) * 0.15f)); angle = 150f; return;
+                case FighterState.Knockdown: to = a + new Vector2(0f, r * 0.9f); return;
+                case FighterState.Tired: to = a + new Vector2((l.rest.x > a.x ? 0.15f : -0.15f), -r * 0.95f); return;
+            }
+            if (beat.Moving)
+            {
+                var s = Mathf.Sin((_walk + l.phase) * Mathf.PI * 2f);
+                to += _rig.style == MoveStyle.Runner ? new Vector2(s * r * 0.6f, Mathf.Abs(s) * 0.12f) : new Vector2(s * r * 0.2f, s * 0.12f);
+            }
+            else to += new Vector2(Mathf.Sin(_clock * 2.2f + l.phase * 6f) * 0.05f, Mathf.Sin(_clock * 2.6f + l.phase * 6f) * 0.07f);
+        }
+
+        // ---- Paint, swings and markers ----
+
+        private void Paint(Fighter f, PlayerSlot slot)
+        {
+            var c = _rig.tint; var safe = 0f;
+            if (f.State == FighterState.Downed) c *= new Color(0.72f, 0.72f, 0.78f);
+            else if (f.State == FighterState.Dead) c.a = Mathf.Clamp01(1f - (f.StateTicks - 20f) / 25f);
+            else if (f.State == FighterState.Tired) c *= new Color(0.8f, 0.86f, 1f);
+            if (slot != null && slot.Away) c.a = 0.35f;
+            else if (f.IsHero && f.Invuln > 0 && f.State != FighterState.Dodge && f.State != FighterState.Launched && (f.Invuln / 4) % 2 == 0) safe = 0.45f; // Blinks brighter, never see-through.
+
+            var flashColor = Color.white;
+            var flash = Mathf.Max(safe, _flash * (f.Armored ? 0.3f : 0.6f)); // The boss is hit constantly, so it only glints.
+            if (f.Telegraphing)
+            {
+                var near = f.MoveTime / f.Move.Hits[0].From;
+                if (_flash <= 0f) flashColor = new Color(1f, 0.22f, 0.18f);
+                flash = Mathf.Max(flash, 0.08f + 0.4f * near * Mathf.Abs(Mathf.Sin(f.MoveTime * 0.35f)));
+            }
+
+            _blinkIn -= Time.deltaTime;
+            if (_blinkIn < -0.12f) _blinkIn = Random.Range(2f, 5f);
+            var shut = _blinkIn < 0f || f.State == FighterState.Hitstun || f.State == FighterState.Launched || f.State == FighterState.Knockdown || f.State == FighterState.Downed;
+            Fill(_bodyBlock, shut && _rig.blink != null ? _rig.blink : _rig.texture, c, flash, flashColor);
+            _body.SetPropertyBlock(_bodyBlock);
+            if (_limbs.Length == 0) return;
+            var ink = Color.white; ink.a = c.a;
+            Fill(_limbBlock, _art.limb, ink, flash, flashColor);
+            _endBlock.SetFloat(FlashId, flash); _endBlock.SetColor(FlashColorId, flashColor);
+            foreach (var l in _limbs) l.Paint(_limbBlock, _endBlock, ink);
+        }
+
+        private static void Fill(MaterialPropertyBlock b, Texture t, Color c, float flash, Color flashColor)
+        {
+            b.SetTexture(MainTexId, t); b.SetColor(ColorId, c); b.SetFloat(FlashId, flash); b.SetColor(FlashColorId, flashColor);
+        }
+
+        private void DrawSwing(Fighter f, Vector3 pos, int order)
+        {
+            HitDef live = null;
+            if (f.State == FighterState.Attack) foreach (var h in f.Move.Hits) if (f.IsActive(h)) live = h;
+            if (f.State == FighterState.Attack && f.Move.Id == MoveId.Spin)
+            {
+                // The spin hits all round, so it shows a ring on the floor for each pulse instead of an arc in front.
+                _swing.enabled = false;
+                if (live == null) { _whirls = 0; return; }
+                var pulse = System.Array.IndexOf(f.Move.Hits, live) + 1;
+                if (pulse != _whirls) { _whirls = pulse; _effects.Whirl(new Vector3(pos.x, 0.05f, pos.z), f.HitBox(live).Half.X, pulse); }
+                return;
+            }
+            _whirls = 0;
+            // The boss's own moves are big enough to read without a swing drawn on top.
+            _swing.enabled = live != null && !f.Armored && f.Move.Id != MoveId.BruteSmash;
+            if (!_swing.enabled) return;
+            var box = f.HitBox(live);
+            // The leading edge of the arc is the real reach of the attack.
+            var high = box.Half.Y * 2.2f; var wide = high * 0.42f;
+            var front = new Vector3((box.Half.X - wide * 0.45f) * f.Facing, 0f, 0f);
+            _swing.transform.SetPositionAndRotation(ViewMap.World(box.Center) + front + (pos - ViewMap.World(f.Pos)), ViewMap.Upright);
+            Draw.Size(_swing, wide, high);
+            var s = _swing.transform.localScale;
+            if (f.Facing < 0) s.x = -s.x;
+            if (f.Move.Id == MoveId.Jab2 || f.Move.Id == MoveId.Air2) s.y = -s.y;
+            _swing.transform.localScale = s;
+            _swing.color = f.IsHero ? new Color(1f, 0.90f, 0.42f, 1f) : new Color(1f, 0.55f, 0.45f, 0.9f);
+            _swing.sortingOrder = order - 6; // Behind the attacker, so faces stay readable.
+        }
+
+        private void DrawHeroExtras(Fighter f, PlayerSlot slot, Vector3 ground, Vector3 pos, int order, float dt)
+        {
+            var mine = _config.playerColors[slot.Index];
+            var charged = slot.Meter >= _config.content.Tuning.MeterMax && slot.Vital == Vital.Standing;
+            _ring.transform.SetPositionAndRotation(ground, ViewMap.Flat);
+            var beat = charged ? 1.12f + Mathf.Sin(Time.time * 7f) * 0.07f : 1f;
+            Draw.Size(_ring, 1.75f * beat, 1.35f * beat);
+            _ring.color = charged ? Color.Lerp(mine, new Color(1f, 0.84f, 0.25f), 0.5f + 0.5f * Mathf.Sin(Time.time * 7f)) : mine;
+            _ring.enabled = slot.Vital != Vital.Out && !HidePlayerMarks;
+            if (charged && dt > 0f && Random.value < dt * 5f)
+                _effects.Sparkles(pos + new Vector3(Random.Range(-0.8f, 0.8f), Random.Range(0.3f, 1.9f), 0), 1, new Color(1f, 0.9f, 0.45f));
+
+            var up = f.State == FighterState.Block;
+            _shieldAge = up ? _shieldAge + dt : 0f;
+            _shield.enabled = up;
+            if (!up) return;
+            // Pops up with a little overshoot, then its outline is redrawn eight times a second like a flipbook.
+            var t = Mathf.Clamp01(_shieldAge / 0.14f);
+            var grow = 1f + 0.35f * Mathf.Sin(t * Mathf.PI) * (1f - t) - (1f - t) * 0.45f;
+            _shield.sprite = _art.shield[(int)(Time.time * 8f) % _art.shield.Length];
+            _shield.transform.SetPositionAndRotation(pos + new Vector3(0, 1.0f, 0), ViewMap.Upright);
+            Draw.Size(_shield, 3.2f * grow * (1f + _shieldHit * 0.14f), 2.95f * grow * (1f - _shieldHit * 0.1f));
+            var tone = Color.Lerp(Color.Lerp(mine, Color.white, 0.12f), Color.white, _shieldHit * 0.8f);
+            tone.a = 0.95f * t;
+            _shield.color = tone;
+            _shield.sortingOrder = order + 9;
+        }
+
+        /// <summary>The red floor area is the real hit area, so what a child sees is exactly what is dangerous.</summary>
+        private void DrawDanger(Fighter f)
+        {
+            _danger.enabled = _dangerFill.enabled = f.Telegraphing;
+            if (!f.Telegraphing) return;
+            var h = f.Move.Hits[0];
+            var box = f.HitBox(h);
+            var travel = f.Move.LungeSpeed * Mathf.Max(0f, f.Move.LungeTo - f.Move.LungeFrom) / 60f;
+            var back = box.Center.X - box.Half.X * f.Facing;
+            var length = box.Half.X * 2f + travel;
+            var near = Mathf.Clamp01(f.MoveTime / h.From);
+            Lay(_danger, back, length, box, f.Facing, 0.55f + 0.3f * Mathf.Abs(Mathf.Sin(f.MoveTime * 0.3f)));
+            Lay(_dangerFill, back, Mathf.Max(0.85f, length * near), box, f.Facing, 0.75f);
+        }
+
+        private static void Lay(SpriteRenderer r, float back, float length, Box box, int facing, float strength)
+        {
+            r.transform.SetPositionAndRotation(new Vector3(back + length * 0.5f * facing, 0f, box.Center.Z), ViewMap.Flat);
+            r.size = new Vector2(length, box.Half.Z * 2f);
+            r.color = new Color(1f, 1f, 1f, strength);
+        }
+
+        private void KickDust(Fighter f, Vector3 ground, float dt)
+        {
+            if (dt > 0f)
+            {
+                if (_wasAirborne && !f.Airborne) _effects.Dust(ground, 0f, f.Armored ? 6 : 3);
+                if (f.State == FighterState.Dodge && _was != FighterState.Dodge && !f.Airborne) _effects.Dust(ground, -f.Vel.X * 0.15f, 4);
+                var rushing = f.State == FighterState.Attack && !f.Airborne && Mathf.Abs(f.Vel.X) > 8f;
+                _dust -= dt * (rushing ? 4f : 1f);
+                if (_dust <= 0f && (rushing || (f.State == FighterState.Free && !f.Airborne && Mathf.Abs(f.Vel.X) > 2f)))
+                {
+                    _effects.Dust(ground, -Mathf.Sign(f.Vel.X) * 0.8f, 1);
+                    _dust = 0.26f;
+                }
+            }
+            _wasAirborne = f.Airborne; _was = f.State;
+        }
+    }
+}

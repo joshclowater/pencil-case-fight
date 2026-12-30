@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e24da33eb16cb4238a0006708067d003, type: 3}
+  m_Name: Boss
+  m_EditorClassIdentifier: PencilCase.Game::PencilCase.Game.Config.PuppetRig
+  texture: {fileID: 2800000, guid: f0c5ed31a7b9a4ca6bd59e7bc0992b29, type: 3}
+  blink: {fileID: 0}
+  artFacesLeft: 1
+  artHeight: 2.9
+  lift: 0.6
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  style: 3
+  bones: []
+  limbs:
+  - leg: 1
+    far: 0
+    anchor: {x: 0.5, y: 0.95}
+    rest: {x: 0.8, y: 0.3384}
+    length: 1.05
+    width: 0.15
+    endSize: 0.36
+    phase: 0
+    end: 0
+  - leg: 1
+    far: 1
+    anchor: {x: -0.5, y: 0.95}
+    rest: {x: -0.75, y: 0.3384}
+    length: 1.05
+    width: 0.15
+    endSize: 0.36
+    phase: 0.5
+    end: 0
+  - leg: 0
+    far: 1
+    anchor: {x: 1.12, y: 1.8}
+    rest: {x: 1.85, y: 1.3}
+    length: 1.15
+    width: 0.15
+    endSize: 0.72
+    phase: 0
+    end: 2
+  - leg: 0
+    far: 0
+    anchor: {x: -1.12, y: 1.8}
+    rest: {x: -1.85, y: 1.3}
+    length: 1.15
+    width: 0.15
+    endSize: 0.72
+    phase: 0.5
+    end: 2
+  headStrike: 24
+  limbStrike: 45
+  tailStrike: 40
+  legSwing: 28
+  fightsWithTail: 0

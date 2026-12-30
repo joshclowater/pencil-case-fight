@@ -29,10 +29,12 @@ namespace PencilCase.Game
         private InputHub _input;
         private BeltView _belt;
         private HudView _hud;
+        private TitleView _title;
         private float _time;
 
         /// <summary>The running game. Read it; do not change it.</summary>
         public GameSim Sim => _sim;
+        public GameConfig Config => config;
 
         private void Start()
         {
@@ -46,6 +48,8 @@ namespace PencilCase.Game
             _belt.Init(config, gameCamera);
             _hud = new GameObject("HUD", typeof(RectTransform)).AddComponent<HudView>();
             _hud.Init(config);
+            _title = new GameObject("Title View").AddComponent<TitleView>();
+            _title.Init(config);
             NewSim(startInTraining);
         }
 
@@ -74,12 +78,15 @@ namespace PencilCase.Game
                 _time -= TickLength;
                 _input.Fill(_commands);
                 _sim.Tick(_commands);
-                foreach (var e in _sim.Events) if (e.Type == SimEventType.HeroChanged) _belt.Rebuild(e.Id);
+                foreach (var e in _sim.Events) if (e.Type == SimEventType.HeroChanged) _belt.Rebuild(e.Id, config.heroes[(int)e.Value]);
                 _belt.OnEvents(_sim);
             }
 
             var running = _sim.Phase == GamePhase.Playing && _sim.Paused == PauseReason.None;
             _belt.Render(_sim, running ? _time / TickLength : 1f, running);
+            var onTitle = _sim.Phase == GamePhase.Title;
+            if (!onTitle) _hud.ShowHelp = false; else if (InputHub.HelpPressed()) _hud.ShowHelp = !_hud.ShowHelp;
+            _title.Render(onTitle);
             _hud.Render(_sim, gameCamera);
         }
 

@@ -8,14 +8,16 @@
 
 ## Art import (`Art/`)
 All images: Texture Type **Sprite**, Mode **Single**, Pixels Per Unit **100**, Mesh Type **Full Rect**.
-- Pivot **Bottom** for everything in `Heroes`, and for `Grunt`, `Brute`, `Boss`, `Dummy`.
-- Pivot **Center** for the rest. `Paper` also needs Wrap Mode **Repeat**.
+- Pivot **Bottom** for everything in `Heroes`, **Custom** (0.79, 0.94) for `Foot` and (0.78, 0.97) for `Claw`, **Center** for the rest.
+- `Danger` also needs a sprite border of 40 on every side.
 
 ## Assets
 | Asset | How |
 |---|---|
 | `Materials/Cutout.mat` | New material using shader `PencilCase/Cutout` |
-| `Config/Hero_*.asset` (4) | *Create > Pencil Case > Character Profile*. Set name, sliders and sprite |
+| `Materials/Puppet.mat` | New material using shader `PencilCase/Puppet` |
+| `Config/Rigs/*.asset` (8) | *Create > Pencil Case > Puppet Rig*. The joints come from `RigDefaults.cs`, so let the setup command make these |
+| `Config/Hero_*.asset` (4) | *Create > Pencil Case > Character Profile*. Set name, sliders, portrait sprite and rig |
 | `Config/GameConfig.asset` | *Create > Pencil Case > Game Config*. Its move, enemy and wave numbers come from `DefaultContent.cs`, so let the setup command make this one |
 | `Prefabs/SeatInput.prefab` | Empty object with **Player Input** and **Seat Input** |
 
@@ -37,4 +39,5 @@ Add the scene to **File > Build Profiles**. Fighters, floor and HUD are created 
 |---|---|
 | No button does anything | Active Input Handling is still the old system, or Unity was not restarted |
 | A Bluetooth pad is ignored | Check *Window > Analysis > Input Debugger*. If it is not listed, allow Unity under macOS *Privacy & Security > Input Monitoring*, or use USB |
-| Characters are pink | `Cutout.mat` lost its shader, or no URP asset is assigned |
+| "A character has no rig" in the Console | Run **Pencil Case > Set Up Project**, or set the rig on the hero or enemy |
+| Characters are pink | `Puppet.mat` or `Cutout.mat` lost its shader, or no URP asset is assigned |

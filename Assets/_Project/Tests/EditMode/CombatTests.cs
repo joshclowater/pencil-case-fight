@@ -78,6 +78,62 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
+        public void HoldingTheOtherWayTurnsAtOnceWhileMashing([Values(6, 8, 10)] int gap)
+        {
+            for (var turnAt = 10; turnAt < 60; turnAt++)
+            {
+                var r = Rig.Empty(); var waited = 0;
+                for (var t = 0; t < turnAt; t++) r.Press(t % gap == 0 ? Btn.Attack : Btn.None, 1);
+                for (var t = turnAt; r.Body().Facing > 0; t++) { r.Press(t % gap == 0 ? Btn.Attack : Btn.None, -1); waited++; }
+                Assert.LessOrEqual(waited, 6 + 7, "at most one active window plus its hitstop");
+            }
+        }
+
+        [Test]
+        public void AWobblingStickDoesNotSpinTheHero()
+        {
+            var r = Rig.Empty(); var rng = new SimRandom(3); int turns = 0, last = 1;
+            for (var t = 0; t < 600; t++)
+            {
+                r.Press(t % 8 == 0 ? Btn.Attack : Btn.None, rng.Range(-0.6f, 0.6f));
+                if (r.Body().Facing != last) { turns++; last = r.Body().Facing; }
+            }
+            Assert.Less(turns, 60, "at most about six turns a second, even with a stick flailing at random");
+        }
+
+        [Test]
+        public void DiagonalsAreFullSpeedOnBothAxes()
+        {
+            foreach (var d in new[] { 0.7071f, 1f })
+            {
+                var r = Rig.Empty(); var p = r.Body().Pos;
+                for (var i = 0; i < 12; i++) r.Press(Btn.None, -d, d);
+                Assert.AreEqual(-5.5f * 0.2f, r.Body().Pos.X - p.X, 0.05f);
+                Assert.AreEqual(6.2f * 0.2f, r.Body().Pos.Z - p.Z, 0.05f);
+            }
+        }
+
+        [Test]
+        public void HoldingForwardWhileMashingStaysOnTheEnemy([Values(6, 8, 10)] int gap, [Values(EnemyKind.Dummy, EnemyKind.Boss)] EnemyKind kind)
+        {
+            var r = Rig.Empty(); var e = r.AddEnemy(kind, 1.2f, 0, 1e6f);
+            for (var t = 0; t < 120; t++)
+            {
+                r.Press(t % gap == 0 ? Btn.Attack : Btn.None, 1);
+                if (kind == EnemyKind.Boss) Assert.Less(r.Body().Pos.X, e.Pos.X + 0.3f, "walked through the boss");
+            }
+            Assert.GreaterOrEqual(r.Count(SimEventType.Hit), kind == EnemyKind.Boss ? 7 : 4);
+        }
+
+        [Test]
+        public void MashingWhileWalkingStillMoves()
+        {
+            var r = Rig.Empty(); var z = r.Body().Pos.Z;
+            for (var t = 0; t < 40; t++) r.Press(t % 8 == 0 ? Btn.Attack : Btn.None, 0, 1);
+            Assert.Greater(r.Body().Pos.Z, z + 0.8f);
+        }
+
+        [Test]
         public void AFreshFlickGivesLauncherAndSweep()
         {
             var r = Rig.Empty(); r.Press(Btn.None, 0, 1); r.Press(Btn.Attack, 0, 1);
@@ -191,7 +247,7 @@ namespace PencilCase.Sim.Tests
         public void MeterFillsFromHitsAndTheUltimateClearsTheScreen()
         {
             var r = Rig.Empty(); var dummy = r.AddEnemy(EnemyKind.Dummy, 1f, 0, 1e6f);
-            for (var t = 0; t < 1500 && r.Slot().Meter < 100; t++) r.Press(t % 8 == 0 ? Btn.Attack : Btn.None, Math.Sign(dummy.Pos.X - r.Body().Pos.X));
+            for (var t = 0; t < 6000 && r.Slot().Meter < 100; t++) r.Press(t % 8 == 0 ? Btn.Attack : Btn.None, Math.Sign(dummy.Pos.X - r.Body().Pos.X));
             Assert.AreEqual(100, r.Slot().Meter, "meter fills by fighting");
             var boss = r.AddEnemy(EnemyKind.Boss, 3f);
             var far = r.AddEnemy(EnemyKind.Grunt, -4f, 1f);
