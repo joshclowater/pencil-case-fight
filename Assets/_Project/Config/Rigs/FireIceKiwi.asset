@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e24da33eb16cb4238a0006708067d003, type: 3}
   m_Name: FireIceKiwi
   m_EditorClassIdentifier: PencilCase.Game::PencilCase.Game.Config.PuppetRig
-  texture: {fileID: 2800000, guid: 164c38276538247be9567a15915bd6f5, type: 3}
+  texture: {fileID: 2800000, guid: c010c4e5c01554b9797f9533b10cd14b, type: 3}
   blink: {fileID: 2800000, guid: 7683319273be14d7f86932ab493d8d9a, type: 3}
   artFacesLeft: 1
   artHeight: 1.95
@@ -20,46 +20,6 @@ MonoBehaviour:
   tint: {r: 1, g: 1, b: 1, a: 1}
   style: 0
   bones:
-  - name: Tail
-    role: 2
-    parent: -1
-    pivot: {x: 372, y: 452}
-    area:
-    - {x: 350, y: 482}
-    - {x: 352, y: 440}
-    - {x: 386, y: 410}
-    - {x: 406, y: 400}
-    - {x: 440, y: 380}
-    - {x: 455, y: 360}
-    - {x: 462, y: 340}
-    - {x: 460, y: 320}
-    - {x: 442, y: 300}
-    - {x: 427, y: 280}
-    - {x: 410, y: 260}
-    - {x: 401, y: 240}
-    - {x: 389, y: 200}
-    - {x: 385, y: 160}
-    - {x: 385, y: 0}
-    - {x: 640, y: 0}
-    - {x: 640, y: 300}
-    - {x: 548, y: 300}
-    - {x: 545, y: 400}
-    - {x: 480, y: 490}
-    soft: 80
-    phase: 0
-    gain: 1
-  - name: Flame
-    role: 3
-    parent: 0
-    pivot: {x: 500, y: 290}
-    area:
-    - {x: 400, y: 285}
-    - {x: 400, y: 0}
-    - {x: 640, y: 0}
-    - {x: 640, y: 290}
-    soft: 50
-    phase: 0
-    gain: 1
   - name: Front arm
     role: 5
     parent: -1
@@ -112,8 +72,60 @@ MonoBehaviour:
     phase: 0.5
     gain: 1
   limbs: []
+  parts:
+  - name: Tail
+    texture: {fileID: 2800000, guid: 0928bdbc024624632aafbb6da059ce03, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    off: 0
+    across: -150
+    tuck: {x: -110, y: 70}
+    bones:
+    - name: Tail
+      role: 2
+      parent: -1
+      pivot: {x: 358, y: 444}
+      area:
+      - {x: 318, y: 0}
+      - {x: 640, y: 0}
+      - {x: 640, y: 490}
+      - {x: 318, y: 490}
+      soft: 1
+      phase: 0
+      gain: 1
+    - name: Bend
+      role: 3
+      parent: 0
+      pivot: {x: 455, y: 420}
+      area:
+      - {x: 455, y: 500}
+      - {x: 400, y: 360}
+      - {x: 380, y: 0}
+      - {x: 640, y: 0}
+      - {x: 640, y: 440}
+      soft: 90
+      phase: 0
+      gain: 0.5
+    - name: Flame
+      role: 3
+      parent: 1
+      pivot: {x: 503, y: 292}
+      area:
+      - {x: 400, y: 292}
+      - {x: 400, y: 0}
+      - {x: 640, y: 0}
+      - {x: 640, y: 292}
+      soft: 50
+      phase: 0
+      gain: 0.7
+  attackStyle: 3
+  swing: {fileID: 21300000, guid: a76051fcaf3f94e3bb1a35f4f9023ed7, type: 3}
+  swingInFront: 0
+  thrust: {fileID: 0}
+  sparks:
+  - {r: 1, g: 0.5, b: 0.25, a: 1}
+  - {r: 0.5, g: 0.78, b: 1, a: 1}
   headStrike: 20
   limbStrike: 40
   tailStrike: 60
   legSwing: 32
-  fightsWithTail: 1

@@ -9,9 +9,9 @@ namespace PencilCase.Game.Views
     {
         private const float CellPixels = 9f; // Small enough that gaps between parts hold whole cells, so only empty space stretches.
         private struct Shape { public Vector3[] Rest; public Vector2[] Uv; public int[] Triangles; public float[] Weights; }
-        private static readonly Dictionary<PuppetRig, Shape> Cache = new Dictionary<PuppetRig, Shape>();
+        private static readonly Dictionary<Bone[], Shape> Cache = new Dictionary<Bone[], Shape>();
 
-        private readonly PuppetRig _rig;
+        private readonly Bone[] _bones;
         private readonly Shape _shape;
         private readonly Vector3[] _points;
         private readonly Matrix4x4[] _pose;
@@ -21,21 +21,29 @@ namespace PencilCase.Game.Views
         public readonly Mesh Mesh = new Mesh();
         public readonly float[] Target;
         public readonly float[] Stretch;
+        /// <summary>Above zero, the joint goes straight for its target at this rate. A springy strike would land after the hit.</summary>
+        public readonly float[] Drive;
+        /// <summary>For a separate part: its width from 1 to -1 as it swings round, and how far it slides, in pixels.</summary>
+        public float Width = 1f;
+        public Vector2 Slide;
+        private float _width = 1f;
+        private Vector2 _slide;
 
-        public PuppetMesh(PuppetRig rig)
+        /// <summary>A part is a cut-out: its first bone carries all of it, and only the area around its bones gets a mesh.</summary>
+        public PuppetMesh(Texture2D texture, Bone[] bones, bool part = false)
         {
-            _rig = rig;
-            if (!Cache.TryGetValue(rig, out _shape) || _shape.Weights.Length != _shape.Rest.Length * rig.bones.Length)
-                Cache[rig] = _shape = Build(rig);
-            var n = rig.bones.Length;
+            _bones = bones;
+            if (!Cache.TryGetValue(bones, out _shape) || _shape.Weights.Length != _shape.Rest.Length * bones.Length)
+                Cache[bones] = _shape = Build(texture, bones, part);
+            var n = bones.Length;
             _points = (Vector3[])_shape.Rest.Clone();
             _pose = new Matrix4x4[n]; _angle = new float[n]; _speed = new float[n]; _stretch = new float[n];
-            Target = new float[n]; Stretch = new float[n]; _pivots = new Vector2[n];
-            for (var i = 0; i < n; i++) { _pivots[i] = Flip(rig, rig.bones[i].pivot); _stretch[i] = Stretch[i] = 1f; }
+            Target = new float[n]; Stretch = new float[n]; Drive = new float[n]; _pivots = new Vector2[n];
+            for (var i = 0; i < n; i++) { _pivots[i] = Flip(texture, bones[i].pivot); _stretch[i] = Stretch[i] = 1f; }
             Mesh.MarkDynamic();
             Mesh.vertices = _points; Mesh.uv = _shape.Uv; Mesh.triangles = _shape.Triangles;
             // Generous fixed bounds: limbs swing outside the picture.
-            Mesh.bounds = new Bounds(new Vector3(0, rig.texture.height * 0.5f, 0), Vector3.one * rig.texture.width * 4f);
+            Mesh.bounds = new Bounds(new Vector3(0, texture.height * 0.5f, 0), Vector3.one * texture.width * 4f);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -50,12 +58,15 @@ namespace PencilCase.Game.Views
             for (var s = 0; s < steps; s++)
             for (var i = 0; i < Target.Length; i++)
             {
-                var loose = _rig.bones[i].role == BoneRole.Tail || _rig.bones[i].role == BoneRole.TailTip;
+                _stretch[i] = Mathf.Lerp(_stretch[i], Stretch[i], 1f - Mathf.Exp(-Mathf.Max(30f, Drive[i]) * h));
+                if (Drive[i] > 0f) { _angle[i] = Mathf.Lerp(_angle[i], Target[i], 1f - Mathf.Exp(-Drive[i] * h)); _speed[i] = 0f; continue; }
+                var loose = _bones[i].role == BoneRole.Tail || _bones[i].role == BoneRole.TailTip;
                 var stiff = loose ? 260f : 1100f; var damp = loose ? 17f : 50f;
                 _speed[i] += ((Target[i] - _angle[i]) * stiff - _speed[i] * damp) * h;
                 _angle[i] += _speed[i] * h;
-                _stretch[i] = Mathf.Lerp(_stretch[i], Stretch[i], 1f - Mathf.Exp(-30f * h));
             }
+            var turn = 1f - Mathf.Exp(-60f * Mathf.Min(dt, 0.1f));
+            _width = Mathf.Lerp(_width, Width, turn); _slide = Vector2.Lerp(_slide, Slide, turn);
             Bend();
         }
 
@@ -66,8 +77,10 @@ namespace PencilCase.Game.Views
             {
                 var p = _pivots[i];
                 var local = Matrix4x4.TRS(p, Quaternion.Euler(0, 0, _angle[i]), new Vector3(_stretch[i], _stretch[i], 1f)) * Matrix4x4.Translate(-p);
-                var parent = _rig.bones[i].parent;
+                var parent = _bones[i].parent;
                 _pose[i] = parent >= 0 && parent < i ? _pose[parent] * local : local;
+                if (i == 0 && (_width < 0.999f || _slide != Vector2.zero))
+                    _pose[0] = Matrix4x4.Translate(new Vector3(p.x + _slide.x, _slide.y)) * Matrix4x4.Scale(new Vector3(_width, 1f, 1f)) * Matrix4x4.Translate(new Vector3(-p.x, 0f)) * _pose[0];
             }
             var w = _shape.Weights;
             for (var v = 0; v < _points.Length; v++)
@@ -83,22 +96,29 @@ namespace PencilCase.Game.Views
             Mesh.vertices = _points;
         }
 
-        private static Vector2 Flip(PuppetRig rig, Vector2 px) => new Vector2(px.x - rig.texture.width * 0.5f, rig.texture.height - px.y);
+        private static Vector2 Flip(Texture2D texture, Vector2 px) => new Vector2(px.x - texture.width * 0.5f, texture.height - px.y);
 
-        private static Shape Build(PuppetRig rig)
+        private static Shape Build(Texture2D texture, Bone[] bones, bool part)
         {
-            float w = rig.texture.width, h = rig.texture.height;
-            int nx = Mathf.CeilToInt(w / CellPixels), ny = Mathf.CeilToInt(h / CellPixels);
-            if (rig.bones.Length == 0) nx = ny = 1;
+            float w = texture.width, h = texture.height;
+            var box = new Rect(0, 0, w, h);
+            if (part)
+            {
+                Vector2 min = bones[0].area[0], max = min;
+                foreach (var b in bones) foreach (var c in b.area) { min = Vector2.Min(min, c); max = Vector2.Max(max, c); }
+                box = Rect.MinMaxRect(Mathf.Max(0, min.x), Mathf.Max(0, min.y), Mathf.Min(w, max.x), Mathf.Min(h, max.y));
+            }
+            int nx = Mathf.CeilToInt(box.width / CellPixels), ny = Mathf.CeilToInt(box.height / CellPixels);
+            if (bones.Length == 0) nx = ny = 1;
             var s = new Shape { Rest = new Vector3[(nx + 1) * (ny + 1)], Uv = new Vector2[(nx + 1) * (ny + 1)], Triangles = new int[nx * ny * 6] };
-            s.Weights = new float[s.Rest.Length * rig.bones.Length];
+            s.Weights = new float[s.Rest.Length * bones.Length];
             for (var y = 0; y <= ny; y++)
             for (var x = 0; x <= nx; x++)
             {
-                var i = y * (nx + 1) + x; var uv = new Vector2(x / (float)nx, y / (float)ny);
-                s.Uv[i] = uv;
-                s.Rest[i] = new Vector3((uv.x - 0.5f) * w, uv.y * h, 0f);
-                Weigh(rig, new Vector2(uv.x * w, (1f - uv.y) * h), s.Weights, i * rig.bones.Length);
+                var i = y * (nx + 1) + x; var px = new Vector2(box.x + box.width * x / nx, box.yMax - box.height * y / ny);
+                s.Uv[i] = new Vector2(px.x / w, 1f - px.y / h);
+                s.Rest[i] = Flip(texture, px);
+                Weigh(bones, px, s.Weights, i * bones.Length, part);
             }
             var t = 0;
             for (var y = 0; y < ny; y++)
@@ -111,11 +131,12 @@ namespace PencilCase.Game.Views
             return s;
         }
 
-        private static void Weigh(PuppetRig rig, Vector2 p, float[] weights, int at)
+        private static void Weigh(Bone[] bones, Vector2 p, float[] weights, int at, bool part)
         {
-            for (var b = 0; b < rig.bones.Length; b++)
+            for (var b = 0; b < bones.Length; b++)
             {
-                var bone = rig.bones[b];
+                if (part && b == 0) { weights[at] = 1f; continue; }
+                var bone = bones[b];
                 var outside = Distance(bone.area, p);
                 var k = 1f - Mathf.Clamp01(outside / 6f);
                 if (k <= 0f) continue;

@@ -66,6 +66,67 @@ namespace PencilCase.PlayTests
             cam.targetTexture = null; RenderTexture.active = null;
         }
 
+        /// <summary>A combo should never show the same move twice in a row, and no hero may fall back to the plain lean.</summary>
+        [UnityTest]
+        public IEnumerator EveryHeroHasItsOwnMoveForEveryAttack()
+        {
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Game");
+            yield return null;
+            var config = UnityEngine.Object.FindFirstObjectByType<GameRunner>().Config;
+            foreach (var hero in config.heroes)
+            {
+                foreach (var part in hero.rig.parts) Assert.IsNotNull(part.texture, hero.displayName + " " + part.name);
+                foreach (var move in config.content.HeroMoves)
+                {
+                    var act = AttackMoves.Find(hero.rig.attackStyle, move.Id);
+                    Assert.IsNotNull(act, hero.displayName + " " + move.Id);
+                    if (move.Id == MoveId.Spin || move.Id == MoveId.Dive) continue;
+                    Assert.AreNotSame(act, AttackMoves.Find(hero.rig.attackStyle, move.Next), hero.displayName + " repeats " + move.Id);
+                }
+            }
+        }
+
+        /// <summary>With the tail out in front, its cut end must stay hidden behind the body instead of sticking out of the kiwi's back.</summary>
+        [UnityTest]
+        public IEnumerator TheTailNeverPokesOutOfTheKiwisBack()
+        {
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Game");
+            yield return null;
+            var config = UnityEngine.Object.FindFirstObjectByType<GameRunner>().Config;
+            var root = new GameObject("Tail Test").transform;
+            var effects = new Effects(root, config.art);
+            var hero = Array.FindIndex(config.heroes, h => h.rig.attackStyle == AttackStyle.Tail);
+            var inFront = 0;
+            foreach (var move in config.content.HeroMoves)
+            {
+                var slot = new PlayerSlot(0) { Occupied = true, HeroIndex = hero };
+                var f = slot.Body; f.Hp = f.MaxHp = 100; f.Facing = 1;
+                var v = new GameObject("View").AddComponent<PuppetFighterView>();
+                v.transform.SetParent(root); v.Setup(config, f, slot, effects);
+                v.Render(f, slot, 1f, 1f / 60f);
+                var mesh = v.transform.Find("Pivot/Body/Tail").GetComponent<MeshFilter>().sharedMesh;
+                var uv = mesh.uv;
+                f.StartMove(move);
+                for (var t = 0; t < move.Duration; t++)
+                {
+                    f.StateTicks++; f.PrevMoveTime = f.MoveTime; f.MoveTime += 1f;
+                    v.Render(f, slot, 1f, 1f / 60f);
+                    var points = mesh.vertices; float flame = 0; var count = 0;
+                    for (var i = 0; i < points.Length; i++) if (uv[i].y > 0.6f && uv[i].x > 0.65f) { flame += points[i].x; count++; }
+                    if (flame / count > -150f) continue; // Art faces left, so this is not in front yet.
+                    inFront++;
+                    for (var i = 0; i < points.Length; i++)
+                    {
+                        // The first bit of the tail, against the round body, in pixels.
+                        if (uv[i].x < 0.535f || uv[i].x > 0.57f || uv[i].y < 0.14f || uv[i].y > 0.25f) continue;
+                        var off = new Vector2((points[i].x + 85f) / 168f, (points[i].y - 239f) / 178f);
+                        Assert.Less(off.magnitude, 1f, $"{move.Id} tick {t}: the tail's root shows");
+                    }
+                }
+            }
+            Assert.Greater(inFront, 40, "the tail should spend time in front");
+        }
+
         private static Fighter Enemy(GameConfig config, EnemyKind kind)
         {
             var def = config.content.Enemy(kind);
