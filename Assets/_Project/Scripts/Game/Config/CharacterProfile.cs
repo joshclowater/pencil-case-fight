@@ -26,6 +26,10 @@ namespace PencilCase.Game.Config
         [Tooltip("Optional. Replaces the puppet with your own view, such as an animated 3D model.")]
         public FighterView viewPrefab;
 
+        [Header("Sound")]
+        [Tooltip("Takes over from the music during this hero's Ultimate. The blast comes 0.67 seconds in.")]
+        public AudioClip ultimateMusic;
+
         /// <summary>Writes into the object the game already holds, so slider changes apply while playing.</summary>
         public void CopyTo(HeroStats s)
         {

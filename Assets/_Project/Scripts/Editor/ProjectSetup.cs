@@ -37,6 +37,7 @@ namespace PencilCase.EditorTools
             if (PlayerSettings.productName == "pencil-case-fight") PlayerSettings.productName = "Pencil Case Fight";
             UseNewInputSystem();
             ImportArt();
+            ImportSounds();
             SetUpUrp();
             var config = MakeConfig();
             MakeSeatPrefab();
@@ -103,6 +104,27 @@ namespace PencilCase.EditorTools
                 s.spriteMeshType = SpriteMeshType.FullRect; s.wrapMode = TextureWrapMode.Clamp;
                 s.spriteAlignment = (int)align; s.spritePivot = pivot; s.spriteBorder = border;
                 imp.SetTextureSettings(s);
+                imp.SaveAndReimport();
+                Notes.Add("Imported " + Path.GetFileName(path));
+            }
+        }
+
+        /// <summary>Short sounds are kept ready to play at once; music stays compressed to save memory.</summary>
+        private static void ImportSounds()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { Root + "Audio" }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var imp = (AudioImporter)AssetImporter.GetAtPath(path);
+                var music = path.EndsWith("Music.wav");
+                var load = music ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                var format = music ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.PCM;
+                var s = imp.defaultSampleSettings;
+                // Anything but Unity's own defaults was set here before, or by you.
+                if (s.loadType != AudioClipLoadType.DecompressOnLoad || s.compressionFormat != AudioCompressionFormat.Vorbis || s.quality < 1f) continue;
+                s.loadType = load; s.compressionFormat = format; s.quality = 0.6f;
+                s.preloadAudioData = true; // Or the first play of each sound comes late.
+                imp.defaultSampleSettings = s;
                 imp.SaveAndReimport();
                 Notes.Add("Imported " + Path.GetFileName(path));
             }
@@ -180,6 +202,7 @@ namespace PencilCase.EditorTools
                 return c;
             });
             FillArt(config, files);
+            FillSound(config, files);
             return config;
         }
 
@@ -234,6 +257,39 @@ namespace PencilCase.EditorTools
             Fill(ref a.bossFrame, "Hud/BossFrame"); Fill(ref a.bossFill, "Hud/BossFill"); Fill(ref a.bossEmpty, "Hud/BossEmpty");
             Fill(ref a.logoTop, "Title/LogoTop"); Fill(ref a.logoBig, "Title/LogoBig"); Fill(ref a.pencilCase, "Title/PencilCase");
             Fill(ref a.buttonA, "Title/ButtonA"); Fill(ref a.buttonY, "Title/ButtonY");
+            EditorUtility.SetDirty(c);
+        }
+
+        private static AudioClip Clip(string name)
+        {
+            var c = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "Audio/" + name + ".wav");
+            if (c == null) Notes.Add("PROBLEM: missing sound " + name);
+            return c;
+        }
+
+        /// <summary>Adds what is missing, so clips and volumes you have changed yourself are kept.</summary>
+        private static void FillSound(GameConfig c, string[] files)
+        {
+            for (var i = 0; i < Math.Min(files.Length, c.heroes.Length); i++)
+            {
+                var hero = c.heroes[i];
+                if (hero == null || hero.ultimateMusic != null) continue;
+                hero.ultimateMusic = Clip(files[i] + "Music");
+                EditorUtility.SetDirty(hero);
+            }
+            var s = c.sound ??= new SoundSet();
+            if (s.titleMusic == null) s.titleMusic = Clip("TitleMusic");
+            if (s.stageMusic == null) s.stageMusic = Clip("FightMusic");
+            if (s.bossMusic == null) s.bossMusic = Clip("BossMusic");
+            if (s.victoryMusic == null) s.victoryMusic = Clip("VictoryMusic");
+            foreach (var d in SoundDefaults.All())
+            {
+                if (s.Find(d.cue) != null) continue;
+                var n = d.name;
+                var takes = d.cue == Cue.Swing || d.cue == Cue.HitLight ? new[] { n + "1", n + "2", n + "3" } : new[] { n };
+                d.clips = takes.Select(t => Clip("Sfx/" + t)).ToArray();
+                if (!d.clips.Contains(null)) s.cues = s.cues.Append(d).ToArray(); // Otherwise the next run tries again.
+            }
             EditorUtility.SetDirty(c);
         }
 

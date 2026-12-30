@@ -64,7 +64,7 @@ namespace PencilCase.Game.Views
                 {
                     case SimEventType.Hit:
                         if (view != null) view.OnHit();
-                        _effects.Hit(at, e.Value >= 11f); Shake(e.Value >= 11f ? 0.09f : 0.04f);
+                        _effects.Hit(at, e.Value >= Effects.BigHit); Shake(e.Value >= Effects.BigHit ? 0.09f : 0.04f);
                         break;
                     case SimEventType.Blocked:
                         if (view != null) view.OnBlocked();

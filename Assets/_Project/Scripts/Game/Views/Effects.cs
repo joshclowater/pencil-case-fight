@@ -7,6 +7,9 @@ namespace PencilCase.Game.Views
     /// <summary>Short-lived drawings: hit stars, dust, sparkles and rings. Reuses its sprites.</summary>
     public sealed class Effects
     {
+        /// <summary>Damage from here on looks and sounds like a big hit.</summary>
+        public const float BigHit = 11f;
+
         private sealed class Bit
         {
             public SpriteRenderer Renderer;

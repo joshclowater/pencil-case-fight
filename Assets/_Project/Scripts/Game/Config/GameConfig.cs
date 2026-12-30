@@ -27,7 +27,7 @@ namespace PencilCase.Game.Config
         [Header("HUD")] public Sprite card, rounded, sketch, pad, barBack, barFill, barFrame, goArrow, notePage, bossFrame, bossFill, bossEmpty;
     }
 
-    /// <summary>Every number and picture the game uses. Editable in the Inspector, including during Play.</summary>
+    /// <summary>Every number, picture and sound the game uses. Editable in the Inspector, including during Play.</summary>
     [CreateAssetMenu(menuName = "Pencil Case/Game Config")]
     public sealed class GameConfig : ScriptableObject
     {
@@ -42,6 +42,9 @@ namespace PencilCase.Game.Config
             new Color(0.95f, 0.35f, 0.35f), new Color(0.30f, 0.60f, 0.95f),
             new Color(0.35f, 0.78f, 0.42f), new Color(0.72f, 0.45f, 0.90f)
         };
+
+        [Header("Sound")]
+        public SoundSet sound = new SoundSet();
 
         public EnemyLook Look(EnemyKind kind)
         {
