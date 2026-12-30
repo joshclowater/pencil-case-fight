@@ -15,8 +15,8 @@ namespace PencilCase.Game.Hud
         private sealed class Panel
         {
             public GameObject Filled, Empty;
-            public RectTransform Root;
-            public float LastHp = 1f, Jolt;
+            public RectTransform Root, Super;
+            public float LastHp = 1f, Jolt, SuperJolt;
             public Image Face, Hp, Meter, Glow;
             public Text Name, State;
             public int Hero = -1;
@@ -109,6 +109,13 @@ namespace PencilCase.Game.Hud
 
         // ---- Player panels ----
 
+        /// <summary>Call after every tick. A Special pressed too early shakes that player's blue bar.</summary>
+        public void OnEvents(GameSim sim)
+        {
+            foreach (var e in sim.Events)
+                if (e.Type == SimEventType.UltimateNotReady) _panels[e.Id - 1].SuperJolt = 1f;
+        }
+
         private Panel BuildPanel(int i)
         {
             var mine = _config.playerColors[i];
@@ -131,7 +138,8 @@ namespace PencilCase.Game.Hud
             p.Face.preserveAspect = true;
             p.Name = Txt(filled, "Name", "", 25, new Vector2(152, -13), top, new Vector2(290, 34), TextAnchor.MiddleLeft, Ink);
             p.Hp = Meter(filled, new Vector2(150, -48), new Vector2(288, 36), out _);
-            p.Meter = Meter(filled, new Vector2(150, -87), new Vector2(288, 28), out p.Glow);
+            p.Super = Rect(filled, "Super", Vector2.zero, top, full);
+            p.Meter = Meter(p.Super, new Vector2(150, -87), new Vector2(288, 28), out p.Glow);
             p.State = Txt(filled, "State", "", 17, new Vector2(154, -115), top, new Vector2(286, 22), TextAnchor.MiddleLeft, Ink);
             return p;
         }
@@ -151,7 +159,7 @@ namespace PencilCase.Game.Hud
         {
             p.Filled.SetActive(s.Occupied);
             p.Empty.SetActive(!s.Occupied);
-            if (!s.Occupied) { p.LastHp = 1f; p.Hp.fillAmount = 1f; p.Meter.fillAmount = 0f; return; }
+            if (!s.Occupied) { p.LastHp = 1f; p.SuperJolt = 0f; p.Hp.fillAmount = 1f; p.Meter.fillAmount = 0f; return; }
             if (p.Hero != s.HeroIndex)
             {
                 p.Hero = s.HeroIndex;
@@ -168,6 +176,8 @@ namespace PencilCase.Game.Hud
             p.Hp.color = hp > 0.5f ? new Color(0.46f, 0.80f, 0.38f) : hp > 0.25f ? new Color(0.98f, 0.76f, 0.28f) : new Color(0.95f, 0.38f, 0.34f);
             var full = s.Meter >= sim.Tuning.MeterMax;
             var pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7f);
+            p.SuperJolt = Mathf.MoveTowards(p.SuperJolt, 0f, Time.unscaledDeltaTime * 3f);
+            p.Super.anchoredPosition = new Vector2(Mathf.Sin(Time.unscaledTime * 55f) * 10f * p.SuperJolt, 0f);
             Fill(p.Meter, s.Meter / sim.Tuning.MeterMax);
             p.Meter.color = full ? Color.Lerp(new Color(1f, 0.76f, 0.2f), new Color(1f, 0.94f, 0.6f), pulse) : new Color(0.40f, 0.72f, 0.95f);
             p.Glow.color = full ? new Color(1f, 0.82f, 0.25f, 0.35f + 0.5f * pulse) : Color.clear;

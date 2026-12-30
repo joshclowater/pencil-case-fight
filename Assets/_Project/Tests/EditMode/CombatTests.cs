@@ -261,12 +261,34 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
-        public void SpecialWithoutMeterSpinsAndEarnsNothing()
+        public void SpecialWithoutAFullMeterOnlyTellsThePlayer()
         {
             var r = Rig.Empty(); var a = r.AddEnemy(EnemyKind.Dummy, 1f); var b = r.AddEnemy(EnemyKind.Dummy, -1f);
-            r.Press(Btn.Special); r.Tick(45);
-            Assert.AreEqual(188, a.Hp, 0.01f); Assert.AreEqual(188, b.Hp, 0.01f);
-            Assert.AreEqual(0, r.Slot().Meter);
+            r.Slot().Meter = 99;
+            r.Press(Btn.Special);
+            Assert.AreEqual(1, r.Count(SimEventType.UltimateNotReady));
+            r.Slot().Meter = 100; // Filling up a moment later must not set off the refused press.
+            for (var t = 0; t < 45; t++) { Assert.AreEqual(FighterState.Free, r.Body().State); r.Tick(); }
+            Assert.AreEqual(a.MaxHp, a.Hp); Assert.AreEqual(b.MaxHp, b.Hp);
+            Assert.AreEqual(1, r.Count(SimEventType.UltimateNotReady), "one press, one shake");
+        }
+
+        [Test]
+        public void AnEarlySpecialDoesNotInterruptAnAttack()
+        {
+            var r = Rig.Empty();
+            r.Press(Btn.Attack); r.Tick(3);
+            r.Press(Btn.Special);
+            Assert.AreEqual(FighterState.Attack, r.Body().State); Assert.AreEqual(MoveId.Jab1, r.Body().Move.Id);
+        }
+
+        [Test]
+        public void AFullMeterWithNobodyToHitIsKept()
+        {
+            var r = Rig.Empty(); r.Slot().Meter = 100;
+            r.Press(Btn.Special); r.Tick(30);
+            Assert.AreEqual(FighterState.Free, r.Body().State); Assert.AreEqual(100, r.Slot().Meter);
+            Assert.AreEqual(0, r.Count(SimEventType.UltimateNotReady), "the bar is ready, so it does not shake");
         }
 
         [Test]

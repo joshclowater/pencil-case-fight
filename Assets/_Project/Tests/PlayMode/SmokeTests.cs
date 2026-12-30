@@ -217,6 +217,33 @@ namespace PencilCase.PlayTests
         }
 #endif
 
+        [UnityTest]
+        public IEnumerator AnEarlySpecialShakesOnlyThatPlayersBar()
+        {
+            var a = Pad(); var b = Pad();
+            yield return Tap(a, GamepadButton.South);
+            yield return Tap(b, GamepadButton.South);
+            yield return Until(() => Sim.Slots[1].Occupied && !Sim.Slots[0].Body.Airborne && Sim.Slots[0].Body.State == FighterState.Free, 5f, "both heroes land");
+            var bar = (RectTransform)GameObject.Find("HUD").transform.Find("P1/Filled/Super");
+            var other = (RectTransform)GameObject.Find("HUD").transform.Find("P2/Filled/Super");
+            Assert.AreEqual(0f, bar.anchoredPosition.x);
+            Send(a, default, GamepadButton.North);
+            float swing = 0f, otherSwing = 0f; var end = Time.realtimeSinceStartup + 0.3f; var shot = false;
+            while (Time.realtimeSinceStartup < end)
+            {
+                yield return null;
+                swing = Mathf.Max(swing, Mathf.Abs(bar.anchoredPosition.x));
+                otherSwing = Mathf.Max(otherSwing, Mathf.Abs(other.anchoredPosition.x));
+                if (!shot && swing > 4f) { shot = true; Shot("early-special"); }
+                Assert.AreNotEqual(FighterState.Attack, Sim.Slots[0].Body.State);
+                Assert.AreNotEqual(FighterState.Ultimate, Sim.Slots[0].Body.State);
+            }
+            Assert.Greater(swing, 3f, "the bar shakes");
+            Assert.AreEqual(0f, otherSwing, "the friend's bar stays still");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.AreEqual(0f, bar.anchoredPosition.x, "and settles");
+        }
+
         [UnityTest, Timeout(180000)]
         public IEnumerator TwoPlayersCanFightThroughTheWholeStage()
         {

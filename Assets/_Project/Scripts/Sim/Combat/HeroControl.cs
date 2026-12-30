@@ -11,6 +11,7 @@ namespace PencilCase.Sim
             var f = s.Body;
             var t = sim.Tuning;
             s.Buffer.Push(c, t);
+            if ((c.Pressed & Btn.Special) != 0 && s.Meter < t.MeterMax) RefuseUltimate(s, sim);
 
             // Read before honouring hitstop, so a panic Block or Dodge comes out even on the frame a hit lands.
             if (TryStartAction(s, c, sim)) f.Freeze = 0;
@@ -66,11 +67,6 @@ namespace PencilCase.Sim
             if (b.Peek(Btn.Jump, t, out var j) && CancelRules.Allows(f, HeroAction.Jump, t))
             {
                 b.Consume(j.Age); StartJump(f, t); return true;
-            }
-
-            if (b.Peek(Btn.Special, t, out sp) && CancelRules.Allows(f, HeroAction.Special, t))
-            {
-                b.Consume(sp.Age); StartAttack(s, MoveId.Spin, sp, c.MoveX, sim); return true;
             }
 
             if (b.Peek(Btn.Attack, t, out var a) && CancelRules.Allows(f, HeroAction.Attack, t))
@@ -158,6 +154,15 @@ namespace PencilCase.Sim
             f.Set(FighterState.Free);
             f.Vel.Y = t.JumpVelocity;
             f.ComboNext = MoveId.Air1;
+        }
+
+        /// <summary>Too early: the hero carries on as if nothing was pressed, and only the HUD answers.</summary>
+        private static void RefuseUltimate(PlayerSlot s, GameSim sim)
+        {
+            // Forgotten at once, so the Ultimate never goes off by itself a moment after being refused.
+            s.Buffer.Drop(Btn.Special);
+            // Tapping again during the Ultimate is excitement, not a mistake.
+            if (s.Vital == Vital.Standing && s.Body.State != FighterState.Ultimate) sim.Emit(SimEventType.UltimateNotReady, s.Body, null, 0);
         }
 
         private static void StartUltimate(PlayerSlot s, GameSim sim)

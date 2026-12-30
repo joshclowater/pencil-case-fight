@@ -38,7 +38,7 @@ namespace PencilCase.Sim
     public enum SimEventType
     {
         Joined, Left, HeroChanged, Hit, Blocked, Ko, Downed, Revived, DroppedIn, Healed, PickupSpawned,
-        UltimateStarted, UltimateFired, ArenaLocked, WaveStarted, WaveCleared, Go, BossAppeared, Continued, StageCleared
+        UltimateStarted, UltimateFired, UltimateNotReady, ArenaLocked, WaveStarted, WaveCleared, Go, BossAppeared, Continued, StageCleared
     }
 
     public struct SimEvent
