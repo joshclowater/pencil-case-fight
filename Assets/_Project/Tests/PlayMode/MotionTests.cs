@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace PencilCase.PlayTests
 {
     /// <summary>
-    /// Watches attacks in motion instead of as still poses. Real rules drive a real view one tick at a time, and
+    /// Watches attacks and walking in motion instead of as still poses. Real rules drive a real view one tick at a time, and
     /// the body may never snap, jitter or whirl. With PCF_SHOTS set it also saves a film strip per hero.
     /// </summary>
     public class MotionTests
@@ -20,7 +20,7 @@ namespace PencilCase.PlayTests
         private struct Frame { public float Tilt, Width; public FighterState State; }
 
         [UnityTest]
-        public IEnumerator AttacksFlowWithoutSnappingOrWhirling()
+        public IEnumerator MotionFlowsWithoutSnappingOrWhirling()
         {
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Game");
             yield return null;
@@ -32,7 +32,7 @@ namespace PencilCase.PlayTests
             GameObject.Find("Title View").SetActive(false);
             var problems = new List<string>();
 
-            foreach (var routine in new[] { "mash", "special", "turn" })
+            foreach (var routine in new[] { "mash", "special", "turn", "walk" })
             for (var hero = 0; hero < config.heroes.Length; hero++)
             {
                 var root = new GameObject("Motion").transform;
@@ -52,17 +52,18 @@ namespace PencilCase.PlayTests
                 var frames = new List<Frame>(); var strip = new List<Texture2D>();
                 for (var t = 0; t < 100; t++)
                 {
-                    var b = Btn.None; var x = 0f;
-                    if (routine != "special" && t >= 6 && t % 8 == 0) b = Btn.Attack;
+                    var b = Btn.None; float x = 0f, z = 0f;
+                    if (routine != "special" && routine != "walk" && t >= 6 && t % 8 == 0) b = Btn.Attack;
                     if (routine == "special" && t == 6) b = Btn.Special;
                     if (routine == "turn") x = t / 25 % 2 == 0 ? 1f : -1f;
-                    cmd[0] = new PlayerCommand(x, 0, b);
+                    if (routine == "walk") { x = t / 10 % 2 == 0 ? 1f : -1f; z = t / 15 % 3 - 1f; } // A child wiggling WASD.
+                    cmd[0] = new PlayerCommand(x, z, b);
                     sim.Tick(cmd);
                     f.Hp = f.MaxHp;
                     view.Render(f, slot, 1f, 1f / 60f);
                     var turn = Quaternion.Inverse(ViewMap.Upright) * pivot.rotation;
                     frames.Add(new Frame { Tilt = Mathf.DeltaAngle(0, turn.eulerAngles.z), Width = pivot.localScale.x, State = f.State });
-                    if (t >= 5 && t < 65 && t % 3 == 2) strip.Add(Snap(f));
+                    if (t >= 5 && t < 65 && (routine == "walk" || t % 3 == 2)) strip.Add(Snap(f));
                 }
                 Judge(routine + " " + config.heroes[hero].displayName, routine, frames, problems);
                 Save(strip, $"film-{routine}-{hero}");
@@ -74,19 +75,23 @@ namespace PencilCase.PlayTests
 
         private static void Judge(string label, string routine, List<Frame> frames, List<string> problems)
         {
-            float worstTilt = 0, worstWidth = 0; int mirrored = 0, reversals = 0; var direction = 0;
+            float worstTilt = 0, worstWidth = 0, thinnest = float.MaxValue; int mirrored = 0, reversals = 0; var direction = 0;
             for (var i = 1; i < frames.Count; i++)
             {
                 var tilt = Mathf.DeltaAngle(frames[i - 1].Tilt, frames[i].Tilt);
                 worstTilt = Mathf.Max(worstTilt, Mathf.Abs(tilt));
-                worstWidth = Mathf.Max(worstWidth, Mathf.Abs(frames[i].Width - frames[i - 1].Width));
+                // Turning flips the drawing at nearly full width, so only its size counts. A spin really goes round.
+                float now = frames[i].Width, before = frames[i - 1].Width;
+                if (routine != "special") { now = Mathf.Abs(now); before = Mathf.Abs(before); thinnest = Mathf.Min(thinnest, now); }
+                worstWidth = Mathf.Max(worstWidth, Mathf.Abs(now - before));
                 if (frames[i].Width * frames[i - 1].Width < 0f) mirrored++;
                 if (Mathf.Abs(tilt) > 1.5f && Math.Sign(tilt) != direction) { reversals++; direction = Math.Sign(tilt); }
             }
-            Debug.Log($"MOTION {label}: tilt {worstTilt:0.0} deg/frame, width {worstWidth:0.00}/frame, mirrored {mirrored}, reversals {reversals}");
-            var turns = routine == "special" ? 2 : routine == "turn" ? 4 : 0;
+            Debug.Log($"MOTION {label}: tilt {worstTilt:0.0} deg/frame, width {worstWidth:0.00}/frame, thinnest {(routine == "special" ? "n/a" : thinnest.ToString("0.00"))}, mirrored {mirrored}, reversals {reversals}");
+            var turns = routine == "special" ? 2 : routine == "turn" ? 4 : routine == "walk" ? 9 : 0;
             if (worstTilt > 9f) problems.Add($"{label}: the body snaps {worstTilt:0} degrees in one frame");
             if (worstWidth > 0.65f) problems.Add($"{label}: the body changes width by {worstWidth:0.00} in one frame");
+            if (routine != "special" && thinnest < 0.75f) problems.Add($"{label}: the body squashes to {thinnest:0.00} of its width");
             if (mirrored > turns) problems.Add($"{label}: the drawing flips {mirrored} times, expected at most {turns}");
         }
 
