@@ -80,6 +80,7 @@ namespace PencilCase.Game
                 _sim.Tick(_commands);
                 foreach (var e in _sim.Events) if (e.Type == SimEventType.HeroChanged) _belt.Rebuild(e.Id, config.heroes[(int)e.Value]);
                 _belt.OnEvents(_sim);
+                _hud.OnEvents(_sim);
             }
 
             var running = _sim.Phase == GamePhase.Playing && _sim.Paused == PauseReason.None;
