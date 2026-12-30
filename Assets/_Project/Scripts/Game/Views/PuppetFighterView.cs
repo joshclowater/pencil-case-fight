@@ -191,6 +191,12 @@ namespace PencilCase.Game.Views
         /// <summary>Keeps a sliver of width when seen edge-on, so the drawing never vanishes.</summary>
         private static float Edge(float w) => (w < 0f ? -1f : 1f) * Mathf.Max(0.16f, Mathf.Abs(w));
 
+        /// <summary>
+        /// Width while turning round. Only a slight squeeze: players reverse constantly, and going edge-on every time
+        /// makes the hero flicker into a thin sliver.
+        /// </summary>
+        private static float Turn(float face) => (face < 0f ? -1f : 1f) * Mathf.Lerp(0.85f, 1f, Mathf.Abs(face));
+
         private void PlaceBody(Fighter f, in Beat beat, Vector3 pos, float live, out float hop)
         {
             float tilt = 0f, sx = 1f, sy = 1f, push = 0f; hop = 0f;
@@ -234,10 +240,10 @@ namespace PencilCase.Game.Views
             _push = Mathf.Lerp(_push, push, quick); _hop = Mathf.Lerp(_hop, hop, quick);
             _roll = Mathf.Lerp(_roll, tumbling ? 1f : 0f, ease);
             hop = _hop;
-            // Turning is a quick swivel, like flipping a paper doll, and never a one-frame mirror.
+            // The lean swings over smoothly while the drawing flips halfway through, hidden by a slight squeeze.
             _face = Mathf.MoveTowards(_face, f.Facing, live * 21f);
             var twirl = f.State == FighterState.Attack && f.Move.Id == MoveId.Spin ? Twirl(f.MoveTime) : 1f;
-            var width = Edge(_face) * Edge(twirl);
+            var width = Turn(_face) * Edge(twirl);
 
             var shake = f.Freeze > 0 && (f.State == FighterState.Hitstun || f.State == FighterState.Launched) ? Mathf.Sin(Time.time * 90f) * 0.07f : 0f;
             // Leans swing over with the swivel. Full rolls keep their direction, or half a roll would unwind.
