@@ -8,7 +8,14 @@ namespace PencilCase.Game.Views
     public sealed class PuppetMesh
     {
         private const float CellPixels = 9f; // Small enough that gaps between parts hold whole cells, so only empty space stretches.
-        private struct Shape { public Vector3[] Rest; public Vector2[] Uv; public int[] Triangles; public float[] Weights; }
+        private const int Links = 24;
+
+        private struct Shape
+        {
+            public Vector3[] Rest; public Vector2[] Uv; public int[] Triangles; public float[] Weights;
+            // Only for a part with a line: where each point sits along it (in links), beside it, and past its ends.
+            public Vector3[] Beside; public float[] Turn; public Vector2 Root; public float Link;
+        }
         private static readonly Dictionary<Bone[], Shape> Cache = new Dictionary<Bone[], Shape>();
 
         private readonly Bone[] _bones;
@@ -17,33 +24,45 @@ namespace PencilCase.Game.Views
         private readonly Matrix4x4[] _pose;
         private readonly float[] _angle, _speed, _stretch;
         private readonly Vector2[] _pivots;
+        private readonly Vector2[] _line, _normal;
 
         public readonly Mesh Mesh = new Mesh();
         public readonly float[] Target;
         public readonly float[] Stretch;
         /// <summary>Above zero, the joint goes straight for its target at this rate. A springy strike would land after the hit.</summary>
         public readonly float[] Drive;
-        /// <summary>For a separate part: its width from 1 to -1 as it swings round, and how far it slides, in pixels.</summary>
-        public float Width = 1f;
+        /// <summary>
+        /// For a part with a line: from 1 to -1 as it swings round behind the body to the other side, and how far its root
+        /// moves, in pixels. Only the line narrows on the way round, so the part itself never turns into a sliver.
+        /// </summary>
+        public float Around = 1f;
         public Vector2 Slide;
-        private float _width = 1f;
+        private float _around = 1f;
         private Vector2 _slide;
 
-        /// <summary>A part is a cut-out: its first bone carries all of it, and only the area around its bones gets a mesh.</summary>
-        public PuppetMesh(Texture2D texture, Bone[] bones, bool part = false)
+        /// <summary>
+        /// A part is a cut-out: its first bone carries all of it, and only the area around its bones gets a mesh. Canvas is the
+        /// size of the main picture, which every joint is measured on.
+        /// </summary>
+        public PuppetMesh(Vector2 canvas, Texture2D texture, Bone[] bones, Part part = null)
         {
             _bones = bones;
             if (!Cache.TryGetValue(bones, out _shape) || _shape.Weights.Length != _shape.Rest.Length * bones.Length)
-                Cache[bones] = _shape = Build(texture, bones, part);
+            {
+                _shape = Build(canvas, texture, bones, part != null);
+                if (part != null && part.line.Length > 1) Follow(ref _shape, canvas, part.line);
+                Cache[bones] = _shape;
+            }
+            _line = new Vector2[Links + 1]; _normal = new Vector2[Links + 1];
             var n = bones.Length;
             _points = (Vector3[])_shape.Rest.Clone();
             _pose = new Matrix4x4[n]; _angle = new float[n]; _speed = new float[n]; _stretch = new float[n];
             Target = new float[n]; Stretch = new float[n]; Drive = new float[n]; _pivots = new Vector2[n];
-            for (var i = 0; i < n; i++) { _pivots[i] = Flip(texture, bones[i].pivot); _stretch[i] = Stretch[i] = 1f; }
+            for (var i = 0; i < n; i++) { _pivots[i] = Flip(canvas, bones[i].pivot); _stretch[i] = Stretch[i] = 1f; }
             Mesh.MarkDynamic();
             Mesh.vertices = _points; Mesh.uv = _shape.Uv; Mesh.triangles = _shape.Triangles;
             // Generous fixed bounds: limbs swing outside the picture.
-            Mesh.bounds = new Bounds(new Vector3(0, texture.height * 0.5f, 0), Vector3.one * texture.width * 4f);
+            Mesh.bounds = new Bounds(new Vector3(0, canvas.y * 0.5f, 0), Vector3.one * canvas.x * 4f);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -66,8 +85,8 @@ namespace PencilCase.Game.Views
                 _angle[i] += _speed[i] * h;
             }
             var turn = 1f - Mathf.Exp(-60f * Mathf.Min(dt, 0.1f));
-            _width = Mathf.Lerp(_width, Width, turn); _slide = Vector2.Lerp(_slide, Slide, turn);
-            Bend();
+            _around = Mathf.Lerp(_around, Around, turn); _slide = Vector2.Lerp(_slide, Slide, turn);
+            if (_shape.Beside != null) BendAlong(); else Bend();
         }
 
         private void Bend()
@@ -79,8 +98,6 @@ namespace PencilCase.Game.Views
                 var local = Matrix4x4.TRS(p, Quaternion.Euler(0, 0, _angle[i]), new Vector3(_stretch[i], _stretch[i], 1f)) * Matrix4x4.Translate(-p);
                 var parent = _bones[i].parent;
                 _pose[i] = parent >= 0 && parent < i ? _pose[parent] * local : local;
-                if (i == 0 && (_width < 0.999f || _slide != Vector2.zero))
-                    _pose[0] = Matrix4x4.Translate(new Vector3(p.x + _slide.x, _slide.y)) * Matrix4x4.Scale(new Vector3(_width, 1f, 1f)) * Matrix4x4.Translate(new Vector3(-p.x, 0f)) * _pose[0];
             }
             var w = _shape.Weights;
             for (var v = 0; v < _points.Length; v++)
@@ -96,9 +113,94 @@ namespace PencilCase.Game.Views
             Mesh.vertices = _points;
         }
 
-        private static Vector2 Flip(Texture2D texture, Vector2 px) => new Vector2(px.x - texture.width * 0.5f, texture.height - px.y);
+        /// <summary>
+        /// Tails and arms. The line is redrawn link by link from its angles, then every point is put back beside it. However far
+        /// it bends or stretches, it stays one smooth stroke of the same thickness.
+        /// </summary>
+        private void BendAlong()
+        {
+            var swing = _angle[0]; var curl = _angle.Length > 1 ? _angle[1] : 0f;
+            var step = _shape.Link * _stretch[0];
+            _line[0] = _shape.Root + _slide;
+            for (var i = 0; i <= Links; i++)
+            {
+                var a = (_shape.Turn[i] + swing + curl * i / Links) * Mathf.Deg2Rad;
+                var way = new Vector2(Mathf.Cos(a) * _around, Mathf.Sin(a));
+                if (i < Links) _line[i + 1] = _line[i] + way * step;
+                // Side on, a level line has no direction left. Lifting it a little lets the tip roll over instead of jumping.
+                way.y += (1f - Mathf.Abs(_around)) * 0.5f;
+                _normal[i] = new Vector2(-way.y, way.x).normalized;
+            }
+            for (var v = 0; v < _points.Length; v++)
+            {
+                var at = _shape.Beside[v];
+                var i = Mathf.Min((int)at.x, Links - 1); var t = at.x - i;
+                var side = Vector2.Lerp(_normal[i], _normal[i + 1], t).normalized;
+                _points[v] = Vector2.Lerp(_line[i], _line[i + 1], t) + side * at.y + new Vector2(side.y, -side.x) * at.z;
+            }
+            Mesh.vertices = _points;
+        }
 
-        private static Shape Build(Texture2D texture, Bone[] bones, bool part)
+        /// <summary>Lays a smooth line through the marked points and notes where every point of the picture sits beside it.</summary>
+        private static void Follow(ref Shape s, Vector2 canvas, Vector2[] marks)
+        {
+            const int fine = 16;
+            var smooth = new List<Vector2>();
+            Vector2 Mark(int i) => i < 0 ? 2f * marks[0] - marks[1] : i >= marks.Length ? 2f * marks[marks.Length - 1] - marks[marks.Length - 2] : marks[i];
+            for (var i = 0; i < marks.Length - 1; i++)
+            for (var k = 0; k < fine; k++)
+            {
+                var t = k / (float)fine; Vector2 a = Mark(i - 1), b = Mark(i), c = Mark(i + 1), d = Mark(i + 2);
+                smooth.Add(Flip(canvas, 0.5f * (2f * b + (c - a) * t + (2f * a - 5f * b + 4f * c - d) * t * t + (3f * b - a - 3f * c + d) * t * t * t)));
+            }
+            smooth.Add(Flip(canvas, marks[marks.Length - 1]));
+            var length = 0f;
+            for (var i = 1; i < smooth.Count; i++) length += (smooth[i] - smooth[i - 1]).magnitude;
+
+            // Even links, so stretching and curling spread evenly too.
+            var line = new Vector2[Links + 1]; line[0] = smooth[0]; line[Links] = smooth[smooth.Count - 1];
+            var walked = 0f; var next = 1;
+            for (var i = 1; i < smooth.Count; i++)
+            {
+                var piece = (smooth[i] - smooth[i - 1]).magnitude;
+                while (next < Links && next * length / Links <= walked + piece) { line[next] = Vector2.Lerp(smooth[i - 1], smooth[i], (next * length / Links - walked) / piece); next++; }
+                walked += piece;
+            }
+            s.Root = line[0]; s.Link = length / Links; s.Turn = new float[Links + 1];
+            for (var i = 0; i < Links; i++)
+            {
+                var way = line[i + 1] - line[i]; var turn = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg;
+                s.Turn[i] = i == 0 ? turn : s.Turn[i - 1] + Mathf.DeltaAngle(s.Turn[i - 1], turn);
+            }
+            s.Turn[Links] = s.Turn[Links - 1];
+
+            // Measured against the line exactly as BendAlong draws it at rest, so a resting part looks just like its picture.
+            var normal = new Vector2[Links + 1];
+            for (var i = 0; i <= Links; i++)
+            {
+                var way = new Vector2(Mathf.Cos(s.Turn[i] * Mathf.Deg2Rad), Mathf.Sin(s.Turn[i] * Mathf.Deg2Rad));
+                if (i < Links) line[i + 1] = line[i] + way * s.Link;
+                normal[i] = new Vector2(-way.y, way.x);
+            }
+            s.Beside = new Vector3[s.Rest.Length];
+            for (var v = 0; v < s.Rest.Length; v++)
+            {
+                Vector2 p = s.Rest[v]; var best = float.MaxValue;
+                for (var i = 0; i < Links; i++)
+                {
+                    var ab = line[i + 1] - line[i]; var t = Mathf.Clamp01(Vector2.Dot(p - line[i], ab) / ab.sqrMagnitude);
+                    var off = p - line[i] - ab * t;
+                    if (off.sqrMagnitude >= best) continue;
+                    best = off.sqrMagnitude;
+                    var side = Vector2.Lerp(normal[i], normal[i + 1], t).normalized;
+                    s.Beside[v] = new Vector3(i + t, Vector2.Dot(off, side), Vector2.Dot(off, new Vector2(side.y, -side.x)));
+                }
+            }
+        }
+
+        private static Vector2 Flip(Vector2 canvas, Vector2 px) => new Vector2(px.x - canvas.x * 0.5f, canvas.y - px.y);
+
+        private static Shape Build(Vector2 canvas, Texture2D texture, Bone[] bones, bool part)
         {
             float w = texture.width, h = texture.height;
             var box = new Rect(0, 0, w, h);
@@ -117,7 +219,7 @@ namespace PencilCase.Game.Views
             {
                 var i = y * (nx + 1) + x; var px = new Vector2(box.x + box.width * x / nx, box.yMax - box.height * y / ny);
                 s.Uv[i] = new Vector2(px.x / w, 1f - px.y / h);
-                s.Rest[i] = Flip(texture, px);
+                s.Rest[i] = Flip(canvas, px);
                 Weigh(bones, px, s.Weights, i * bones.Length, part);
             }
             var t = 0;

@@ -18,87 +18,96 @@ namespace PencilCase.EditorTools
             switch (index)
             {
                 case 0: Dragon(r, picture, sprite); break;
-                case 1: Unicorn(r, sprite); break;
-                case 2: Potato(r); break;
+                case 1: Unicorn(r, picture, sprite); break;
+                case 2: Potato(r, picture); break;
                 default: Kiwi(r, picture, sprite); break;
             }
             return r;
         }
 
+        // The parts are cut out of the drawings by Tools/Art/cut_parts.py. They are listed from back to front.
+
         private static void Dragon(PuppetRig r, Func<string, Texture2D> picture, Func<string, Sprite> sprite)
         {
-            r.texture = picture("Characters/SunflowerDragonBody"); // The front legs are separate, so they can swipe.
+            Texture2D Pic(string name) => picture("Characters/SunflowerDragon" + name);
+            r.texture = Pic("Body");
             r.attackStyle = AttackStyle.Claws; r.swing = sprite("Effects/ClawSwing"); r.swingInFront = true;
             r.sparks = new[] { new Color(1f, 0.85f, 0.25f), new Color(1f, 0.6f, 0.15f) };
             r.parts = new[]
             {
-                P("Far claw", picture("Characters/SunflowerDragonFarClaw"), true, 0f, B("Far front leg", BoneRole.Leg, 128, 462, 1, 30, 420, 170, 420, 170, 601, 30, 601).At(0.5f).Gain(0.6f)),
-                P("Near claw", picture("Characters/SunflowerDragonNearClaw"), false, 0f, B("Near front leg", BoneRole.Leg, 262, 472, 1, 160, 440, 312, 440, 312, 601, 160, 601).Gain(0.6f))
+                Behind("Tail", Pic("Tail"), Box("Tail", BoneRole.Tail, 396, 530, 374, 80, 640, 601), Box("Flower", BoneRole.TailTip, 574, 306, 374, 80, 640, 601).On(0))
+                    .Along(396, 530, 450, 528, 510, 508, 556, 468, 582, 420, 588, 365, 574, 306),
+                Behind("Wing", Pic("Wing"), Box("Wing", BoneRole.Wing, 326, 362, 300, 234, 514, 412).Gain(0.6f)),
+                Behind("Far claw", Pic("FarClaw"), Box("Far front leg", BoneRole.Leg, 126, 440, 26, 408, 174, 641).At(0.5f).Gain(0.6f), Box("Far elbow", BoneRole.Leg, 120, 484, 26, 408, 174, 641).On(0).Gain(0f))
+                    .Along(126, 440, 120, 484, 112, 520).Weapon(Pic("FarClawOut"), true),
+                Front("Back leg", Pic("BackLeg"), Box("Back leg", BoneRole.Leg, 385, 472, 298, 428, 444, 601).At(0.5f).Gain(0.6f)),
+                Front("Near claw", Pic("NearClaw"), Box("Near front leg", BoneRole.Leg, 264, 452, 154, 438, 314, 641).Gain(0.6f), Box("Near elbow", BoneRole.Leg, 258, 490, 154, 438, 314, 641).On(0).Gain(0f))
+                    .Along(264, 452, 258, 490, 250, 528).Weapon(Pic("NearClawOut"), false)
             };
-            r.parts[0].off = true;
-            r.parts[0].striking = picture("Characters/SunflowerDragonFarClawOut"); r.parts[1].striking = picture("Characters/SunflowerDragonNearClawOut");
             r.artHeight = 2.1f; r.headStrike = 17; r.limbStrike = 34; r.tailStrike = 27; r.legSwing = 28;
             r.bones = new[]
             {
-                B("Wing", BoneRole.Wing, 322, 352, 45, 318, 372, 340, 270, 380, 248, 440, 280, 500, 392, 400, 392).Gain(0.45f),
-                B("Tail", BoneRole.Tail, 440, 525, 80, 432, 580, 428, 470, 400, 430, 400, 395, 500, 395, 500, 330, 440, 330, 420, 100, 640, 100, 640, 580),
-                B("Flower", BoneRole.TailTip, 575, 320, 60, 420, 330, 420, 100, 640, 100, 640, 330).On(1),
-                B("Back leg", BoneRole.Leg, 375, 470, 60, 305, 601, 318, 470, 350, 430, 420, 460, 436, 601).At(0.5f).Gain(0.6f),
-                B("Head", BoneRole.Head, 205, 335, 70, 0, 340, 0, 120, 130, 0, 340, 0, 385, 150, 335, 250, 330, 355, 215, 355, 180, 300, 120, 360, 60, 345)
+                B("Head", BoneRole.Head, 205, 335, 70, 0, 340, 0, 0, 440, 0, 440, 240, 352, 304, 322, 340, 300, 356, 215, 360, 180, 300, 120, 360, 60, 345)
             };
         }
 
-        private static void Unicorn(PuppetRig r, Func<string, Sprite> sprite)
+        private static void Unicorn(PuppetRig r, Func<string, Texture2D> picture, Func<string, Sprite> sprite)
         {
+            Texture2D Pic(string name) => picture("Characters/Unicorny" + name);
+            r.texture = Pic("Body");
             r.attackStyle = AttackStyle.Horn; r.swing = sprite("Effects/HornSwing"); r.thrust = sprite("Effects/HornThrust");
             r.sparks = new[] { new Color(0.98f, 0.5f, 0.55f), new Color(1f, 0.85f, 0.35f), new Color(0.45f, 0.7f, 1f) };
+            r.parts = new[]
+            {
+                Behind("Tail", Pic("Tail"), Box("Tail", BoneRole.Tail, 424, 322, 408, 214, 640, 524), Box("Tail tip", BoneRole.TailTip, 572, 436, 408, 214, 640, 524).On(0))
+                    .Along(424, 322, 470, 326, 514, 352, 546, 396, 572, 436),
+                Behind("Far front leg", Pic("FarFrontLeg"), Box("Far front leg", BoneRole.Leg, 158, 398, 66, 360, 218, 548).At(0.5f)),
+                Behind("Far back leg", Pic("FarBackLeg"), Box("Far back leg", BoneRole.Leg, 361, 436, 308, 406, 404, 548)),
+                Front("Near back leg", Pic("NearBackLeg"), Box("Near back leg", BoneRole.Leg, 428, 424, 344, 396, 500, 556).At(0.5f)),
+                Front("Near front leg", Pic("NearFrontLeg"), Box("Near front leg", BoneRole.Leg, 258, 426, 178, 396, 314, 556))
+            };
             r.artHeight = 1.95f; r.headStrike = 21; r.limbStrike = 44; r.tailStrike = 24; r.legSwing = 28;
             r.bones = new[]
             {
-                B("Tail", BoneRole.Tail, 448, 318, 60, 440, 330, 455, 235, 640, 235, 640, 500, 520, 500, 470, 400),
-                B("Far front leg", BoneRole.Leg, 145, 405, 40, 75, 530, 80, 470, 130, 395, 190, 430, 170, 530).At(0.5f),
-                B("Far back leg", BoneRole.Leg, 360, 440, 34, 322, 530, 325, 455, 345, 430, 388, 450, 392, 530),
-                B("Near front leg", BoneRole.Leg, 255, 425, 44, 192, 556, 205, 410, 298, 410, 292, 556),
-                B("Near back leg", BoneRole.Leg, 430, 420, 46, 392, 556, 372, 440, 365, 405, 455, 405, 490, 556).At(0.5f),
-                B("Head", BoneRole.Head, 235, 345, 80, 0, 330, 0, 220, 0, 110, 0, 0, 150, 0, 300, 0, 434, 60, 434, 245, 402, 264, 385, 335, 260, 340, 160, 330),
-                B("Horn", BoneRole.Horn, 122, 128, 16, 40, 0, 72, 0, 162, 92, 150, 112, 98, 142, 82, 110).On(5)
+                B("Head", BoneRole.Head, 235, 345, 80, 0, 330, 0, 220, 0, 110, 0, 0, 150, 0, 300, 0, 440, 60, 440, 245, 402, 264, 385, 335, 260, 340, 160, 330),
+                B("Horn", BoneRole.Horn, 122, 128, 16, 40, 0, 72, 0, 162, 92, 150, 112, 98, 142, 82, 110).On(0)
             };
         }
 
-        private static void Potato(PuppetRig r)
+        private static void Potato(PuppetRig r, Func<string, Texture2D> picture)
         {
+            Texture2D Pic(string name) => picture("Characters/Potato" + name);
+            r.texture = Pic("Body");
             r.attackStyle = AttackStyle.Bump;
-            r.artHeight = 1.6f; r.headStrike = 26; r.limbStrike = 50; r.tailStrike = 0; r.legSwing = 30;
-            r.bones = new[]
+            r.parts = new[]
             {
-                B("Far front leg", BoneRole.Leg, 125, 372, 34, 55, 455, 65, 385, 105, 355, 170, 385, 165, 455).At(0.5f),
-                B("Far back leg", BoneRole.Leg, 425, 398, 26, 372, 455, 378, 402, 472, 396, 470, 455),
-                B("Near front leg", BoneRole.Leg, 262, 380, 44, 188, 477, 212, 365, 312, 365, 305, 477),
-                B("Near back leg", BoneRole.Leg, 540, 372, 44, 486, 477, 482, 365, 585, 355, 600, 477).At(0.5f),
-                B("Front half", BoneRole.Front, 340, 300, 260, 0, 380, 0, 0, 380, 0, 380, 372)
+                Behind("Far front leg", Pic("FarFrontLeg"), Box("Far front leg", BoneRole.Leg, 125, 374, 44, 324, 188, 466).At(0.5f)),
+                Behind("Far back leg", Pic("FarBackLeg"), Box("Far back leg", BoneRole.Leg, 422, 392, 360, 348, 480, 466)),
+                Front("Near back leg", Pic("NearBackLeg"), Box("Near back leg", BoneRole.Leg, 540, 364, 474, 310, 622, 477).At(0.5f)),
+                Front("Near front leg", Pic("NearFrontLeg"), Box("Near front leg", BoneRole.Leg, 264, 374, 172, 348, 326, 477))
             };
+            r.artHeight = 1.6f; r.headStrike = 26; r.limbStrike = 50; r.tailStrike = 0; r.legSwing = 30;
+            r.bones = new[] { B("Front half", BoneRole.Front, 340, 300, 260, 0, 440, 0, 0, 380, 0, 380, 440) };
         }
 
         private static void Kiwi(PuppetRig r, Func<string, Texture2D> picture, Func<string, Sprite> sprite)
         {
-            r.texture = picture("Characters/FireIceKiwiBody"); // The tail is separate, so it can swing right round.
-            r.attackStyle = AttackStyle.Tail; r.swing = sprite("Effects/TailSwing");
+            Texture2D Pic(string name) => picture("Characters/FireIceKiwi" + name);
+            r.texture = Pic("Body");
+            r.attackStyle = AttackStyle.Tail; r.swing = sprite("Effects/TailSwing"); r.swingAhead = 0.6f;
             r.sparks = new[] { new Color(1f, 0.5f, 0.25f), new Color(0.5f, 0.78f, 1f) };
             r.parts = new[]
             {
-                P("Tail", picture("Characters/FireIceKiwiTail"), true, -150f,
-                    B("Tail", BoneRole.Tail, 358, 444, 1, 318, 0, 640, 0, 640, 490, 318, 490),
-                    B("Bend", BoneRole.TailTip, 455, 420, 90, 455, 500, 400, 360, 380, 0, 640, 0, 640, 440).On(0).Gain(0.5f),
-                    B("Flame", BoneRole.TailTip, 503, 292, 50, 400, 292, 400, 0, 640, 0, 640, 292).On(1).Gain(0.7f))
+                Behind("Tail", Pic("Tail"), Box("Tail", BoneRole.Tail, 350, 444, 330, 0, 640, 502), Box("Flame", BoneRole.TailTip, 508, 290, 330, 0, 640, 502).On(0))
+                    .Along(350, 444, 400, 443, 448, 428, 484, 394, 503, 346, 508, 290).Weapon(null, false),
+                Behind("Front foot", Pic("FrontFoot"), Box("Front foot", BoneRole.Leg, 152, 474, 84, 430, 218, 549)),
+                Behind("Back foot", Pic("BackFoot"), Box("Back foot", BoneRole.Leg, 297, 474, 232, 430, 366, 549).At(0.5f))
             };
-            r.parts[0].tuck = new Vector2(-110f, 70f);
             r.artHeight = 1.95f; r.headStrike = 20; r.limbStrike = 40; r.tailStrike = 60; r.legSwing = 32;
             r.bones = new[]
             {
                 B("Front arm", BoneRole.Arm, 95, 345, 40, 0, 370, 0, 285, 60, 285, 112, 345, 90, 375).Gain(0.6f),
-                B("Back arm", BoneRole.Arm, 365, 355, 40, 352, 372, 355, 340, 420, 300, 458, 320, 440, 368, 385, 395).At(0.5f).Gain(0.6f),
-                B("Front foot", BoneRole.Leg, 160, 480, 30, 92, 549, 105, 478, 200, 474, 214, 549),
-                B("Back foot", BoneRole.Leg, 292, 480, 30, 238, 549, 250, 474, 345, 478, 356, 549).At(0.5f)
+                B("Back arm", BoneRole.Arm, 365, 355, 40, 352, 372, 355, 340, 420, 296, 470, 320, 460, 372, 385, 400).At(0.5f).Gain(0.6f)
             };
         }
 
@@ -145,8 +154,20 @@ namespace PencilCase.EditorTools
             return new Bone { name = name, role = role, pivot = new Vector2(px, py), soft = soft, area = area };
         }
 
-        private static Part P(string name, Texture2D texture, bool behind, float across, params Bone[] bones) => new Part
-        { name = name, texture = texture, behind = behind, across = across, bones = bones };
+        /// <summary>A joint for a separate part, which only needs a box around its picture.</summary>
+        private static Bone Box(string name, BoneRole role, float px, float py, float x0, float y0, float x1, float y1) => B(name, role, px, py, 1, x0, y0, x1, y0, x1, y1, x0, y1);
+
+        private static Part Behind(string name, Texture2D texture, params Bone[] bones) => new Part { name = name, texture = texture, behind = true, bones = bones };
+        private static Part Front(string name, Texture2D texture, params Bone[] bones) => new Part { name = name, texture = texture, bones = bones };
+
+        private static Part Along(this Part p, params float[] marks)
+        {
+            p.line = new Vector2[marks.Length / 2];
+            for (var i = 0; i < p.line.Length; i++) p.line[i] = new Vector2(marks[i * 2], marks[i * 2 + 1]);
+            return p;
+        }
+
+        private static Part Weapon(this Part p, Texture2D striking, bool off) { p.weapon = true; p.striking = striking; p.off = off; return p; }
 
         private static Bone Gain(this Bone b, float gain) { b.gain = gain; return b; }
         private static Bone On(this Bone b, int parent) { b.parent = parent; return b; }

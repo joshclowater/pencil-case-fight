@@ -65,9 +65,15 @@ Each character is one drawing with joints, described by a rig in `Assets/_Projec
 
 - **New drawing:** change `texture` on the rig, then move its joints to match. Changes to joints and limbs apply the next time you press Play. The `sprite` on a hero is only its portrait.
 - **Attack moves:** each hero has an `attackStyle` on its rig: claws, horn, tail or bump. `AttackMoves.cs` lists a different move for every attack as a few poses. Timing and reach still come from GameConfig.
-- **Parts:** claws and tails are separate pictures on the same canvas as the body, listed under `parts` on the rig, so they can swing right round. The dragon's front paws and the kiwi's tail are not in their body pictures.
+- **Parts:** tails, wings, legs and claws are separate pictures, listed under `parts` on the rig from back to front, so nothing tears when they move. `Tools/Art/cut_parts.py` cuts them out of the drawings in `Art/Heroes` and draws the missing outline back onto the body (needs Python 3 with numpy and Pillow). If you change where the cuts or joints are, run it and then **Pencil Case > Reset Hero Rigs To Defaults**:
+
+```bash
+python3 Tools/Art/cut_parts.py
+```
+
+- **Tails and arms:** a part with a `line` bends along it and stretches only in length, so a paw or flame never changes size.
 - **Sprite sheets or 3D models:** make a prefab with a component that extends `FighterView` and set it as `viewPrefab`.
-- **Pose sheets:** run the `PoseSheets` play mode test with the `PCF_SHOTS` environment variable set to a folder. It draws every character in every pose.
+- **Pose sheets:** run the `PoseSheets` play mode test with the `PCF_SHOTS` environment variable set to a folder. It draws every character in every pose. `AttackFilms` saves every hero's attacks and movements tick by tick, which is where ugly in-between frames show up.
 
 ## Sound and music
 

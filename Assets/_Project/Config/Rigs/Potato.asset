@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e24da33eb16cb4238a0006708067d003, type: 3}
   m_Name: Potato
   m_EditorClassIdentifier: PencilCase.Game::PencilCase.Game.Config.PuppetRig
-  texture: {fileID: 2800000, guid: 4158c502e4e944eb791cee9caa5bccf9, type: 3}
+  texture: {fileID: 2800000, guid: f9205d90fc33f4a7ea4d19b50c951b08, type: 3}
   blink: {fileID: 2800000, guid: 04c52f5ed98ec430380c1f0ccb4b8e9b, type: 3}
   artFacesLeft: 1
   artHeight: 1.6
@@ -20,72 +20,104 @@ MonoBehaviour:
   tint: {r: 1, g: 1, b: 1, a: 1}
   style: 0
   bones:
-  - name: Far front leg
-    role: 0
-    parent: -1
-    pivot: {x: 125, y: 372}
-    area:
-    - {x: 55, y: 455}
-    - {x: 65, y: 385}
-    - {x: 105, y: 355}
-    - {x: 170, y: 385}
-    - {x: 165, y: 455}
-    soft: 34
-    phase: 0.5
-    gain: 1
-  - name: Far back leg
-    role: 0
-    parent: -1
-    pivot: {x: 425, y: 398}
-    area:
-    - {x: 372, y: 455}
-    - {x: 378, y: 402}
-    - {x: 472, y: 396}
-    - {x: 470, y: 455}
-    soft: 26
-    phase: 0
-    gain: 1
-  - name: Near front leg
-    role: 0
-    parent: -1
-    pivot: {x: 262, y: 380}
-    area:
-    - {x: 188, y: 477}
-    - {x: 212, y: 365}
-    - {x: 312, y: 365}
-    - {x: 305, y: 477}
-    soft: 44
-    phase: 0
-    gain: 1
-  - name: Near back leg
-    role: 0
-    parent: -1
-    pivot: {x: 540, y: 372}
-    area:
-    - {x: 486, y: 477}
-    - {x: 482, y: 365}
-    - {x: 585, y: 355}
-    - {x: 600, y: 477}
-    soft: 44
-    phase: 0.5
-    gain: 1
   - name: Front half
     role: 6
     parent: -1
     pivot: {x: 340, y: 300}
     area:
-    - {x: 0, y: 380}
+    - {x: 0, y: 440}
     - {x: 0, y: 0}
     - {x: 380, y: 0}
-    - {x: 380, y: 372}
+    - {x: 380, y: 440}
     soft: 260
     phase: 0
     gain: 1
   limbs: []
-  parts: []
+  parts:
+  - name: Far front leg
+    texture: {fileID: 2800000, guid: bcb21eddace3e4af5b6bf03ccf83a48b, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    bones:
+    - name: Far front leg
+      role: 0
+      parent: -1
+      pivot: {x: 125, y: 374}
+      area:
+      - {x: 44, y: 324}
+      - {x: 188, y: 324}
+      - {x: 188, y: 466}
+      - {x: 44, y: 466}
+      soft: 1
+      phase: 0.5
+      gain: 1
+  - name: Far back leg
+    texture: {fileID: 2800000, guid: f208561f4ba21475ea5a85349a6df37d, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    bones:
+    - name: Far back leg
+      role: 0
+      parent: -1
+      pivot: {x: 422, y: 392}
+      area:
+      - {x: 360, y: 348}
+      - {x: 480, y: 348}
+      - {x: 480, y: 466}
+      - {x: 360, y: 466}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Near back leg
+    texture: {fileID: 2800000, guid: 4ffe21a90e98b4516b905e19abdda370, type: 3}
+    striking: {fileID: 0}
+    behind: 0
+    weapon: 0
+    off: 0
+    line: []
+    bones:
+    - name: Near back leg
+      role: 0
+      parent: -1
+      pivot: {x: 540, y: 364}
+      area:
+      - {x: 474, y: 310}
+      - {x: 622, y: 310}
+      - {x: 622, y: 477}
+      - {x: 474, y: 477}
+      soft: 1
+      phase: 0.5
+      gain: 1
+  - name: Near front leg
+    texture: {fileID: 2800000, guid: 4748d16f5f2f24b9f8b3b145144c0bad, type: 3}
+    striking: {fileID: 0}
+    behind: 0
+    weapon: 0
+    off: 0
+    line: []
+    bones:
+    - name: Near front leg
+      role: 0
+      parent: -1
+      pivot: {x: 264, y: 374}
+      area:
+      - {x: 172, y: 348}
+      - {x: 326, y: 348}
+      - {x: 326, y: 477}
+      - {x: 172, y: 477}
+      soft: 1
+      phase: 0
+      gain: 1
   attackStyle: 4
   swing: {fileID: 0}
   swingInFront: 0
+  swingAhead: 0.25
   thrust: {fileID: 0}
   sparks: []
   headStrike: 26

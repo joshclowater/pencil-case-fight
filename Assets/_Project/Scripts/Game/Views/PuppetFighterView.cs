@@ -93,7 +93,8 @@ namespace PencilCase.Game.Views
             }
             Strip();
             _rig = rig;
-            _puppet = new PuppetMesh(rig.texture, rig.bones);
+            var canvas = new Vector2(rig.texture.width, rig.texture.height);
+            _puppet = new PuppetMesh(canvas, rig.texture, rig.bones);
             if (_body == null)
             {
                 _body = _bodyRoot.gameObject.AddComponent<MeshRenderer>();
@@ -109,7 +110,7 @@ namespace PencilCase.Game.Views
                 var part = rig.parts[i];
                 var go = new GameObject(part.name);
                 go.transform.SetParent(_bodyRoot, false);
-                var puppet = new PuppetMesh(part.texture, part.bones, true);
+                var puppet = new PuppetMesh(canvas, part.texture, part.bones, part);
                 go.AddComponent<MeshFilter>().sharedMesh = puppet.Mesh;
                 var r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = _art.puppet;
@@ -154,11 +155,12 @@ namespace PencilCase.Game.Views
             PlaceBody(f, beat, pos, live, out var hop);
             PoseJoints(f, beat, _puppet, _rig.bones, null);
             _puppet.Step(live);
-            foreach (var p in _pieces)
+            for (var i = 0; i < _pieces.Length; i++)
             {
+                var p = _pieces[i];
                 PoseJoints(f, beat, p.Puppet, p.Part.bones, p.Part);
                 p.Puppet.Step(live);
-                p.Renderer.sortingOrder = order + (p.Part.behind && _pose.Round < 0.05f ? -1 : 1);
+                p.Renderer.sortingOrder = order + Layer(i);
             }
             PoseLimbs(f, beat, order, live);
             _body.sortingOrder = order;
@@ -340,24 +342,48 @@ namespace PencilCase.Game.Views
                     case BoneRole.Leg: a = Leg(f, beat, b, front); if (front) stretch = 1f + 0.18f * beat.Strike * beat.Limb; break;
                     case BoneRole.Arm: a = Arm(f, beat, b, front); if (front) stretch = 1f + 0.55f * beat.Strike * Mathf.Max(beat.Limb, beat.Head * 0.8f); break;
                     case BoneRole.Wing: a = Wing(f, beat); break;
-                    case BoneRole.Tail: a = Tail(f, beat, 0f); stretch = 1f + 0.08f * beat.Strike * beat.Tail; break;
-                    case BoneRole.TailTip: a = Tail(f, beat, -0.9f) * 0.7f; break;
+                    case BoneRole.Tail: a = Lying(f) ? 42f : Tail(f, beat, 0f); stretch = Lying(f) ? 1.25f : 1f + 0.08f * beat.Strike * beat.Tail; break;
+                    case BoneRole.TailTip: a = Lying(f) ? 0f : Tail(f, beat, -0.9f) * 0.7f; break;
                 }
                 puppet.Target[i] = a * b.gain;
                 puppet.Stretch[i] = stretch;
             }
-            puppet.Width = Mathf.Cos(part != null ? _pose.Round * Mathf.PI : 0f);
-            puppet.Slide = part != null ? new Vector2(part.across * _pose.Round, 0f) + part.tuck * Mathf.SmoothStep(0f, 1f, _pose.Weapon / 45f) : Vector2.zero;
+            var armed = Armed(part);
+            puppet.Around = armed ? Mathf.Cos(_pose.Round * Mathf.PI) : 1f;
+            // The far paw starts from behind the chest, so its shoulder has less room to move.
+            puppet.Slide = !armed ? Vector2.zero : part.off ? _pose.Root * 0.4f : _pose.Root;
+        }
+
+        /// <summary>Parts are listed from back to front. Those behind the body leave room for a streak between them.</summary>
+        private int Layer(int piece) => _pieces[piece].Part.behind ? (piece - _pieces.Length) * 3 : piece + 1;
+
+        /// <summary>
+        /// Streaks usually go behind the attacker, so faces stay readable. Claw marks are thin enough to go on top, and the
+        /// kiwi's fire and ice goes right in front of its tail but still behind its body.
+        /// </summary>
+        private int StreakLayer()
+        {
+            if (_rig.swingInFront) return 8;
+            if (_rig.attackStyle == AttackStyle.Tail)
+                for (var i = 0; i < _pieces.Length; i++) if (_pieces[i].Part.weapon) return Layer(i) + 2;
+            return -20;
         }
 
         private float Weapon(Part part) => part.off ? _pose.Off : _pose.Weapon;
+
+        /// <summary>True while this part is a weapon and the move being acted out swings it.</summary>
+        private bool Armed(Part part) => part != null && part.weapon && _act != null && _act.Swings(part.off);
 
         /// <summary>Poses the joints this hero fights with. False leaves the joint to join in as usual.</summary>
         private bool Strike(Bone b, Part part, int index, PuppetMesh puppet)
         {
             float angle, stretch = 1f;
-            if (part != null && index == 0) { angle = Weapon(part); stretch = Mathf.Abs(angle) > 1f ? 1f + _pose.Reach : 1f; }
-            else if (part != null) angle = _pose.Curl * b.gain;
+            if (part != null && part.weapon)
+            {
+                if (!Armed(part)) return false;
+                angle = index == 0 ? Weapon(part) : _pose.Curl;
+                if (index == 0) stretch = 1f + _pose.Reach;
+            }
             else if (b.role == BoneRole.Head || b.role == BoneRole.Front) angle = _pose.Head;
             else if (b.role == BoneRole.Horn) { angle = 0f; stretch = 1f + _pose.Reach; }
             else if (b.role == BoneRole.Leg && b.pivot.x < _rig.texture.width * 0.5f && _rig.attackStyle != AttackStyle.Tail) angle = _pose.Kick * (b.phase < 0.25f ? 1f : 0.7f);
@@ -365,6 +391,9 @@ namespace PencilCase.Game.Views
             puppet.Target[index] = angle; puppet.Stretch[index] = stretch; puppet.Drive[index] = 75f;
             return true;
         }
+
+        /// <summary>Flat on its back, the kiwi tucks its tail up behind its head. Left behind, it would hang through the floor.</summary>
+        private bool Lying(Fighter f) => _rig.attackStyle == AttackStyle.Tail && (f.State == FighterState.Downed || f.State == FighterState.Knockdown);
 
         private float Cycle(float phase) => Mathf.Sin((_walk + phase) * Mathf.PI * 2f);
 
@@ -550,7 +579,7 @@ namespace PencilCase.Game.Views
             var shut = _blinkIn < 0f || f.State == FighterState.Hitstun || f.State == FighterState.Launched || f.State == FighterState.Knockdown || f.State == FighterState.Downed;
             Fill(_bodyBlock, shut && _rig.blink != null ? _rig.blink : _rig.texture, c, flash, flashColor);
             _body.SetPropertyBlock(_bodyBlock);
-            foreach (var p in _pieces) { Fill(p.Block, p.Part.striking != null && Mathf.Abs(Weapon(p.Part)) > 1f ? p.Part.striking : p.Part.texture, c, flash, flashColor); p.Renderer.SetPropertyBlock(p.Block); }
+            foreach (var p in _pieces) { Fill(p.Block, p.Part.striking != null && Armed(p.Part) && (f.MoveTime < f.Move.Hits[0].To || Mathf.Abs(Weapon(p.Part)) > 6f) ? p.Part.striking : p.Part.texture, c, flash, flashColor); p.Renderer.SetPropertyBlock(p.Block); }
             if (_limbs.Length == 0) return;
             var ink = Color.white; ink.a = c.a;
             Fill(_limbBlock, _art.limb, ink, flash, flashColor);
@@ -581,7 +610,7 @@ namespace PencilCase.Game.Views
             if (f.Facing < 0) s.x = -s.x;
             _swing.transform.localScale = s;
             _swing.color = f.IsHero ? new Color(1f, 0.90f, 0.42f, 1f) : new Color(1f, 0.55f, 0.45f, 0.9f);
-            _swing.sortingOrder = order - 6; // Behind the attacker, so faces stay readable.
+            _swing.sortingOrder = order - 20; // Behind the attacker, so faces stay readable.
         }
 
         /// <summary>A hero's streak: claw marks, a rainbow, fire and ice. It opens up during the hit and fades just after.</summary>
@@ -601,13 +630,16 @@ namespace PencilCase.Game.Views
             var sprite = stab ? _rig.thrust : _rig.swing != null ? _rig.swing : _art.swing;
             var open = Mathf.Lerp(0.7f, 1f, Mathf.Clamp01((f.MoveTime - live.From) / Mathf.Max(1f, Mathf.Min(4f, live.To - live.From))));
             var size = sprite.bounds.size;
-            // The leading edge is the real reach of the attack.
-            var high = box.Half.Y * 2.2f * open; var wide = box.Half.Y * 2.2f * size.x / size.y;
-            if (stab) { wide = box.Half.X * 2.3f * open; high = 1.15f * open; } // Wraps the horn.
-            var at = ViewMap.World(box.Center) + new Vector3((box.Half.X - wide * 0.47f + (stab ? 0.2f : 0f)) * f.Facing, 0f, 0f) + (pos - ViewMap.World(f.Pos));
-            Streak(_swing, sprite, at, wide, high, f.Facing < 0, _act.Slash == Slash.Up, order);
+            var high = box.Half.Y * 2.2f * open; var wide = Mathf.Min(0.95f, box.Half.Y * 2.2f * size.x / size.y);
+            if (stab) { wide = 1.25f * open; high = 1.1f * open; }
+            // Out in front of the hero, not on top of it. That may pass the end of the hit box, but only by a little.
+            var reach = (box.Center.X - f.Pos.X) * f.Facing + box.Half.X;
+            var clear = _rig.artHeight * _rig.texture.width / _rig.texture.height * 0.5f + _act.Hit.Push * 0.5f;
+            var ahead = Mathf.Clamp(clear - (reach - wide), Mathf.Min(0.1f, _rig.swingAhead), _rig.swingAhead);
+            var at = ViewMap.World(box.Center) + new Vector3((box.Half.X + ahead - wide * 0.5f) * f.Facing, 0f, 0f) + (pos - ViewMap.World(f.Pos));
+            Streak(_swing, sprite, at, wide, high, f.Facing < 0, _act.Slash == Slash.Up, order + StreakLayer());
             _swingBack.enabled = _act.Slash == Slash.Cross;
-            if (_swingBack.enabled) Streak(_swingBack, sprite, at - new Vector3(wide * 0.3f * f.Facing, 0f, 0f), wide * 0.8f, high * 0.8f, f.Facing < 0, true, order - 1);
+            if (_swingBack.enabled) Streak(_swingBack, sprite, at - new Vector3(wide * 0.2f * f.Facing, 0f, 0f), wide * 0.8f, high * 0.8f, f.Facing < 0, true, order + (_rig.swingInFront ? -20 : StreakLayer() - 1));
 
             if (_struck) return;
             _struck = true;
@@ -624,7 +656,7 @@ namespace PencilCase.Game.Views
             var s = r.transform.localScale;
             r.transform.localScale = new Vector3(left ? -s.x : s.x, up ? -s.y : s.y, 1f);
             r.color = _rig.swing != null ? Color.white : new Color(1f, 0.90f, 0.42f, 1f);
-            r.sortingOrder = order + (_rig.swingInFront && r == _swing ? 3 : -6); // Usually behind the attacker, so faces stay readable.
+            r.sortingOrder = order;
         }
 
         private void DrawHeroExtras(Fighter f, PlayerSlot slot, Vector3 ground, Vector3 pos, int order, float dt)
