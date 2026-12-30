@@ -47,7 +47,6 @@ namespace PencilCase.Game.Views
         private int _hero = -1;
         private float _tilt, _sx = 1f, _sy = 1f, _push, _hop, _roll, _face = 1f;
         private bool _posed;
-        private int _whirls;
         private bool _struck;
         private float _streak;
         private bool _wasAirborne;
@@ -207,7 +206,6 @@ namespace PencilCase.Game.Views
                 case MoveId.Air2: b.Head = 1f; break;
                 case MoveId.Air3: b.Limb = 1.2f; b.Tail = 1f; break;
                 case MoveId.Dive: b.Limb = 1f; b.Head = 0.5f; break;
-                case MoveId.Spin: b.Tail = 1.2f; break;
                 default: b.Head = b.Limb = 1f; break;
             }
             return b;
@@ -217,16 +215,6 @@ namespace PencilCase.Game.Views
 
         /// <summary>Four-legged heroes roll onto their backs with their feet in the air. The rest topple over.</summary>
         private bool OnBack => _rig.style == MoveStyle.Hero && _rig.attackStyle != AttackStyle.Tail;
-
-        /// <summary>One full turn, over when the last hit lands. Values are the width of the doll as it goes round.</summary>
-        private static float Twirl(float time)
-        {
-            var t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((time - 2f) / 26f));
-            return Mathf.Cos(t * Mathf.PI * 2f);
-        }
-
-        /// <summary>Keeps a sliver of width when seen edge-on, so the drawing never vanishes.</summary>
-        private static float Edge(float w) => (w < 0f ? -1f : 1f) * Mathf.Max(0.16f, Mathf.Abs(w));
 
         /// <summary>
         /// Width while turning round. Only a slight squeeze: players reverse constantly, and going edge-on every time
@@ -282,8 +270,7 @@ namespace PencilCase.Game.Views
             hop = _hop;
             // The lean swings over smoothly while the drawing flips halfway through, hidden by a slight squeeze.
             _face = Mathf.MoveTowards(_face, f.Facing, live * 21f);
-            var twirl = f.State == FighterState.Attack && f.Move.Id == MoveId.Spin ? Twirl(f.MoveTime) : 1f;
-            var width = Turn(_face) * Edge(twirl);
+            var width = Turn(_face);
 
             var shake = f.Freeze > 0 && (f.State == FighterState.Hitstun || f.State == FighterState.Launched) ? Mathf.Sin(Time.time * 90f) * 0.07f : 0f;
             // Leans swing over with the swivel. Full rolls keep their direction, or half a roll would unwind.
@@ -304,7 +291,6 @@ namespace PencilCase.Game.Views
         private void PlaceAttack(Fighter f, in Beat beat, ref float tilt, ref float sx, ref float sy, ref float push, ref float hop)
         {
             var id = f.Move.Id;
-            if (id == MoveId.Spin) { hop = f.MoveTime < 26f ? 0.22f : 0f; sy = 1.05f; return; }
             if (_act != null)
             {
                 tilt = _pose.Tilt; push = _pose.Push; hop = _pose.Hop;
@@ -581,16 +567,6 @@ namespace PencilCase.Game.Views
         {
             HitDef live = null;
             if (f.State == FighterState.Attack) foreach (var h in f.Move.Hits) if (f.IsActive(h)) live = h;
-            if (f.State == FighterState.Attack && f.Move.Id == MoveId.Spin)
-            {
-                // The spin hits all round, so it shows a ring on the floor for each pulse instead of an arc in front.
-                _swing.enabled = _swingBack.enabled = false;
-                if (live == null) { _whirls = 0; return; }
-                var pulse = System.Array.IndexOf(f.Move.Hits, live) + 1;
-                if (pulse != _whirls) { _whirls = pulse; _effects.Whirl(new Vector3(pos.x, 0.05f, pos.z), f.HitBox(live).Half.X, pulse, _rig.sparks.Length > 0 ? _rig.sparks[pulse % _rig.sparks.Length] : new Color(1f, 0.86f, 0.35f)); }
-                return;
-            }
-            _whirls = 0;
             if (_act != null || _streak > 0f) { DrawStreak(f, live, pos, order, dt); return; }
             // The boss's own moves are big enough to read without a swing drawn on top.
             _swing.enabled = live != null && !f.Armored && f.Move.Id != MoveId.BruteSmash;

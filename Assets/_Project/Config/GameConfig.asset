@@ -386,66 +386,6 @@ MonoBehaviour:
         Hitstun: 20
         Meter: 6
         Heavy: 0
-    - Id: 12
-      Duration: 40
-      ChainFrom: 26
-      Next: 1
-      Air: 0
-      LungeSpeed: 0
-      LungeFrom: 0
-      LungeTo: 0
-      Hits:
-      - From: 5
-        To: 8
-        Offset:
-          X: 0
-          Y: 1
-          Z: 0
-        Half:
-          X: 1.6
-          Y: 0.9
-          Z: 0.9
-        Damage: 4
-        KnockX: 3
-        LaunchY: 0
-        Hitstop: 3
-        Hitstun: 18
-        Meter: 0
-        Heavy: 0
-      - From: 11
-        To: 14
-        Offset:
-          X: 0
-          Y: 1
-          Z: 0
-        Half:
-          X: 1.6
-          Y: 0.9
-          Z: 0.9
-        Damage: 4
-        KnockX: 3
-        LaunchY: 0
-        Hitstop: 3
-        Hitstun: 18
-        Meter: 0
-        Heavy: 0
-      - From: 17
-        To: 20
-        Offset:
-          X: 0
-          Y: 1
-          Z: 0
-        Half:
-          X: 1.6
-          Y: 0.9
-          Z: 0.9
-        Damage: 4
-        KnockX: 3
-        LaunchY: 0
-        Hitstop: 3
-        Hitstun: 18
-        Meter: 0
-        Heavy: 0
     Enemies:
     - Kind: 0
       MaxHp: 40
@@ -702,14 +642,8 @@ MonoBehaviour:
       - {fileID: 8300000, guid: 9f2e4c783a8dd4fc6b3419b459c5c0be, type: 3}
       volume: 0.3
       wobble: 0.06
-    - name: Spin
-      cue: 2
-      clips:
-      - {fileID: 8300000, guid: 9f0ed416001244948999f22d964e4aac, type: 3}
-      volume: 0.35
-      wobble: 0.04
     - name: HitLight
-      cue: 3
+      cue: 2
       clips:
       - {fileID: 8300000, guid: 3d13972a419f74f19ada375318011255, type: 3}
       - {fileID: 8300000, guid: c55f007af641742e3b51628081bfd393, type: 3}
@@ -717,193 +651,193 @@ MonoBehaviour:
       volume: 0.6
       wobble: 0.1
     - name: HitHeavy
-      cue: 4
+      cue: 3
       clips:
       - {fileID: 8300000, guid: 1f8340cae871f4bb4bcaa10f444c8068, type: 3}
       volume: 0.75
       wobble: 0.06
     - name: HeroHurt
-      cue: 5
+      cue: 4
       clips:
       - {fileID: 8300000, guid: d6f656943204847f88ab14896f7bcda3, type: 3}
       volume: 0.4
       wobble: 0.06
     - name: Block
-      cue: 6
+      cue: 5
       clips:
       - {fileID: 8300000, guid: 2b2fdb6c805284da9bec60975440b5b7, type: 3}
       volume: 0.7
       wobble: 0.05
     - name: Ko
-      cue: 7
+      cue: 6
       clips:
       - {fileID: 8300000, guid: a4c03e4f5d81b4b5c920a07e0bc8569d, type: 3}
       volume: 0.75
       wobble: 0.08
     - name: Jump
-      cue: 8
+      cue: 7
       clips:
       - {fileID: 8300000, guid: 4f4f25fd4aabb4a91af3c04d85629b37, type: 3}
       volume: 0.3
       wobble: 0.04
     - name: Land
-      cue: 9
+      cue: 8
       clips:
       - {fileID: 8300000, guid: 2438e31e10a104a82bda61feeed3d5d3, type: 3}
       volume: 0.4
       wobble: 0.1
     - name: Thud
-      cue: 10
+      cue: 9
       clips:
       - {fileID: 8300000, guid: 9ce5e06a4a43d4103af713f8f2396f0e, type: 3}
       volume: 0.4
       wobble: 0.1
     - name: Dodge
-      cue: 11
+      cue: 10
       clips:
       - {fileID: 8300000, guid: b8a7444b7cee544a38b3c3b4a13f1c12, type: 3}
       volume: 0.2
       wobble: 0.06
     - name: Windup
-      cue: 12
+      cue: 11
       clips:
       - {fileID: 8300000, guid: 5571101778d2740d385c11bd6395cfea, type: 3}
       volume: 0.45
       wobble: 0.04
     - name: BossWindup
-      cue: 13
+      cue: 12
       clips:
       - {fileID: 8300000, guid: 09b604a3555fb44f9b510487d5b2a7e8, type: 3}
       volume: 0.95
       wobble: 0
     - name: BossSlam
-      cue: 14
+      cue: 13
       clips:
       - {fileID: 8300000, guid: 680a5a2d9bc3345b191483b63b6b834f, type: 3}
       volume: 1
       wobble: 0
     - name: BossCharge
-      cue: 15
+      cue: 14
       clips:
       - {fileID: 8300000, guid: f97bd089cb2d7410ea0deba8715175f9, type: 3}
       volume: 0.75
       wobble: 0
     - name: BossAppear
-      cue: 16
+      cue: 15
       clips:
       - {fileID: 8300000, guid: 0f6882a3341734604a5f6acc4e2613b4, type: 3}
       volume: 1
       wobble: 0
     - name: Join
-      cue: 17
+      cue: 16
       clips:
       - {fileID: 8300000, guid: 912419bdd613f4926a1e8621dc2ac0fa, type: 3}
       volume: 0.6
       wobble: 0
     - name: Leave
-      cue: 18
+      cue: 17
       clips:
       - {fileID: 8300000, guid: 719630a585b2b4443bb4289aa461e560, type: 3}
       volume: 0.45
       wobble: 0
     - name: DropIn
-      cue: 19
+      cue: 18
       clips:
       - {fileID: 8300000, guid: 6f8efe876b62a45cebbe0c19dffec40b, type: 3}
       volume: 0.15
       wobble: 0.04
     - name: Swap
-      cue: 20
+      cue: 19
       clips:
       - {fileID: 8300000, guid: bd33e28100d2b4686843c23deed7d93a, type: 3}
       volume: 0.4
       wobble: 0.04
     - name: Heal
-      cue: 21
+      cue: 20
       clips:
       - {fileID: 8300000, guid: 634f61ac733ec4d658c47823e29086d8, type: 3}
       volume: 0.5
       wobble: 0
     - name: Pickup
-      cue: 22
+      cue: 21
       clips:
       - {fileID: 8300000, guid: 0b9922eabe997460ab207f28644454a0, type: 3}
       volume: 0.3
       wobble: 0
     - name: MeterReady
-      cue: 23
+      cue: 22
       clips:
       - {fileID: 8300000, guid: 4de5d372d7fc04e439bbcc091f586d75, type: 3}
       volume: 0.5
       wobble: 0
     - name: UltimateStart
-      cue: 24
+      cue: 23
       clips:
       - {fileID: 8300000, guid: f886e1136222c45b99dc3a1451ba25df, type: 3}
       volume: 0.55
       wobble: 0
     - name: UltimateFire
-      cue: 25
+      cue: 24
       clips:
       - {fileID: 8300000, guid: 8c616276595e242f5b71059ef75497cd, type: 3}
       volume: 1
       wobble: 0
     - name: Downed
-      cue: 26
+      cue: 25
       clips:
       - {fileID: 8300000, guid: 67220ed29ea9742e18145fe77492f5bd, type: 3}
       volume: 0.35
       wobble: 0
     - name: Revived
-      cue: 27
+      cue: 26
       clips:
       - {fileID: 8300000, guid: b63bde53677574a33b1da37cf7fa4806, type: 3}
       volume: 0.6
       wobble: 0
     - name: WaveStart
-      cue: 28
+      cue: 27
       clips:
       - {fileID: 8300000, guid: 55d81150e9d294bec92532bda473d8e0, type: 3}
       volume: 1
       wobble: 0
     - name: WaveClear
-      cue: 29
+      cue: 28
       clips:
       - {fileID: 8300000, guid: 11623505ec5d8463c871f5d881cbce5c, type: 3}
       volume: 0.6
       wobble: 0
     - name: Go
-      cue: 30
+      cue: 29
       clips:
       - {fileID: 8300000, guid: b6f04cc9b8038455b98c13ba0f6c9099, type: 3}
       volume: 0.35
       wobble: 0
     - name: Oops
-      cue: 31
+      cue: 30
       clips:
       - {fileID: 8300000, guid: 1d9f3ae85e7d34565b71ae0224de51ba, type: 3}
       volume: 0.7
       wobble: 0
     - name: Pause
-      cue: 32
+      cue: 31
       clips:
       - {fileID: 8300000, guid: 45cdd2334612f46128272869bce36050, type: 3}
       volume: 0.55
       wobble: 0
     - name: Page
-      cue: 33
+      cue: 32
       clips:
       - {fileID: 8300000, guid: badbbe0e129f74e7b959fbd442e080cf, type: 3}
       volume: 0.35
       wobble: 0
     - name: Stamp
-      cue: 34
+      cue: 33
       clips:
       - {fileID: 8300000, guid: 2be0bd0f34a8d4a859d924ae5a638667, type: 3}
       volume: 0.9
       wobble: 0
     - name: NotReady
-      cue: 35
+      cue: 34
       clips:
       - {fileID: 8300000, guid: 21ae3ef70c6a14f85b32129ebd9ed2e0, type: 3}
       volume: 0.9

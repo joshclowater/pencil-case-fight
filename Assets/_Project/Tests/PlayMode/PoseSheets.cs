@@ -80,7 +80,7 @@ namespace PencilCase.PlayTests
                 {
                     var act = AttackMoves.Find(hero.rig.attackStyle, move.Id);
                     Assert.IsNotNull(act, hero.displayName + " " + move.Id);
-                    if (move.Id == MoveId.Spin || move.Id == MoveId.Dive) continue;
+                    if (move.Id == MoveId.Dive) continue;
                     Assert.AreNotSame(act, AttackMoves.Find(hero.rig.attackStyle, move.Next), hero.displayName + " repeats " + move.Id);
                 }
             }

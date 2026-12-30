@@ -11,7 +11,7 @@ namespace PencilCase.EditorTools
         public static SoundCue[] All() => new[]
         {
             // Constantly
-            Make(Cue.Swing, 0.15f, 0.08f), Make(Cue.SwingBig, 0.30f, 0.06f), Make(Cue.Spin, 0.35f, 0.04f),
+            Make(Cue.Swing, 0.15f, 0.08f), Make(Cue.SwingBig, 0.30f, 0.06f),
             Make(Cue.HitLight, 0.60f, 0.10f), Make(Cue.HitHeavy, 0.75f, 0.06f), Make(Cue.HeroHurt, 0.40f, 0.06f),
             Make(Cue.Block, 0.70f, 0.05f), Make(Cue.Ko, 0.75f, 0.08f), Make(Cue.Jump, 0.30f, 0.04f),
             Make(Cue.Land, 0.40f, 0.10f), Make(Cue.Thud, 0.40f, 0.10f), Make(Cue.Dodge, 0.20f, 0.06f),

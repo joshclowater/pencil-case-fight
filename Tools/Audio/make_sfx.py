@@ -148,14 +148,6 @@ def SwingBig(n, rng):
     return np.tanh(1.5 * (breeze(arc, rng, 0.7) + 0.12 * sine(arc / 4, RATE)) * hump(n, 0.4))
 
 
-@sound(0.45, top=4500)
-def Spin(n, rng):
-    turn = np.cos(2 * np.pi * (secs(n / RATE, RATE) - 0.08) / 0.1)
-    level = path(n, (0, 0.2), (0.06, 1), (0.28, 0.9), (0.34, 0.15), (0.45, 0))
-    air = breeze(900 * 2 ** (0.7 * turn), rng)
-    return np.tanh(1.4 * air * (0.55 + 0.45 * turn) ** 1.3 * level)
-
-
 def bop(n, rng, start, end, click):
     # The tap has to be strong: it is what tells a hit from the swings playing over it.
     return squash(mix(n, (thump(n, start, end, 0.022), 0, 1), (tap(rng, click), 0, 0.8),

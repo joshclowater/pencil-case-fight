@@ -111,7 +111,7 @@ namespace PencilCase.Game.Sound
         private void Compare(Fighter f, Memory was, GameSim sim)
         {
             var pan = Pan(f.Pos, sim);
-            // A state that starts over counts too, such as one spin straight after another.
+            // A state that starts over counts too, such as the same move twice in a row.
             var began = f.State != was.State || f.Move != was.Move || f.StateTicks < was.StateTicks;
             var attacking = f.State == FighterState.Attack;
             if (f.IsHero)
@@ -142,7 +142,6 @@ namespace PencilCase.Game.Sound
         {
             switch (move)
             {
-                case MoveId.Spin: _cues.Play(Cue.Spin, pan); break;
                 case MoveId.Finisher: case MoveId.Launcher: case MoveId.Sweep: case MoveId.DashAttack: case MoveId.Air3: case MoveId.Dive:
                     _cues.Play(Cue.SwingBig, pan); break;
                 default: _cues.Play(Cue.Swing, pan); break;

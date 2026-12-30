@@ -6,7 +6,7 @@ namespace PencilCase.Game.Config
     /// <summary>Every moment that makes a sound. Saved by number in GameConfig, so add new ones at the end.</summary>
     public enum Cue
     {
-        Swing, SwingBig, Spin, HitLight, HitHeavy, HeroHurt, Block, Ko, Jump, Land, Thud, Dodge, Windup,
+        Swing, SwingBig, HitLight, HitHeavy, HeroHurt, Block, Ko, Jump, Land, Thud, Dodge, Windup,
         BossWindup, BossSlam, BossCharge, BossAppear,
         Join, Leave, DropIn, Swap, Heal, Pickup, MeterReady, UltimateStart, UltimateFire, Downed, Revived,
         WaveStart, WaveClear, Go, Oops, Pause, Page, Stamp, NotReady
