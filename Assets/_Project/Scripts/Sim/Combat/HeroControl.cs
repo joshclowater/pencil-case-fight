@@ -6,11 +6,14 @@ namespace PencilCase.Sim
     {
         private const float Dead = 0.35f;
 
+        private static int Side(float x) => Math.Abs(x) > Dead ? Math.Sign(x) : 0;
+
         public static void Tick(PlayerSlot s, in PlayerCommand c, GameSim sim)
         {
             var f = s.Body;
             var t = sim.Tuning;
             s.Buffer.Push(c, t);
+            f.Wish(Side(c.MoveX), t.WiggleTicks); // Before anything can turn, whatever the hero is doing.
             if ((c.Pressed & Btn.Special) != 0 && s.Meter < t.MeterMax) RefuseUltimate(s, sim);
 
             // Read before honouring hitstop, so a panic Block or Dodge comes out even on the frame a hit lands.
@@ -94,8 +97,9 @@ namespace PencilCase.Sim
         {
             var f = s.Body; var t = sim.Tuning;
             // Where the stick is now beats where it was when the button went down.
-            var x = Math.Abs(stickX) > Dead ? stickX : p.X;
-            if (Math.Abs(x) > Dead) f.Facing = x > 0 ? 1 : -1;
+            var side = Side(stickX) != 0 ? Side(stickX) : Side(p.X);
+            // Swapping keys too fast to mean either side: keep swinging the way it already faces.
+            if (side != 0 && !f.Wiggling) f.Facing = side;
             Assist(f, sim);
             f.StartMove(sim.Content.HeroMove(id));
             f.ComboNext = f.Move.Next;
@@ -203,7 +207,7 @@ namespace PencilCase.Sim
         /// <summary>Turns at once in the middle of a swing. Only the few ticks that are actually hitting are fixed.</summary>
         private static void Steer(Fighter f, in PlayerCommand c, Tuning t)
         {
-            if (Math.Abs(c.MoveX) <= Dead || c.MoveX * f.Facing > 0f) return;
+            if (f.Wiggling || Math.Abs(c.MoveX) <= Dead || c.MoveX * f.Facing > 0f) return;
             if (f.Move.Id == MoveId.DashAttack || f.Move.Id == MoveId.Dive || f.SinceSteer < t.SteerRest) return;
             foreach (var h in f.Move.Hits) if (f.IsActive(h)) return;
             f.Facing = -f.Facing;
@@ -221,7 +225,7 @@ namespace PencilCase.Sim
                     Walk(c, out var walkX, out var walkZ);
                     f.Vel.X = walkX * t.RunSpeed * f.Stats.MoveSpeed;
                     f.Vel.Z = walkZ * t.DepthSpeed * f.Stats.MoveSpeed;
-                    if (Math.Abs(c.MoveX) > Dead) f.Facing = c.MoveX > 0 ? 1 : -1;
+                    f.FaceWish(Side(c.MoveX));
                     break;
 
                 case FighterState.Attack:

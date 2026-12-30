@@ -23,6 +23,7 @@ MonoBehaviour:
       RunSpeed: 5.5
       DepthSpeed: 6.2
       SteerRest: 12
+      WiggleTicks: 10
       AttackMove: 0.35
       Gravity: 28
       JumpVelocity: 10
