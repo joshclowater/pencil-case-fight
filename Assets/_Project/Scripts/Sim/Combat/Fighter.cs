@@ -17,6 +17,9 @@ namespace PencilCase.Sim
         public Vec3 Pos, PrevPos, Vel;
         public Vec3 BodyHalf = new Vec3(0.4f, 0.85f, 0.3f);
         public int Facing = 1;
+        // Where it last wanted to look, for how long, and whether it is changing its mind too fast to follow.
+        private int _wish, _wishAge = 9999;
+        private bool _settled;
         public float Hp, MaxHp;
 
         public FighterState State;
@@ -56,6 +59,29 @@ namespace PencilCase.Sim
 
         /// <summary>True while an enemy is winding up, so the view can warn the player.</summary>
         public bool Telegraphing => !IsHero && State == FighterState.Attack && Move != null && MoveTime < Move.Hits[0].From;
+
+        /// <summary>True while the wanted side keeps swapping too fast to follow. Facing should then stay as it is.</summary>
+        public bool Wiggling { get; private set; }
+
+        /// <summary>Call every tick with the side it wants to look: -1, 1, or 0 for no preference.</summary>
+        public void Wish(int side, int wiggleTicks)
+        {
+            _wishAge++;
+            if (side != 0 && side != _wish) { Wiggling = _wishAge < wiggleTicks; _wish = side; _wishAge = 0; }
+            _settled = Wiggling && _wishAge >= wiggleTicks;
+            if (_settled) Wiggling = false;
+        }
+
+        /// <summary>
+        /// Turns to the wanted side at once, unless it is wiggling. When a wiggle ends it settles on the last side
+        /// instead of having mirrored the drawing back and forth.
+        /// </summary>
+        public void FaceWish(int side)
+        {
+            if (Wiggling) return;
+            if (side == 0 && _settled) side = _wish;
+            if (side != 0) Facing = side;
+        }
 
         public void Set(FighterState s)
         {

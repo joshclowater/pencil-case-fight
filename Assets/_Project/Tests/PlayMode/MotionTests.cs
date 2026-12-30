@@ -32,7 +32,7 @@ namespace PencilCase.PlayTests
             GameObject.Find("Title View").SetActive(false);
             var problems = new List<string>();
 
-            foreach (var routine in new[] { "mash", "turn", "walk" })
+            foreach (var routine in new[] { "mash", "turn", "walk", "wiggle", "rolling", "mash-wiggle", "mash-rolling" })
             for (var hero = 0; hero < config.heroes.Length; hero++)
             {
                 var root = new GameObject("Motion").transform;
@@ -53,16 +53,18 @@ namespace PencilCase.PlayTests
                 for (var t = 0; t < 100; t++)
                 {
                     var b = Btn.None; float x = 0f, z = 0f;
-                    if (routine != "walk" && t >= 6 && t % 8 == 0) b = Btn.Attack;
+                    if ((routine.StartsWith("mash") || routine == "turn") && t >= 6 && t % 8 == 0) b = Btn.Attack;
                     if (routine == "turn") x = t / 25 % 2 == 0 ? 1f : -1f;
                     if (routine == "walk") { x = t / 10 % 2 == 0 ? 1f : -1f; z = t / 15 % 3 - 1f; } // A child wiggling WASD.
+                    if (routine.EndsWith("wiggle")) x = t / 5 % 2 == 0 ? 1f : -1f; // A and D as fast as fingers go.
+                    if (routine.EndsWith("rolling")) x = t % 6 < 2 ? 0f : t / 6 % 2 == 0 ? 1f : -1f; // The same with both keys down for a moment, which cancels out.
                     cmd[0] = new PlayerCommand(x, z, b);
                     sim.Tick(cmd);
                     f.Hp = f.MaxHp;
                     view.Render(f, slot, 1f, 1f / 60f);
                     var turn = Quaternion.Inverse(ViewMap.Upright) * pivot.rotation;
                     frames.Add(new Frame { Tilt = Mathf.DeltaAngle(0, turn.eulerAngles.z), Width = pivot.localScale.x, State = f.State });
-                    if (t >= 5 && t < 65 && (routine == "walk" || t % 3 == 2)) strip.Add(Snap(f));
+                    if (t >= 5 && t < 65 && (routine != "mash" && routine != "turn" || t % 3 == 2)) strip.Add(Snap(f));
                 }
                 Judge(routine + " " + config.heroes[hero].displayName, routine, frames, problems);
                 Save(strip, $"film-{routine}-{hero}");
@@ -87,7 +89,7 @@ namespace PencilCase.PlayTests
                 if (Mathf.Abs(tilt) > 1.5f && Math.Sign(tilt) != direction) { reversals++; direction = Math.Sign(tilt); }
             }
             Debug.Log($"MOTION {label}: tilt {worstTilt:0.0} deg/frame, width {worstWidth:0.00}/frame, thinnest {thinnest:0.00}, mirrored {mirrored}, reversals {reversals}");
-            var turns = routine == "turn" ? 4 : routine == "walk" ? 9 : 0;
+            var turns = routine == "turn" ? 4 : routine == "walk" ? 9 : routine == "mash" ? 0 : 1;
             if (worstTilt > 9f) problems.Add($"{label}: the body snaps {worstTilt:0} degrees in one frame");
             if (worstWidth > 0.65f) problems.Add($"{label}: the body changes width by {worstWidth:0.00} in one frame");
             if (thinnest < 0.75f) problems.Add($"{label}: the body squashes to {thinnest:0.00} of its width");

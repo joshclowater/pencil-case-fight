@@ -56,14 +56,15 @@ namespace PencilCase.Sim
             if (target == null || f.Def.Moves.Length == 0) { f.Vel = new Vec3(0, f.Vel.Y, 0); return; }
 
             var dx = target.Pos.X - f.Pos.X; var dz = target.Pos.Z - f.Pos.Z;
-            if (Math.Abs(dx) > 0.1f) f.Facing = dx > 0 ? 1 : -1;
+            f.Wish(Side(dx), t.WiggleTicks);
+            f.FaceWish(Side(dx));
 
             if (f.Def.Kind == EnemyKind.Boss) { BossThink(f, dx, dz, t, sim); return; }
 
             var mayAttack = f.Cooldown <= 0 && Attackers(sim) < Cap(sim);
             if (mayAttack && !f.Entering && Math.Abs(dx) <= f.Def.AttackRange && Math.Abs(dz) <= 0.35f)
             {
-                Begin(f, f.Def.Moves[0], sim);
+                Begin(f, f.Def.Moves[0], dx, sim);
                 return;
             }
 
@@ -83,14 +84,17 @@ namespace PencilCase.Sim
             var ready = f.Cooldown <= 0 && !f.Entering;
             var lined = Math.Abs(dz) <= (charge ? 0.35f : 0.8f) && (charge || Math.Abs(dx) <= f.Def.AttackRange);
             // If a player keeps running, the boss stops chasing after a while and attacks anyway.
-            if (ready && (lined || f.BrainTicks > 240)) { f.Pattern++; Begin(f, move, sim); return; }
+            if (ready && (lined || f.BrainTicks > 240)) { f.Pattern++; Begin(f, move, dx, sim); return; }
             var gap = charge ? 5f : f.Def.AttackRange * 0.7f;
             var side = dx > 0 ? -1f : 1f;
             Walk(f, f.Pos.X + dx + side * gap, f.Pos.Z + dz, 0.2f, 1f);
         }
 
-        private static void Begin(Fighter f, MoveDef move, GameSim sim)
+        private static int Side(float dx) => Math.Abs(dx) > 0.1f ? Math.Sign(dx) : 0;
+
+        private static void Begin(Fighter f, MoveDef move, float dx, GameSim sim)
         {
+            if (Side(dx) != 0) f.Facing = Side(dx); // Always swings at the hero, even one dancing around it.
             f.Vel = new Vec3(0, f.Vel.Y, 0);
             f.BrainTicks = 0;
             f.StartMove(move);
