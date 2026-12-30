@@ -902,3 +902,9 @@ MonoBehaviour:
       - {fileID: 8300000, guid: 2be0bd0f34a8d4a859d924ae5a638667, type: 3}
       volume: 0.9
       wobble: 0
+    - name: NotReady
+      cue: 35
+      clips:
+      - {fileID: 8300000, guid: 21ae3ef70c6a14f85b32129ebd9ed2e0, type: 3}
+      volume: 0.9
+      wobble: 0

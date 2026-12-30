@@ -21,7 +21,7 @@ namespace PencilCase.EditorTools
             // Players
             Make(Cue.Join, 0.60f), Make(Cue.Leave, 0.45f), Make(Cue.DropIn, 0.15f, 0.04f), Make(Cue.Swap, 0.40f, 0.04f),
             Make(Cue.Heal, 0.50f), Make(Cue.Pickup, 0.30f), Make(Cue.MeterReady, 0.50f), Make(Cue.UltimateStart, 0.55f),
-            Make(Cue.UltimateFire, 1.00f), Make(Cue.Downed, 0.35f), Make(Cue.Revived, 0.60f),
+            Make(Cue.UltimateFire, 1.00f), Make(Cue.NotReady, 0.90f), Make(Cue.Downed, 0.35f), Make(Cue.Revived, 0.60f),
             // Stage and menus
             Make(Cue.WaveStart, 1.00f), Make(Cue.WaveClear, 0.60f), Make(Cue.Go, 0.35f), Make(Cue.Oops, 0.70f),
             Make(Cue.Pause, 0.55f), Make(Cue.Page, 0.35f), Make(Cue.Stamp, 0.90f)

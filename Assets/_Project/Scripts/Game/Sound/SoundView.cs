@@ -98,6 +98,7 @@ namespace PencilCase.Game.Sound
                     _cues.Play(Cue.UltimateStart, pan);
                     _music.Solo(_config.heroes[sim.Slots[e.Id - 1].HeroIndex].ultimateMusic);
                     break;
+                case SimEventType.UltimateNotReady: _cues.Play(Cue.NotReady, pan); break;
                 case SimEventType.UltimateFired: _cues.Play(Cue.UltimateFire); break;
                 case SimEventType.BossAppeared: _cues.Play(Cue.BossAppear); break;
                 case SimEventType.Go: _cues.Play(Cue.Go); break;

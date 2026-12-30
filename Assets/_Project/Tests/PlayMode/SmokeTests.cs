@@ -261,6 +261,7 @@ namespace PencilCase.PlayTests
                 Assert.AreNotEqual(FighterState.Ultimate, Sim.Slots[0].Body.State);
             }
             Assert.Greater(swing, 3f, "the bar shakes");
+            Assert.AreEqual(1, UnityEngine.Object.FindFirstObjectByType<SoundView>().Count(Cue.NotReady), "one press, one sound");
             Assert.AreEqual(0f, otherSwing, "the friend's bar stays still");
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.AreEqual(0f, bar.anchoredPosition.x, "and settles");

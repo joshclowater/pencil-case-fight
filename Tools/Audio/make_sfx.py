@@ -314,6 +314,13 @@ def Swap(n, rng):
     return mix(n, (flip, 0, 0.9), (chime("G5", 0.13, 0.025, 0.1), at(0.07), 0.8))
 
 
+@sound(0.2, top=4000)
+def NotReady(n, rng):
+    # Two soft, falling rubber taps: "not yet". Children will press it a lot, so it never scolds.
+    m = at(0.1)
+    return mix(n, (thump(m, 330, 260, 0.022), 0, 0.8), (thump(m, 262, 196, 0.028), at(0.085), 1))
+
+
 @sound(0.6, top=5000, fade_out=0.06)
 def Heal(n, rng):
     parts = []

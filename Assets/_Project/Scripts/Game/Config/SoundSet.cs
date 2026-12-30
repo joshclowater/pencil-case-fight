@@ -9,7 +9,7 @@ namespace PencilCase.Game.Config
         Swing, SwingBig, Spin, HitLight, HitHeavy, HeroHurt, Block, Ko, Jump, Land, Thud, Dodge, Windup,
         BossWindup, BossSlam, BossCharge, BossAppear,
         Join, Leave, DropIn, Swap, Heal, Pickup, MeterReady, UltimateStart, UltimateFire, Downed, Revived,
-        WaveStart, WaveClear, Go, Oops, Pause, Page, Stamp
+        WaveStart, WaveClear, Go, Oops, Pause, Page, Stamp, NotReady
     }
 
     [Serializable]
