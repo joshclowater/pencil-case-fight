@@ -81,6 +81,11 @@ namespace PencilCase.Sim
         public float RunSpeed = 5.5f, DepthSpeed = 6.2f;
         /// <summary>After turning mid-attack, how long before turning again. Stops a wobbling stick from flickering.</summary>
         public int SteerRest = 12;
+        /// <summary>
+        /// Changing direction again sooner than this is wiggling, not turning: the character keeps facing the way it
+        /// did until one direction is held this long. An ordinary turn is still instant.
+        /// </summary>
+        public int WiggleTicks = 10;
         /// <summary>Share of walking speed kept while attacking on the ground, so mashing never roots a hero.</summary>
         public float AttackMove = 0.35f;
         public float Gravity = 28f, JumpVelocity = 10f;

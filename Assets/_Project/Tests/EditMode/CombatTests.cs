@@ -90,6 +90,50 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
+        public void AttackingNeverTurnsTowardAnEnemyBehind([Values(1, -1)] int facing)
+        {
+            var r = Rig.Empty(); r.Press(Btn.None, facing); r.Tick();
+            var behind = r.AddEnemy(EnemyKind.Dummy, -1f * facing);
+            for (var t = 0; t < 120; t++) { r.Press(t % 8 == 0 ? Btn.Attack : Btn.None); Assert.AreEqual(facing, r.Body().Facing); }
+            Assert.AreEqual(behind.MaxHp, behind.Hp);
+        }
+
+        private static float Travel(MoveId id, float x)
+        {
+            var r = Rig.Empty(); var f = r.Body(); var from = f.Pos.X;
+            f.StartMove(r.Sim.Content.HeroMove(id));
+            while (f.State == FighterState.Attack) r.Press(Btn.None, x);
+            return f.Pos.X - from;
+        }
+
+        [Test]
+        public void GroundAttacksOnlyMoveForwardWhilePushingForward(
+            [Values(MoveId.Jab1, MoveId.Jab2, MoveId.Hook, MoveId.Finisher, MoveId.Launcher, MoveId.Sweep, MoveId.DashAttack)] MoveId id)
+        {
+            Assert.AreEqual(0f, Travel(id, 0), 0.001f);
+            Assert.Greater(Travel(id, 1), 0.2f);
+        }
+
+        [Test]
+        public void DivesGoStraightDownUnlessPushingForward([Values(0f, 1f)] float x)
+        {
+            var r = Rig.Empty(); var f = r.Body(); f.Pos.Y = 3f; r.Tick(); var from = f.Pos.X;
+            r.Press(Btn.Attack, 0, -1);
+            Assert.AreEqual(MoveId.Dive, f.Move.Id);
+            while (f.State == FighterState.Attack) r.Press(Btn.None, x);
+            if (x == 0f) Assert.AreEqual(from, f.Pos.X, 0.001f); else Assert.Greater(f.Pos.X, from + 0.2f);
+        }
+
+        [Test]
+        public void StandingStillTheWholeComboStillLands([Values(0.6f, 0.9f, 1.2f)] float distance, [Values(0, 1, 2, 3)] int hero)
+        {
+            var r = Rig.Empty(); r.Body().Stats = r.Sim.Heroes[hero];
+            r.AddEnemy(EnemyKind.Dummy, distance);
+            for (var t = 0; t < 100 && r.Count(SimEventType.Hit) < 4; t++) r.Press(t % 8 == 0 ? Btn.Attack : Btn.None);
+            Assert.AreEqual(4, r.Count(SimEventType.Hit));
+        }
+
+        [Test]
         public void AWobblingStickDoesNotSpinTheHero()
         {
             var r = Rig.Empty(); var rng = new SimRandom(3); int turns = 0, last = 1;
@@ -99,6 +143,87 @@ namespace PencilCase.Sim.Tests
                 if (r.Body().Facing != last) { turns++; last = r.Body().Facing; }
             }
             Assert.Less(turns, 60, "at most about six turns a second, even with a stick flailing at random");
+        }
+
+        [Test]
+        public void TappingLeftAndRightQuicklyDoesNotFlipTheHero([Values(2, 3, 5, 7, 9)] int hold, [Values(0, 1)] int bothKeys)
+        {
+            var r = Rig.Empty(); int turns = 0, last = r.Body().Facing;
+            void Go(float x) { r.Press(Btn.None, x); if (r.Body().Facing != last) { turns++; last = r.Body().Facing; } }
+            for (var i = 0; i < 40; i++)
+                for (var t = 0; t < hold; t++) Go(t < bothKeys ? 0f : i % 2 == 0 ? 1f : -1f);
+            Assert.LessOrEqual(turns, 1);
+            for (var t = 0; t < 10; t++) Go(-1f);
+            Assert.AreEqual(-1, last, "settles on the side that is held");
+        }
+
+        /// <summary>Enemies: none, one in front, one behind, or one on each side.</summary>
+        [Test]
+        public void TappingLeftAndRightQuicklyWhileMashingDoesNotFlipTheHero(
+            [Values(2, 3, 5, 7, 9)] int hold, [Values(0, 1, 2)] int bothKeys, [Values(5, 8, 11)] int gap, [Values(0, 1, 2, 3)] int enemies)
+        {
+            if (bothKeys >= hold) return;
+            var r = Rig.Empty(); int turns = 0, swings = 0, last = r.Body().Facing;
+            if ((enemies & 1) != 0) r.AddEnemy(EnemyKind.Grunt, 1.3f, 0, 100000f);
+            if ((enemies & 2) != 0) r.AddEnemy(EnemyKind.Grunt, -1.3f, 0, 100000f);
+            var tick = 0;
+            void Go(float x)
+            {
+                r.Body().Hp = 100f;
+                r.Press(tick++ % gap == 0 ? Btn.Attack : Btn.None, x);
+                if (r.Body().State == FighterState.Attack) swings++;
+                if (r.Body().Facing != last) { turns++; last = r.Body().Facing; }
+            }
+            while (tick < 240) { var i = tick / hold; Go(tick % hold < bothKeys ? 0f : i % 2 == 0 ? 1f : -1f); }
+            Assert.Greater(swings, 100, "really is attacking");
+            Assert.AreEqual(0, turns, "never flips, and never turns toward an enemy behind");
+            for (var t = 0; t < 30; t++) Go(-1f);
+            Assert.AreEqual(-1, last, "settles on the side that is held");
+            for (var t = 0; t < 30; t++) Go(1f);
+            Assert.AreEqual(1, last, "and still turns afterwards");
+        }
+
+        [Test]
+        public void MashingWhileWigglingStillHitsTheEnemyInFront()
+        {
+            var r = Rig.Empty(); var e = r.AddEnemy(EnemyKind.Grunt, 1.2f, 0, 1000f);
+            for (var t = 0; t < 120; t++) r.Press(t % 8 == 4 ? Btn.Attack : Btn.None, t / 5 % 2 == 0 ? 1f : -1f);
+            Assert.Less(e.Hp, 1000f);
+        }
+
+        [Test]
+        public void TheLastTapDecidesWhichWayAHeroEndsUpFacing()
+        {
+            var r = Rig.Empty();
+            foreach (var x in new[] { 1f, -1f, 1f }) for (var t = 0; t < 4; t++) r.Press(Btn.None, x);
+            r.Tick(12); Assert.AreEqual(1, r.Body().Facing);
+            foreach (var x in new[] { -1f, 1f, -1f }) for (var t = 0; t < 4; t++) r.Press(Btn.None, x);
+            r.Tick(12); Assert.AreEqual(-1, r.Body().Facing);
+        }
+
+        [Test]
+        public void AnOrdinaryTurnIsInstant()
+        {
+            var r = Rig.Empty();
+            for (var i = 0; i < 12; i++)
+            {
+                var x = i % 2 == 0 ? -1f : 1f;
+                for (var t = 0; t < 10; t++) { r.Press(Btn.None, x); Assert.AreEqual(Math.Sign(x), r.Body().Facing); }
+            }
+        }
+
+        [Test]
+        public void AnEnemyDoesNotFlipWhenTheHeroWigglesOnTopOfIt()
+        {
+            var r = Rig.Empty(); var e = r.AddEnemy(EnemyKind.Grunt, 0.23f); int turns = 0, last = e.Facing, sides = 0; var side = 0;
+            for (var t = 0; t < 100; t++)
+            {
+                e.Pos = new Vec3(0.23f, 0, r.Body().Pos.Z); if (t == 0) r.Body().Pos.X = 0f;
+                r.Press(Btn.None, t / 5 % 2 == 0 ? 1f : -1f);
+                var now = Math.Sign(r.Body().Pos.X - 0.23f); if (now != side) { sides++; side = now; }
+                if (e.Facing != last) { turns++; last = e.Facing; }
+            }
+            Assert.Greater(sides, 10, "the hero really does cross over"); Assert.LessOrEqual(turns, 2);
         }
 
         [Test]
