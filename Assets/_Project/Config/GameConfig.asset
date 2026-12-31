@@ -94,6 +94,8 @@ MonoBehaviour:
       HalfWidth: 8
       Depth: 5.5
       CameraSpeed: 8
+      CameraRearReach: 3
+      CameraIdleTicks: 240
       EdgeMargin: 1.05
       StepHeight: 0.45
       LedgeHelp: 0.3

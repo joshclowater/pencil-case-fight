@@ -70,16 +70,19 @@ namespace PencilCase.Sim
         private void Travel()
         {
             var t = _sim.Tuning;
-            float sum = 0, leader = float.MinValue; var n = 0;
+            // Whoever put the controller down does not count, unless nobody is playing.
+            var anyoneActive = false;
+            foreach (var s in _sim.Slots) anyoneActive |= s.Standing && s.InputIdleTicks < t.CameraIdleTicks;
+            float sum = 0, rear = float.MaxValue; var n = 0;
             foreach (var s in _sim.Slots)
             {
-                if (!s.Standing) continue;
-                n++; sum += s.Body.Pos.X; leader = Math.Max(leader, s.Body.Pos.X);
+                if (!s.Standing || (anyoneActive && s.InputIdleTicks >= t.CameraIdleTicks)) continue;
+                n++; sum += s.Body.Pos.X; rear = Math.Min(rear, s.Body.Pos.X);
             }
             if (n > 0)
             {
-                // The leader pulls the view along, so one wandering child cannot hold everyone back.
-                var target = Math.Max(sum / n, leader - t.HalfWidth * 0.3f);
+                // Follows the group, but waits for the last one, so running ahead never drags anyone away from a heart.
+                var target = Math.Min(sum / n, rear + t.CameraRearReach);
                 target = MathS.Clamp(target, CameraX, Arena.LockX); // Never scrolls backwards.
                 CameraX = MathS.Toward(CameraX, target, t.CameraSpeed * Motor.Dt);
             }
