@@ -87,14 +87,15 @@ namespace PencilCase.Sim
             Surfaces = new[]
             {
                 Puddle(SurfaceKind.Glue, 52.6f, 1.9f, 1.7f, 0.85f), Puddle(SurfaceKind.Glue, 57.0f, 3.3f, 1.2f, 0.7f),
-                Puddle(SurfaceKind.Fan, 109.5f, 2.75f, 3.5f, 2.75f),
                 Puddle(SurfaceKind.Paint, 135.6f, 2.4f, 1.8f, 0.95f), Puddle(SurfaceKind.Paint, 140.6f, 1.3f, 1.8f, 0.95f)
             },
             Pads = new[]
             {
                 new PadDef { X = 95.4f, Z = 4.5f },
                 new PadDef { X = 159.0f, Z = 0.9f, Late = true }, new PadDef { X = 165.0f, Z = 0.9f, Late = true }
-            }
+            },
+            // In sight during the whole fight with Captain Scribble, and blowing right across it.
+            Fans = new[] { new FanDef { X = 107.9f, Z = 6.2f } }
         };
 
         private static GroundPoint At(GroundKind kind, float x, float y, float zMin = 0f, float zMax = 5.5f) => new GroundPoint(kind, x, y, zMin, zMax);

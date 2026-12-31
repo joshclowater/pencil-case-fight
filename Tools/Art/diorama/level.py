@@ -87,7 +87,7 @@ def ground():
     part("Pads", 18, 23, lambda: at(books.pad_ramp(5.0, 1.2, BACK - FRONT), 20.5, MIDDLE, 2.0))
     part("Textbooks", 23, 39, lambda: at(books.textbooks(16.0, BACK - FRONT, 1.2), 31, MIDDLE, 2.0))
     part("Slide", 39, 46, lambda: at(books.drawing_board(7.0, 3.2, BACK - FRONT, "clip"), 42.5, MIDDLE, 0))
-    puddles = {i: s for i, s in enumerate(RULES["surfaces"]) if s["kind"] != "Fan"}
+    puddles = dict(enumerate(RULES["surfaces"]))
 
     def wet(a, b):
         out, paints = [], 0
@@ -186,7 +186,7 @@ def sets():
     # Zone 3: the window sill
     put(c(books.loose, 3), 88.6, 7.4, -5, half=2.8)
     put(c(sill.flower_glass), 92.6, 6.2, clear=True, half=1.0)
-    put(c(sill.plant, 2), 108.0, 6.3)
+    put(c(sill.plant, 2), 111.3, 6.3)  # Leaves room for the fan at 107.9, which the game puts there itself.
     # Zone 4: the art table
     put(c(art.jam_jar, "brushes"), 122.7, 7.2, clear=True, half=1.3)
     put(c(art.jam_jar, "crayons"), 124.6, 7.0, clear=True, half=1.3)

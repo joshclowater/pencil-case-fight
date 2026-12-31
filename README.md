@@ -51,7 +51,8 @@ The whole stage is data, under **GameConfig.asset > Content > Stage** and **Aren
 
 - **Ground:** the floor as a line of points. Two points at the same X make a step, and `ZMin` and `ZMax` make the path narrower or wider. There is a floor everywhere, so nobody can fall out of the level.
 - **Blocks:** things to walk around, jump on or break. A different `Top0` and `Top1` make a ramp. `Hits` makes it breakable.
-- **Surfaces and Pads:** glue, wet paint, the fan and the springy erasers.
+- **Surfaces and Pads:** glue, wet paint and the springy erasers.
+- **Fans:** a fan stands behind the path and pushes heroes and enemies who are in front of it. `Reach`, `Mouth` and `Spread` are the length of its wind and half its width at both ends. **F1** shows it. How hard and how often it blows is `FanPush` and `FanCycle` under Tuning.
 - **Arenas:** where each fight is, its waves, and the markers and paper planes that come with it.
 
 Layouts are checked when the game starts: a step too high to jump, a gap or a missing enemy is reported instead of trapping players.

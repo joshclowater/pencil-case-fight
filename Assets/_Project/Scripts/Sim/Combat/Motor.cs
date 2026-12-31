@@ -28,6 +28,7 @@ namespace PencilCase.Sim
             Slide(f, x * Dt, 0f, sim);
             Limit(f, sim, true);
             Slide(f, 0f, z * Dt, sim);
+            Blow(f, sim);
             f.Pos.Y += f.Vel.Y * Dt;
             StepOut(f, sim);
             Limit(f, sim, false);
@@ -76,7 +77,7 @@ namespace PencilCase.Sim
             return sim.Stage.Terrain.Floor(x, z) <= Clears(f, sim);
         }
 
-        /// <summary>What glue, wet paint and the fan make of the speed a fighter is trying to go. Dodging ignores all three.</summary>
+        /// <summary>What glue and wet paint make of the speed a fighter is trying to go. Dodging ignores both.</summary>
         private static void Footing(Fighter f, bool air, GameSim sim, out float x, out float z)
         {
             x = f.Vel.X; z = f.Vel.Z;
@@ -86,11 +87,6 @@ namespace PencilCase.Sim
                 foreach (var s in sim.Stage.Surfaces)
                 {
                     float dx = (f.Pos.X - s.X) / s.HalfX, dz = (f.Pos.Z - s.Z) / s.HalfZ;
-                    if (s.Kind == SurfaceKind.Fan)
-                    {
-                        if (sim.Stage.FanBlowing && f.State != FighterState.Block && Math.Abs(dx) <= 1f && Math.Abs(dz) <= 1f) x -= t.FanPush;
-                        continue;
-                    }
                     // Puddles are ovals, and only wet the floor they lie on.
                     if (air || dx * dx + dz * dz > 1f || f.Pos.Y > sim.Stage.Terrain.Base(f.Pos.X) + 0.05f) continue;
                     if (s.Kind == SurfaceKind.Glue) { x *= t.GlueSpeed; z *= t.GlueSpeed; }
@@ -102,6 +98,22 @@ namespace PencilCase.Sim
                 z = f.GlideZ + (z - f.GlideZ) * t.PaintGrip;
             }
             f.GlideX = x; f.GlideZ = z;
+        }
+
+        /// <summary>
+        /// The wind of a fan carries along whoever is in front of it, hero or enemy. Blocking holds on, dodging and charging
+        /// slip through, and the boss is too heavy.
+        /// </summary>
+        private static void Blow(Fighter f, GameSim sim)
+        {
+            if (!sim.Stage.FanBlowing || f.Armored || f.Hurtling || f.State == FighterState.Block || f.State == FighterState.Dodge || f.State == FighterState.Launched || f.State == FighterState.Dead) return;
+            foreach (var fan in sim.Stage.Fans)
+            {
+                if (!fan.Blows(f.Pos.X, f.Pos.Z) || f.Pos.Y > sim.Stage.Terrain.Base(f.Pos.X) + FanDef.Tall) continue;
+                var bumped = f.Bumped; var push = sim.Tuning.FanPush * Dt;
+                Slide(f, FanDef.WayX * push, FanDef.WayZ * push, sim);
+                f.Bumped = bumped; // Being blown against something is not walking into it, or charging enemies would knock themselves out.
+            }
         }
 
         private static void Settle(Fighter f, bool wasAir, GameSim sim)

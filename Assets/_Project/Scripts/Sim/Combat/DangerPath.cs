@@ -29,7 +29,7 @@ namespace PencilCase.Sim
             var g = _ghost; var m = f.Move;
             g.Def = f.Def; g.BodyHalf = f.BodyHalf; g.Facing = f.Facing;
             g.Pos = f.Pos; g.Ground = f.Ground; g.GlideX = f.GlideX; g.GlideZ = f.GlideZ;
-            g.StartMove(m);
+            g.StartMove(m); g.MoveTime = m.LungeFrom;
             g.Vel = new Vec3(f.Facing * m.LungeSpeed, 0f, 0f); g.Bumped = false;
             for (var t = m.LungeFrom; t < m.LungeTo && !g.Bumped; t++) { Motor.Move(g, sim); g.Vel.X = f.Facing * m.LungeSpeed; }
             return g.Pos.X;
