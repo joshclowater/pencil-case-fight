@@ -34,7 +34,7 @@ namespace PencilCase.Sim.Tests
             Bad(c => c.Stage.Blocks[0].Top0 = c.Stage.Blocks[0].Top1 = 9f, "too high");
             Bad(c => c.Stage.Ground[9].Y = 3f, "too high");
             Bad(c => c.Stage.Ground[3].ZMax = 1f, "no room");
-            Bad(c => c.Stage.Ground[c.Stage.Ground.Length - 1].X = 163f, "reach past");
+            Bad(c => { foreach (var g in c.Stage.Ground) g.X = Math.Min(g.X, 163f); }, "reach past");
             Bad(c => c.Hazards = new HazardDef[0], "is not defined");
         }
 

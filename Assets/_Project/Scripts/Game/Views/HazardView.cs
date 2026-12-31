@@ -16,7 +16,8 @@ namespace PencilCase.Game.Views
         private sealed class Toy
         {
             public Hazard Body; public Transform Root;
-            public SpriteRenderer Main, Shadow, Ring, Closing, Glint, Arrow;
+            public Prop Main;
+            public SpriteRenderer Shadow, Ring, Closing, Arrow;
             public SpriteRenderer[] Trail;
             public Sheet Low, High;
             public Vector3 Last;
@@ -26,12 +27,13 @@ namespace PencilCase.Game.Views
         }
 
         private ArtSet _art;
+        private DioramaSet _set;
         private Effects _effects;
         private readonly Dictionary<int, Toy> _toys = new Dictionary<int, Toy>();
         private readonly HashSet<int> _seen = new HashSet<int>();
         private readonly List<int> _gone = new List<int>();
 
-        public void Init(ArtSet art, Effects effects) { _art = art; _effects = effects; }
+        public void Init(ArtSet art, Effects effects) { _art = art; _set = art.diorama; _effects = effects; }
 
         public void Clear()
         {
@@ -98,18 +100,17 @@ namespace PencilCase.Game.Views
             switch (h.Kind)
             {
                 case HazardKind.Chalk:
-                    t.Main = StandIn.Sprite(root, "Chalk", _art.chalk, _art, 0, Color.white);
+                    t.Main = new Prop(root, "Chalk", _set, _set.Get(Extra.Chalk), 0, new Vector3(0.72f, 0.3f, 0.3f));
                     t.Ring = StandIn.Needed(_art.landingRing, "LandingRing") ? Draw.Sprite(root, "Ring", _art.playerRing, _art.cutout, 0, new Color(0.92f, 0.25f, 0.22f)) : Draw.Sprite(root, "Ring", _art.landingRing, _art.cutout, 0, Color.white);
                     t.Closing = Draw.Sprite(root, "Closing Ring", t.Ring.sprite, _art.cutout, 0, t.Ring.color);
                     break;
                 case HazardKind.PaperPlane:
-                    t.Main = StandIn.Sprite(root, "PaperPlane", _art.paperPlane, _art, 0, Paper[1]);
+                    t.Main = new Prop(root, _set, _set.Find("PaperPlane") ?? new LevelPart { name = "PaperPlane" }, 0);
                     t.Trail = Row(root, "Dash", _art.square, Dashes, Pencil);
                     t.Arrow = StandIn.Sprite(root, "Warning", _art.goArrow, _art, ViewMap.EffectOrder + 5, StageView.Crayons[1]);
                     break;
                 default:
-                    t.Main = StandIn.Sprite(root, "Marker", _art.marker, _art, 0, StageView.Crayons[4]);
-                    t.Glint = Draw.Sprite(root, "Glint", _art.square, _art.cutout, 0, Color.white);
+                    t.Main = new Prop(root, "Marker", _set, _set.Get(Extra.Marker), 0, new Vector3(0.7f, 0.7f, 3f));
                     t.Trail = Row(root, "Streak", _art.square, 4, new Color(0.45f, 0.58f, 0.80f));
                     t.Arrow = StandIn.Sprite(root, "Warning", _art.goArrow, _art, ViewMap.EffectOrder + 5, StageView.Crayons[1]);
                     break;
@@ -135,9 +136,8 @@ namespace PencilCase.Game.Views
         private void Chalk(Toy t, GameSim sim, Vector3 at, float age)
         {
             var h = t.Body; var ground = sim.Stage.Terrain;
-            t.Main.transform.SetPositionAndRotation(at, ViewMap.Upright * Quaternion.Euler(0, 0, age * 17f));
-            Draw.Size(t.Main, 0.72f, 0.31f); // A little bigger than life, so it is easy to follow.
-            t.Main.sortingOrder = ViewMap.Order(at.z) + 20;
+            t.Main.Place(at, Quaternion.Euler(0f, 0f, age * 17f), Vector3.one);
+            t.Main.Order = ViewMap.Order(at.z) + 20;
 
             var floor = ground.Floor(at.x, at.z); var near = Mathf.Lerp(1f, 0.5f, Mathf.Clamp01((at.y - floor) / 4f));
             StandIn.Flat(t.Shadow, new Vector3(at.x, floor, at.z), 0.8f * near, 0.5f * near);
@@ -157,9 +157,9 @@ namespace PencilCase.Game.Views
         {
             var ground = sim.Stage.Terrain;
             var floor = ground.Floor(at.x, at.z);
-            t.Main.transform.SetPositionAndRotation(at + Vector3.up * Bob(age), ViewMap.Upright * Quaternion.Euler(0, 0, Mathf.Cos(age * 0.11f) * 5f));
-            Draw.Size(t.Main, 1.1f, 0.55f);
-            t.Main.sortingOrder = ViewMap.Order(at.z);
+            var order = ViewMap.Order(at.z);
+            t.Main.Place(at + Vector3.up * Bob(age), Quaternion.Euler(Mathf.Sin(age * 0.07f) * 14f, 0f, Mathf.Cos(age * 0.11f) * 5f), Vector3.one * 0.7f); // Folded from a page of the notepad.
+            t.Main.Order = order;
             StandIn.Flat(t.Shadow, new Vector3(at.x, floor, at.z), 1.0f, 0.5f);
             t.Shadow.sortingOrder = ViewMap.OnFloor(ground, t.Shadow.transform.position, ViewMap.ShadowOrder);
             // The dashes stay where they were drawn while the plane flies on, like a pencil line in a comic.
@@ -171,7 +171,7 @@ namespace PencilCase.Game.Views
                 t.Trail[i].transform.SetPositionAndRotation(at + new Vector3(behind, Bob(age - behind / speed), 0f), ViewMap.Upright);
                 Draw.Size(t.Trail[i], 0.24f, 0.05f);
                 Fade(t.Trail[i], Mathf.Clamp01(1f - (behind - 0.7f) / (gap * Dashes)));
-                t.Trail[i].sortingOrder = t.Main.sortingOrder - 1;
+                t.Trail[i].sortingOrder = order - 1;
             }
         }
 
@@ -179,18 +179,13 @@ namespace PencilCase.Game.Views
 
         private void Marker(Toy t, Vector3 at, float age, float dt)
         {
-            const float wide = 0.75f, tall = 1.9f, round = wide * Mathf.PI;
+            const float thick = 0.35f, made = 3f;
             var def = t.Body.Def; var rolled = age * def.Speed / 60f; var floor = at.y - def.Height;
-            var foot = new Vector3(at.x, floor + Mathf.Abs(Mathf.Sin(rolled / round * Mathf.PI * 2f)) * 0.05f, at.z - def.Half.Z);
-            var turn = Mathf.Sin(rolled / round * Mathf.PI * 2f) * 2.5f;
-            StandIn.Up(t.Main, foot, wide, tall, turn);
-            var order = t.Main.sortingOrder = ViewMap.BlockOrder(at.z + def.Half.Z); // Whoever jumps over it is drawn over it.
-            // A shine that wanders over the top from right to left, again and again, makes it roll.
-            var over = Mathf.Repeat(rolled / (round * 0.5f), 1f);
-            t.Glint.transform.SetPositionAndRotation(t.Main.transform.position + ViewMap.Upright * new Vector3(Mathf.Cos(over * Mathf.PI) * wide * 0.4f, 0.12f, 0f), t.Main.transform.rotation);
-            Draw.Size(t.Glint, 0.1f * Mathf.Sin(over * Mathf.PI) + 0.01f, 1.0f);
-            Fade(t.Glint, 0.6f * Mathf.Sin(over * Mathf.PI)); t.Glint.sortingOrder = order + 1;
-            StandIn.Flat(t.Shadow, new Vector3(at.x + 0.08f, floor, at.z), wide * 1.9f, def.Half.Z * 2.3f);
+            // It really rolls: once around for every circumference of the way.
+            t.Main.Place(new Vector3(at.x, floor + thick, at.z), Quaternion.Euler(0f, 0f, rolled / thick * Mathf.Rad2Deg), new Vector3(1f, 1f, def.Half.Z * 2f / made));
+            var order = ViewMap.BlockOrder(at.z + def.Half.Z); // Whoever jumps over it is drawn over it.
+            t.Main.Order = order; t.Main.Floor = floor;
+            StandIn.Flat(t.Shadow, new Vector3(at.x + 0.08f, floor, at.z), thick * 3.6f, def.Half.Z * 2.3f);
             for (var i = 0; i < t.Trail.Length; i++)
             {
                 var length = 0.55f + 0.35f * Mathf.Sin(age * 0.4f + i * 2.1f);
@@ -244,7 +239,7 @@ namespace PencilCase.Game.Views
             var edge = cameraX + sim.Tuning.HalfWidth;
             arrow.enabled = at.x > edge + 0.2f && Mathf.Repeat(Time.time * 5f, 1f) < 0.65f;
             if (!arrow.enabled) return;
-            var push = Mathf.Repeat(Time.time * 5f, 1f) * 0.25f; var x = edge - 0.75f;
+            var push = Mathf.Repeat(Time.time * 5f, 1f) * 0.25f; var x = cameraX + Diorama.HalfWidthAt(at.z, sim.Tuning.HalfWidth, sim.Tuning.Depth * 0.5f) - 0.75f;
             arrow.transform.SetPositionAndRotation(new Vector3(x - push, sim.Stage.Terrain.Floor(x, at.z) + 0.6f, at.z), ViewMap.Upright);
             arrow.flipX = true;
             Draw.Size(arrow, 1.15f, 0.65f);

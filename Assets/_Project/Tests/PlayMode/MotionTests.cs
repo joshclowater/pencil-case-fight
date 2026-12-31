@@ -101,7 +101,7 @@ namespace PencilCase.PlayTests
             if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PCF_SHOTS"))) return null;
             const int size = 190;
             var cam = Camera.main; var rt = RenderTexture.GetTemporary(size, size, 24);
-            cam.targetTexture = rt; cam.orthographicSize = 1.9f; cam.backgroundColor = new Color(0.93f, 0.85f, 0.7f);
+            cam.targetTexture = rt; Diorama.Flatten(cam, 1.9f); cam.backgroundColor = new Color(0.93f, 0.85f, 0.7f);
             cam.transform.position = ViewMap.World(f.Pos) + ViewMap.Upright * Vector3.up * 1.15f - cam.transform.forward * 30f;
             cam.Render();
             RenderTexture.active = rt;

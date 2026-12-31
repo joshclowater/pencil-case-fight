@@ -20,7 +20,8 @@ namespace PencilCase.Game.Views
         private Effects _effects;
         private readonly List<Actor> _heroes = new List<Actor>();
         private readonly List<Actor> _villains = new List<Actor>();
-        private SpriteRenderer _case, _caseShadow;
+        private Prop _case;
+        private SpriteRenderer _caseShadow;
         private float _time, _show;
         private int _turn;
         private bool _wasOn;
@@ -75,8 +76,8 @@ namespace PencilCase.Game.Views
             _villains.Add(Villain(EnemyKind.Grunt, -11f, 3.7f, 1, 3.6f));
             _villains.Add(Villain(EnemyKind.Grunt, -12.6f, 4.0f, 1, 3.6f));
 
-            _caseShadow = Draw.Sprite(transform, "Case Shadow", _config.art.shadow, _config.art.cutout, ViewMap.ShadowOrder, new Color(0.25f, 0.16f, 0.1f, 0.3f));
-            _case = Draw.Sprite(transform, "Pencil Case", _config.art.pencilCase, _config.art.cutout, 0, Color.white);
+            _caseShadow = Draw.Sprite(transform, "Case Shadow", _config.art.shadow, _config.art.cutout, ViewMap.ShadowOrder, new Color(0.20f, 0.11f, 0.06f, 0.3f));
+            _case = new Prop(transform, _config.art.diorama, _config.art.diorama.Find("PencilCase") ?? new LevelPart { name = "PencilCase" }, 0);
             CarryCase();
         }
 
@@ -127,11 +128,9 @@ namespace PencilCase.Game.Views
             var boss = _villains[0].Body;
             var running = Mathf.Abs(boss.Vel.X) > 0.1f;
             var bob = running ? Mathf.Abs(Mathf.Sin(Time.time * 11f)) * 0.2f : Mathf.Abs(Mathf.Sin(Time.time * 2.6f)) * 0.22f;
-            var at = ViewMap.World(boss.Pos) + new Vector3(boss.Facing * 1.75f, 1.05f + bob, -0.02f);
-            _case.transform.SetPositionAndRotation(at, ViewMap.Upright * Quaternion.Euler(0, 0, Mathf.Sin(Time.time * (running ? 14f : 2.6f)) * 7f - 8f * boss.Facing));
-            var size = _case.sprite.bounds.size;
-            Draw.Size(_case, 1.75f, 1.75f * size.y / size.x);
-            _case.sortingOrder = ViewMap.Order(boss.Pos.Z) + 4;
+            var at = ViewMap.World(boss.Pos) + new Vector3(boss.Facing * 2.1f, 1.05f + bob, -0.02f);
+            _case.Place(at - Vector3.up * 0.55f, Quaternion.Euler(0, 0, Mathf.Sin(Time.time * (running ? 14f : 2.6f)) * 7f - 8f * boss.Facing), Vector3.one);
+            _case.Order = ViewMap.Order(boss.Pos.Z) + 4;
             _caseShadow.transform.SetPositionAndRotation(new Vector3(at.x, 0f, at.z), ViewMap.Flat);
             Draw.Size(_caseShadow, 1.7f, 0.8f);
         }
@@ -148,7 +147,7 @@ namespace PencilCase.Game.Views
             foreach (var a in _heroes) Destroy(a.View.gameObject);
             foreach (var a in _villains) Destroy(a.View.gameObject);
             _heroes.Clear(); _villains.Clear();
-            if (_case != null) { Destroy(_case.gameObject); Destroy(_caseShadow.gameObject); }
+            if (_case != null) { Destroy(_case.Go); Destroy(_caseShadow.gameObject); }
             _case = null;
         }
     }

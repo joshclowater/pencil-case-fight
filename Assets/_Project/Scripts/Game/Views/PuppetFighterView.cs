@@ -14,6 +14,10 @@ namespace PencilCase.Game.Views
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int FlashId = Shader.PropertyToID("_Flash");
         private static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
+        private static readonly int EdgeId = Shader.PropertyToID("_Edge"), FloorYId = Shader.PropertyToID("_FloorY");
+        /// <summary>The paper rim, in world units, and its place: behind every piece of its own character but in front of the swing.</summary>
+        private const float Rim = 0.062f;
+        private const int RimLayer = -19;
 
         /// <summary>What the body is doing right now, shared by every joint and limb.</summary>
         private struct Beat
@@ -25,7 +29,7 @@ namespace PencilCase.Game.Views
         }
 
         /// <summary>A piece on its own layer: a claw or a tail.</summary>
-        private struct Piece { public Part Part; public PuppetMesh Puppet; public MeshRenderer Renderer; public MaterialPropertyBlock Block; }
+        private struct Piece { public Part Part; public PuppetMesh Puppet; public MeshRenderer Renderer, Rim; public MaterialPropertyBlock Block; }
 
         /// <summary>For showing a hero outside a game: no ring on the floor and no meter sparkles.</summary>
         public bool HidePlayerMarks;
@@ -45,7 +49,7 @@ namespace PencilCase.Game.Views
         private int _resisted = -1;
         private bool _boomed;
         private Transform _pivot, _bodyRoot;
-        private MeshRenderer _body;
+        private MeshRenderer _body, _bodyRim;
         private SpriteRenderer _shadow, _ring, _swing, _swingBack, _shield;
         // One piece for each stretch of floor the attack goes over.
         private readonly SpriteRenderer[] _danger = new SpriteRenderer[6], _dangerFill = new SpriteRenderer[6];
@@ -65,7 +69,7 @@ namespace PencilCase.Game.Views
             _config = config; _art = config.art; _effects = effects;
             _bodyBlock = new MaterialPropertyBlock(); _limbBlock = new MaterialPropertyBlock(); _endBlock = new MaterialPropertyBlock();
             _clock = f.Id * 1.37f;
-            _shadow = Draw.Sprite(transform, "Shadow", _art.shadow, _art.cutout, ViewMap.ShadowOrder, new Color(0.25f, 0.16f, 0.1f, 0.38f));
+            _shadow = Draw.Sprite(transform, "Shadow", _art.shadow, _art.cutout, ViewMap.ShadowOrder, new Color(0.20f, 0.11f, 0.06f, 0.36f));
             _pivot = new GameObject("Pivot").transform;
             _pivot.SetParent(transform, false);
             _bodyRoot = new GameObject("Body").transform;
@@ -107,9 +111,11 @@ namespace PencilCase.Game.Views
             {
                 _body = _bodyRoot.gameObject.AddComponent<MeshRenderer>();
                 _bodyRoot.gameObject.AddComponent<MeshFilter>();
-                _body.sharedMaterial = _art.puppet;
+                _body.sharedMaterial = _art.puppet; _body.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             _bodyRoot.GetComponent<MeshFilter>().sharedMesh = _puppet.Mesh;
+            if (_bodyRim != null) Destroy(_bodyRim.gameObject);
+            _bodyRim = CutOut(_bodyRoot, _puppet.RimMesh);
             _limbs = new InkLimb[rig.limbs.Length];
             for (var i = 0; i < _limbs.Length; i++) _limbs[i] = new InkLimb(_pivot, rig.limbs[i], _art);
             _pieces = new Piece[rig.parts.Length];
@@ -121,16 +127,27 @@ namespace PencilCase.Game.Views
                 var puppet = new PuppetMesh(canvas, part.texture, part.bones, part);
                 go.AddComponent<MeshFilter>().sharedMesh = puppet.Mesh;
                 var r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterial = _art.puppet;
-                _pieces[i] = new Piece { Part = part, Puppet = puppet, Renderer = r, Block = new MaterialPropertyBlock() };
+                r.sharedMaterial = _art.puppet; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _pieces[i] = new Piece { Part = part, Puppet = puppet, Renderer = r, Rim = CutOut(go.transform, puppet.RimMesh), Block = new MaterialPropertyBlock() };
             }
+        }
+
+        /// <summary>The same shape once more in white paper, a little larger. It lies behind the whole character and throws its shadow.</summary>
+        private MeshRenderer CutOut(Transform piece, Mesh mesh)
+        {
+            var go = new GameObject("Rim");
+            go.transform.SetParent(piece, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = _art.diorama.edge; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided;
+            return r;
         }
 
         private void Strip()
         {
-            if (_puppet != null) Destroy(_puppet.Mesh);
+            _puppet?.Dispose();
             foreach (var l in _limbs) l.Dispose();
-            foreach (var p in _pieces) { Destroy(p.Puppet.Mesh); if (p.Renderer != null) Destroy(p.Renderer.gameObject); }
+            foreach (var p in _pieces) { p.Puppet.Dispose(); if (p.Renderer != null) Destroy(p.Renderer.gameObject); }
         }
 
         private void OnDestroy() => Strip();
@@ -181,11 +198,11 @@ namespace PencilCase.Game.Views
                 var p = _pieces[i];
                 PoseJoints(f, beat, p.Puppet, p.Part.bones, p.Part);
                 p.Puppet.Step(live);
-                p.Renderer.sortingOrder = order + Layer(i);
+                p.Renderer.sortingOrder = order + Layer(i); p.Rim.sortingOrder = order + RimLayer;
                 if (!f.IsHero) Hang(p);
             }
             PoseLimbs(f, beat, order, live);
-            _body.sortingOrder = order;
+            _body.sortingOrder = order; _bodyRim.sortingOrder = order + RimLayer;
 
             var shade = Mathf.Lerp(1f, 0.55f, Mathf.Clamp01((pos.y + hop - _floor) / 4f));
             _shadow.transform.SetPositionAndRotation(f.IsHero ? ground : ground + new Vector3(_push * _face, 0f, 0f), ViewMap.Flat); // Enemies throw themselves a long way forward.
@@ -611,6 +628,8 @@ namespace PencilCase.Game.Views
             if (f.State == FighterState.Downed) c *= new Color(0.72f, 0.72f, 0.78f);
             else if (f.State == FighterState.Dead) c.a = Mathf.Clamp01(1f - (f.StateTicks - 20f) / 25f);
             else if (f.State == FighterState.Tired) c *= new Color(0.8f, 0.86f, 1f);
+            // At the back of the belt the lens sees a little past the spot where they start, so they fade in there.
+            else if (f.Entering && Sim != null) c.a = Mathf.Clamp01((Sim.Tuning.HalfWidth + 1.15f - Mathf.Abs(f.Pos.X - Sim.Stage.CameraX)) / 0.6f);
             if (slot != null && slot.Away) c.a = 0.35f;
             else if (f.IsHero && f.Invuln > 0 && f.State != FighterState.Dodge && f.State != FighterState.Launched && (f.Invuln / 4) % 2 == 0) safe = 0.45f; // Blinks brighter, never see-through.
 
@@ -637,8 +656,18 @@ namespace PencilCase.Game.Views
             if (_blinkIn < -0.12f) _blinkIn = Random.Range(2f, 5f);
             var shut = _blinkIn < 0f || f.State == FighterState.Hitstun || f.State == FighterState.Launched || f.State == FighterState.Knockdown || f.State == FighterState.Downed || f.State == FighterState.Tired;
             Fill(_bodyBlock, shut && _rig.blink != null ? _rig.blink : _rig.texture, c, flash, flashColor);
-            _body.SetPropertyBlock(_bodyBlock);
-            foreach (var p in _pieces) { Fill(p.Block, p.Part.striking != null && (_foe.Empty || Armed(p.Part) && (f.MoveTime < f.Move.Hits[0].To || Mathf.Abs(Weapon(p.Part)) > 6f)) ? p.Part.striking : p.Part.texture, c, flash, flashColor); p.Renderer.SetPropertyBlock(p.Block); }
+            // As wide in the room for everybody, whatever the size of the drawing.
+            var rim = Mathf.Min(PuppetMesh.Margin * 0.95f, Rim * _rig.texture.height / _rig.artHeight);
+            _bodyBlock.SetFloat(EdgeId, rim);
+            _bodyBlock.SetFloat(FloorYId, _floor);
+            _body.SetPropertyBlock(_bodyBlock); _bodyRim.SetPropertyBlock(_bodyBlock);
+            foreach (var p in _pieces)
+            {
+                Fill(p.Block, p.Part.striking != null && (_foe.Empty || Armed(p.Part) && (f.MoveTime < f.Move.Hits[0].To || Mathf.Abs(Weapon(p.Part)) > 6f)) ? p.Part.striking : p.Part.texture, c, flash, flashColor);
+                p.Block.SetFloat(EdgeId, rim);
+                p.Block.SetFloat(FloorYId, _floor);
+                p.Renderer.SetPropertyBlock(p.Block); p.Rim.SetPropertyBlock(p.Block);
+            }
             if (_limbs.Length == 0) return;
             var ink = Color.white; ink.a = c.a;
             Fill(_limbBlock, _art.limb, ink, flash, flashColor);

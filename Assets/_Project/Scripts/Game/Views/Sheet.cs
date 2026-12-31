@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace PencilCase.Game.Views
 {
-    /// <summary>A picture spread over four corners: floors, walls and whatever else has to slope, repeat or be cut off. Sprites cannot do that.</summary>
+    /// <summary>A drawing spread over four corners, for marks on the floor that have to be cut off where it ends. Sprites cannot do that.</summary>
     public sealed class Sheet
     {
         private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
@@ -13,6 +13,8 @@ namespace PencilCase.Game.Views
 
         public readonly GameObject Go;
         private readonly Mesh _mesh = new Mesh();
+        /// <summary>For owners that throw it away themselves instead of calling Destroy.</summary>
+        public Mesh Mesh => _mesh;
         private readonly MeshRenderer _renderer;
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private readonly Vector3[] _corners = new Vector3[4];
@@ -53,7 +55,7 @@ namespace PencilCase.Game.Views
         public void Destroy() { Object.Destroy(_mesh); if (Go != null) Object.Destroy(Go); }
     }
 
-    /// <summary>For stage pictures that are not there: says so once and carries on with a plain coloured shape.</summary>
+    /// <summary>For stage pictures and models that are not there: says so once and carries on with a plain coloured shape.</summary>
     public static class StandIn
     {
         private static readonly HashSet<string> Told = new HashSet<string>();
@@ -61,20 +63,12 @@ namespace PencilCase.Game.Views
         public static bool Needed(Object picture, string name)
         {
             if (picture != null) return false;
-            if (Told.Add(name)) Debug.LogWarning("There is no picture for " + name + ", so a plain shape is drawn. Run Pencil Case > Set Up Project.");
+            if (Told.Add(name)) Debug.LogWarning("There is nothing to draw for " + name + ", so a plain shape is drawn. Run Pencil Case > Set Up Project.");
             return true;
         }
 
         public static SpriteRenderer Sprite(Transform parent, string name, Sprite picture, ArtSet art, int order, Color instead) =>
             Needed(picture, name) ? Draw.Sprite(parent, name, art.square, art.cutout, order, instead) : Draw.Sprite(parent, name, picture, art.cutout, order, Color.white);
-
-        /// <summary>Stands a picture up with the middle of its bottom edge at the foot. Turning it swings it around that foot.</summary>
-        public static void Up(SpriteRenderer r, Vector3 foot, float width, float height, float turn = 0f)
-        {
-            var way = turn == 0f ? ViewMap.Upright : ViewMap.Upright * Quaternion.Euler(0, 0, turn);
-            r.transform.SetPositionAndRotation(foot + way * Vector3.up * (height * 0.5f), way);
-            Draw.Size(r, width, height);
-        }
 
         public static void Flat(SpriteRenderer r, Vector3 middle, float width, float depth)
         {

@@ -17,7 +17,8 @@ namespace PencilCase.Game.Views
         private Effects _effects;
         private Fighter _boss;
         private PuppetFighterView _view;
-        private SpriteRenderer _case, _caseShadow;
+        private Prop _case;
+        private SpriteRenderer _caseShadow;
         private Terrain _terrain;
         private GamePhase _phase = GamePhase.Title;
         private float _time, _age, _dust;
@@ -67,8 +68,8 @@ namespace PencilCase.Game.Views
             _view.HidePlayerMarks = true;
             _view.Setup(_config, _boss, null, _effects);
             var art = _config.art;
-            _caseShadow = Draw.Sprite(transform, "Case Shadow", art.shadow, art.cutout, ViewMap.ShadowOrder, new Color(0.25f, 0.16f, 0.1f, 0.3f));
-            _case = StandIn.Sprite(transform, "Pencil Case", art.pencilCase, art, 0, StageView.Crayons[3]);
+            _caseShadow = Draw.Sprite(transform, "Case Shadow", art.shadow, art.cutout, ViewMap.ShadowOrder, new Color(0.20f, 0.11f, 0.06f, 0.3f));
+            _case = new Prop(transform, art.diorama, art.diorama.Find("PencilCase") ?? new LevelPart { name = "PencilCase" }, 0);
             _time = _age = _dust = 0f;
         }
 
@@ -106,11 +107,9 @@ namespace PencilCase.Game.Views
         private void CarryCase(Vector3 at)
         {
             var bob = Mathf.Abs(Mathf.Sin(Time.time * 11f)) * 0.2f;
-            var held = at + new Vector3(1.75f, 1.05f + bob, -0.02f);
-            _case.transform.SetPositionAndRotation(held, ViewMap.Upright * Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 14f) * 7f - 8f));
-            var size = _case.sprite.bounds.size;
-            Draw.Size(_case, 1.75f, 1.75f * size.y / size.x);
-            _case.sortingOrder = ViewMap.Order(at.z) + 4;
+            var held = at + new Vector3(2.1f, 1.05f + bob, -0.02f);
+            _case.Place(held - Vector3.up * 0.55f, Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 14f) * 7f - 8f), Vector3.one);
+            _case.Order = ViewMap.Order(at.z) + 4;
             StandIn.Flat(_caseShadow, new Vector3(held.x, _terrain.Floor(held.x, at.z), at.z), 1.7f, 0.8f);
             _caseShadow.sortingOrder = ViewMap.OnFloor(_terrain, _caseShadow.transform.position, ViewMap.ShadowOrder);
         }
@@ -119,7 +118,7 @@ namespace PencilCase.Game.Views
         {
             if (_boss == null) return;
             _boss = null;
-            Destroy(_view.gameObject); Destroy(_case.gameObject); Destroy(_caseShadow.gameObject);
+            Destroy(_view.gameObject); Destroy(_case.Go); Destroy(_caseShadow.gameObject);
         }
     }
 }

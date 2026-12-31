@@ -55,7 +55,7 @@ namespace PencilCase.PlayTests
             Directory.CreateDirectory(dir);
             const int w = 2380; var h = (int)(w * rows * StepY / (Columns * StepX));
             var rt = new RenderTexture(w, h, 24);
-            cam.targetTexture = rt; cam.orthographicSize = rows * StepY * 0.5f; cam.backgroundColor = new Color(0.93f, 0.85f, 0.7f);
+            cam.targetTexture = rt; Diorama.Flatten(cam, rows * StepY * 0.5f); cam.backgroundColor = new Color(0.93f, 0.85f, 0.7f);
             var centre = new Vector3((Columns - 1) * StepX * 0.5f, 0, 0) + ViewMap.Upright * Vector3.up * ((rows * 0.5f - 0.5f) * StepY + 1.1f);
             cam.transform.position = centre - cam.transform.forward * 40f; cam.farClipPlane = 200f;
             cam.Render();

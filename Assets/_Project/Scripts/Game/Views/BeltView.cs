@@ -30,17 +30,16 @@ namespace PencilCase.Game.Views
         private int _boxCount;
 
         public bool ShowBoxes;
+        /// <summary>For taking pictures: looks here instead of where the game is.</summary>
+        public float? LookAt;
         public Camera Camera => _camera;
 
         public void Init(GameConfig config, Camera cam)
         {
             _config = config; _camera = cam; _art = config.art;
             _effects = new Effects(transform, _art);
-            cam.orthographic = true;
-            cam.transform.rotation = ViewMap.Upright;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.98f, 0.96f, 0.91f);
-            cam.nearClipPlane = 0.1f; cam.farClipPlane = 80f;
+            Diorama.SetUp(cam);
+            Diorama.Light(transform, _art.diorama);
 
             _stage = Child<StageView>("Stage View"); _stage.Init(config, _effects);
             _hazards = Child<HazardView>("Hazards"); _hazards.Init(_art, _effects);
@@ -107,11 +106,11 @@ namespace PencilCase.Game.Views
             // The last sparks of a run burn out behind the scores instead of freezing in the air.
             var show = sim.Paused == PauseReason.None ? Time.deltaTime : 0f;
             _shake = Mathf.MoveTowards(_shake, 0f, Time.deltaTime * 0.9f);
-            var x = Mathf.Lerp(sim.Stage.PrevCameraX, sim.Stage.CameraX, alpha);
-            _camera.orthographicSize = t.HalfWidth / _camera.aspect;
+            var x = LookAt ?? Mathf.Lerp(sim.Stage.PrevCameraX, sim.Stage.CameraX, alpha);
+            Diorama.Frame(_camera, t.HalfWidth, _camera.aspect);
             var focus = new Vector3(x, StageView.FocusHeight + StageView.CameraHeight(sim, x), t.Depth * 0.5f);
             var jitter = _shake > 0 ? new Vector3(Mathf.Sin(Time.time * 71f), Mathf.Cos(Time.time * 83f), 0) * _shake : Vector3.zero;
-            _camera.transform.position = focus - _camera.transform.forward * 30f + jitter;
+            _camera.transform.position = focus - _camera.transform.forward * Diorama.Distance + jitter;
 
             _stage.Render(sim, x, show);
 
@@ -194,7 +193,7 @@ namespace PencilCase.Game.Views
                 StandIn.Flat(h.Shadow, spot, 0.87f * shade, 0.57f * shade);
                 h.Shadow.sortingOrder = ViewMap.OnFloor(sim.Stage.Terrain, spot, ViewMap.ShadowOrder);
                 if (dt > 0f && Random.value < dt * 3f) _effects.Sparkles(r.transform.position + new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(-0.4f, 0.5f), 0), 1, Color.white);
-                r.sortingOrder = ViewMap.Order(p.Pos.Z);
+                r.sortingOrder = ViewMap.Order(StageView.InSight(sim.Stage.Terrain, spot, 0.85f));
             }
             _gone.Clear();
             foreach (var id in _pickups.Keys) if (!_seen.Contains(id)) _gone.Add(id);
@@ -302,6 +301,9 @@ namespace PencilCase.Game.Views
         /// <summary>Lies in the plane of the screen, so it is equally thick whichever way it runs.</summary>
         private void DrawLine(Vector3 a, Vector3 b, Color c)
         {
+            // Both ends are moved along the line of sight until they are equally far away. Then it covers the real edge.
+            Vector3 eye = _camera.transform.position, way = _camera.transform.forward; var far = Vector3.Dot((a + b) * 0.5f - eye, way);
+            a = eye + (a - eye) * (far / Vector3.Dot(a - eye, way)); b = eye + (b - eye) * (far / Vector3.Dot(b - eye, way));
             float across = b.x - a.x, up = ViewMap.Screen(b.y - a.y, b.z - a.z);
             var r = NextBox(c);
             r.transform.SetPositionAndRotation((a + b) * 0.5f, ViewMap.Upright * Quaternion.Euler(0, 0, Mathf.Atan2(up, across) * Mathf.Rad2Deg));

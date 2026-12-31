@@ -39,6 +39,8 @@ namespace PencilCase.EditorTools
             ImportArt();
             ImportSounds();
             SetUpUrp();
+            DioramaSetup.Film(Notes);
+            DioramaSetup.Import(Notes);
             var config = MakeConfig();
             MakeSeatPrefab();
             AssetDatabase.SaveAssets();
@@ -139,6 +141,7 @@ namespace PencilCase.EditorTools
             foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Root + "Art" }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (path.Contains("/Diorama/")) continue; // DioramaSetup takes care of those.
                 var imp = (TextureImporter)AssetImporter.GetAtPath(path);
                 var s = new TextureImporterSettings();
                 imp.ReadTextureSettings(s);
@@ -147,19 +150,13 @@ namespace PencilCase.EditorTools
                 var align = path.Contains("/Heroes/") ? SpriteAlignment.BottomCenter : file == "Foot" || file == "Claw" ? SpriteAlignment.Custom : SpriteAlignment.Center;
                 var pivot = file == "Foot" ? new Vector2(0.79f, 0.94f) : file == "Claw" ? new Vector2(0.78f, 0.97f) : new Vector2(0.5f, 0.5f);
                 var border = file == "Danger" ? new Vector4(40, 40, 40, 40) : Vector4.zero;
-                // Stage pictures repeat: floors both ways, walls and front faces only sideways.
-                bool Is(string start) => path.Contains("/Stage/" + start) && file != start;
-                var floor = Is("Floor");
-                var across = floor || Is("Back") || Is("Front") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
-                var along = floor ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
-                var sharp = floor ? 4 : 1; // Floors are seen at an angle, which would blur them.
                 var done = imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Single && s.spriteAlignment == (int)align &&
                            s.spriteBorder == border && (align != SpriteAlignment.Custom || s.spritePivot == pivot) &&
-                           s.wrapModeU == across && s.wrapModeV == along && s.aniso == sharp;
+                           s.wrapMode == TextureWrapMode.Clamp;
                 if (done) continue;
                 s.textureType = TextureImporterType.Sprite; s.spriteMode = (int)SpriteImportMode.Single;
                 s.spritePixelsPerUnit = 100; s.mipmapEnabled = true; s.alphaIsTransparency = true;
-                s.spriteMeshType = SpriteMeshType.FullRect; s.wrapModeU = across; s.wrapModeV = along; s.aniso = sharp;
+                s.spriteMeshType = SpriteMeshType.FullRect; s.wrapMode = TextureWrapMode.Clamp;
                 s.spriteAlignment = (int)align; s.spritePivot = pivot; s.spriteBorder = border;
                 imp.SetTextureSettings(s);
                 imp.SaveAndReimport();
@@ -304,17 +301,9 @@ namespace PencilCase.EditorTools
             a.cutout = a.cutout != null ? a.cutout : AssetDatabase.LoadAssetAtPath<Material>(Root + "Materials/Cutout.mat");
             a.puppet = a.puppet != null ? a.puppet : AssetDatabase.LoadAssetAtPath<Material>(Root + "Materials/Puppet.mat");
             a.limb = a.limb != null ? a.limb : Picture("Characters/Limb");
-            Fill(ref a.page, "Stage/Page"); Fill(ref a.floor, "Stage/Floor"); Fill(ref a.square, "Effects/Square");
-            FillAll(ref a.backs, Picture, "Stage/Back", "Desk", "Cubby", "Sill", "ArtTable", "Throne"); // One per zone.
-            FillAll(ref a.floors, Picture, "Stage/Floor", Enum.GetNames(typeof(GroundKind)));
-            FillAll(ref a.fronts, Picture, "Stage/Front", Enum.GetNames(typeof(GroundKind)));
-            FillAll(ref a.blocks, Art, "Props/", Enum.GetNames(typeof(BlockKind)));
-            Fill(ref a.crayonBoxBroken, "Props/CrayonBoxBroken"); Fill(ref a.paperclipLong, "Props/PaperclipLong"); Fill(ref a.springPad, "Props/SpringPad");
-            Fill(ref a.gluePuddle, "Props/GluePuddle"); Fill(ref a.paintBlue, "Props/PaintBlue"); Fill(ref a.paintPink, "Props/PaintPink");
-            Fill(ref a.binsBack, "Props/BinsBack"); Fill(ref a.binsFront, "Props/BinsFront"); Fill(ref a.bossArch, "Props/BossArch");
-            Fill(ref a.bookStand, "Props/BookStand"); Fill(ref a.deskFan, "Props/DeskFan"); Fill(ref a.deskFanBlades, "Props/DeskFanBlades");
-            Fill(ref a.chalk, "Props/Chalk"); Fill(ref a.paperPlane, "Props/PaperPlane"); Fill(ref a.marker, "Props/Marker");
-            Fill(ref a.landingRing, "Props/LandingRing"); Fill(ref a.inkRing, "Props/InkRing");
+            DioramaSetup.Fill(a.diorama ??= new DioramaSet(), Notes);
+            Fill(ref a.square, "Effects/Square");
+            Fill(ref a.landingRing, "Effects/LandingRing"); Fill(ref a.inkRing, "Effects/InkRing");
             Fill(ref a.foot, "Characters/Foot"); Fill(ref a.fist, "Characters/Fist"); Fill(ref a.claw, "Characters/Claw");
             Fill(ref a.shadow, "Effects/Shadow"); Fill(ref a.playerRing, "Effects/PlayerRing"); Fill(ref a.swing, "Effects/Swing");
             Fill(ref a.danger, "Effects/Danger"); Fill(ref a.hitStar, "Effects/HitStar"); Fill(ref a.sparkle, "Effects/Sparkle");
@@ -325,7 +314,7 @@ namespace PencilCase.EditorTools
             Fill(ref a.barBack, "Hud/BarBack"); Fill(ref a.barFill, "Hud/BarFill"); Fill(ref a.barFrame, "Hud/BarFrame");
             Fill(ref a.goArrow, "Hud/GoArrow"); Fill(ref a.notePage, "Hud/Page");
             Fill(ref a.bossFrame, "Hud/BossFrame"); Fill(ref a.bossFill, "Hud/BossFill"); Fill(ref a.bossEmpty, "Hud/BossEmpty");
-            Fill(ref a.logoTop, "Title/LogoTop"); Fill(ref a.logoBig, "Title/LogoBig"); Fill(ref a.pencilCase, "Title/PencilCase");
+            Fill(ref a.logoTop, "Title/LogoTop"); Fill(ref a.logoBig, "Title/LogoBig");
             Fill(ref a.buttonA, "Title/ButtonA"); Fill(ref a.buttonY, "Title/ButtonY");
             EditorUtility.SetDirty(c);
         }
@@ -365,13 +354,6 @@ namespace PencilCase.EditorTools
 
         private static void Fill(ref Sprite slot, string art) { if (slot == null) slot = Art(art); }
 
-        /// <summary>The same for a whole list. A list that is too short grows and keeps what is in it.</summary>
-        private static void FillAll<T>(ref T[] slots, Func<string, T> load, string start, params string[] names) where T : UnityEngine.Object
-        {
-            if (slots == null || slots.Length < names.Length) Array.Resize(ref slots, names.Length);
-            for (var i = 0; i < names.Length; i++) if (slots[i] == null) slots[i] = load(start + names[i]);
-        }
-
         private static Texture2D Picture(string name)
         {
             var t = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Art/" + name + ".png");
@@ -408,7 +390,6 @@ namespace PencilCase.EditorTools
                 var seat = AssetDatabase.LoadAssetAtPath<GameObject>(SeatPath);
                 var cam = new GameObject("Main Camera") { tag = "MainCamera" };
                 var camera = cam.AddComponent<Camera>();
-                camera.orthographic = true;
                 cam.AddComponent<AudioListener>();
 
                 var game = new GameObject("Game");

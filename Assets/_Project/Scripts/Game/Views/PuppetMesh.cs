@@ -9,10 +9,12 @@ namespace PencilCase.Game.Views
     {
         private const float CellPixels = 9f; // Small enough that gaps between parts hold whole cells, so only empty space stretches.
         private const int Links = 24;
+        /// <summary>The mesh is this many pixels larger than the drawing on every side, so that the paper rim has somewhere to go.</summary>
+        public const float Margin = 27f;
 
         private struct Shape
         {
-            public Vector3[] Rest; public Vector2[] Uv; public int[] Triangles; public float[] Weights;
+            public Vector3[] Rest; public Vector2[] Uv; public int[] Triangles; public float[] Weights, RimWeights;
             // Only for a part with a line: where each point sits along it (in links), beside it, and past its ends.
             public Vector3[] Beside; public float[] Turn; public Vector2 Root; public float Link;
         }
@@ -20,13 +22,18 @@ namespace PencilCase.Game.Views
 
         private readonly Bone[] _bones;
         private readonly Shape _shape;
-        private readonly Vector3[] _points;
+        private readonly Vector3[] _points, _rimPoints;
         private readonly Matrix4x4[] _pose;
         private readonly float[] _angle, _speed, _stretch;
         private readonly Vector2[] _pivots;
         private readonly Vector2[] _line, _normal;
 
         public readonly Mesh Mesh = new Mesh();
+        /// <summary>
+        /// The same shape for the paper rim. The rim lies outside the part that a joint moves, so there it follows the joint
+        /// from further away; otherwise bits of it would stay behind. What that does to its inside is hidden by the drawing.
+        /// </summary>
+        public readonly Mesh RimMesh;
         public readonly float[] Target;
         public readonly float[] Stretch;
         /// <summary>Above zero, the joint goes straight for its target at this rate. A springy strike would land after the hit.</summary>
@@ -63,6 +70,12 @@ namespace PencilCase.Game.Views
             Mesh.vertices = _points; Mesh.uv = _shape.Uv; Mesh.triangles = _shape.Triangles;
             // Generous fixed bounds: limbs swing outside the picture.
             Mesh.bounds = new Bounds(new Vector3(0, canvas.y * 0.5f, 0), Vector3.one * canvas.x * 4f);
+            RimMesh = Mesh;
+            if (_shape.RimWeights == null || _shape.Beside != null) return;
+            _rimPoints = (Vector3[])_shape.Rest.Clone();
+            RimMesh = new Mesh();
+            RimMesh.MarkDynamic();
+            RimMesh.vertices = _rimPoints; RimMesh.uv = _shape.Uv; RimMesh.triangles = _shape.Triangles; RimMesh.bounds = Mesh.bounds;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -99,8 +112,14 @@ namespace PencilCase.Game.Views
                 var parent = _bones[i].parent;
                 _pose[i] = parent >= 0 && parent < i ? _pose[parent] * local : local;
             }
-            var w = _shape.Weights;
-            for (var v = 0; v < _points.Length; v++)
+            Move(_shape.Weights, _points, Mesh);
+            if (_rimPoints != null) Move(_shape.RimWeights, _rimPoints, RimMesh);
+        }
+
+        private void Move(float[] w, Vector3[] points, Mesh mesh)
+        {
+            var n = Target.Length;
+            for (var v = 0; v < points.Length; v++)
             {
                 var rest = _shape.Rest[v]; var moved = rest;
                 for (var b = 0; b < n; b++)
@@ -108,9 +127,15 @@ namespace PencilCase.Game.Views
                     var k = w[v * n + b];
                     if (k > 0.001f) moved += (_pose[b].MultiplyPoint3x4(rest) - rest) * k;
                 }
-                _points[v] = moved;
+                points[v] = moved;
             }
-            Mesh.vertices = _points;
+            mesh.vertices = points;
+        }
+
+        public void Dispose()
+        {
+            if (RimMesh != Mesh) Object.Destroy(RimMesh);
+            Object.Destroy(Mesh);
         }
 
         /// <summary>
@@ -203,24 +228,26 @@ namespace PencilCase.Game.Views
         private static Shape Build(Vector2 canvas, Texture2D texture, Bone[] bones, bool part)
         {
             float w = texture.width, h = texture.height;
-            var box = new Rect(0, 0, w, h);
+            var box = new Rect(-Margin, -Margin, w + 2f * Margin, h + 2f * Margin);
             if (part)
             {
                 Vector2 min = bones[0].area[0], max = min;
                 foreach (var b in bones) foreach (var c in b.area) { min = Vector2.Min(min, c); max = Vector2.Max(max, c); }
-                box = Rect.MinMaxRect(Mathf.Max(0, min.x), Mathf.Max(0, min.y), Mathf.Min(w, max.x), Mathf.Min(h, max.y));
+                box = Rect.MinMaxRect(Mathf.Max(0, min.x) - Margin, Mathf.Max(0, min.y) - Margin, Mathf.Min(w, max.x) + Margin, Mathf.Min(h, max.y) + Margin);
             }
             int nx = Mathf.CeilToInt(box.width / CellPixels), ny = Mathf.CeilToInt(box.height / CellPixels);
             if (bones.Length == 0) nx = ny = 1;
             var s = new Shape { Rest = new Vector3[(nx + 1) * (ny + 1)], Uv = new Vector2[(nx + 1) * (ny + 1)], Triangles = new int[nx * ny * 6] };
             s.Weights = new float[s.Rest.Length * bones.Length];
+            if (bones.Length > (part ? 1 : 0)) s.RimWeights = new float[s.Weights.Length]; // Otherwise everything moves as one.
             for (var y = 0; y <= ny; y++)
             for (var x = 0; x <= nx; x++)
             {
                 var i = y * (nx + 1) + x; var px = new Vector2(box.x + box.width * x / nx, box.yMax - box.height * y / ny);
                 s.Uv[i] = new Vector2(px.x / w, 1f - px.y / h);
                 s.Rest[i] = Flip(canvas, px);
-                Weigh(bones, px, s.Weights, i * bones.Length, part);
+                Weigh(bones, px, s.Weights, i * bones.Length, part, 0f);
+                if (s.RimWeights != null) Weigh(bones, px, s.RimWeights, i * bones.Length, part, Margin);
             }
             var t = 0;
             for (var y = 0; y < ny; y++)
@@ -233,14 +260,14 @@ namespace PencilCase.Game.Views
             return s;
         }
 
-        private static void Weigh(Bone[] bones, Vector2 p, float[] weights, int at, bool part)
+        private static void Weigh(Bone[] bones, Vector2 p, float[] weights, int at, bool part, float beyond)
         {
             for (var b = 0; b < bones.Length; b++)
             {
                 if (part && b == 0) { weights[at] = 1f; continue; }
                 var bone = bones[b];
                 var outside = Distance(bone.area, p);
-                var k = 1f - Mathf.Clamp01(outside / 6f);
+                var k = 1f - Mathf.Clamp01((outside - beyond) / 6f);
                 if (k <= 0f) continue;
                 var middle = Vector2.zero;
                 foreach (var c in bone.area) middle += c;

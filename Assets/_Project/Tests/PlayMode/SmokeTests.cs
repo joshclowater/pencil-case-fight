@@ -6,6 +6,7 @@ using NUnit.Framework;
 using PencilCase.Game;
 using PencilCase.Game.Config;
 using PencilCase.Game.Sound;
+using PencilCase.Game.Views;
 using PencilCase.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -84,22 +85,22 @@ namespace PencilCase.PlayTests
             Assert.AreEqual(GamePhase.Title, Sim.Phase);
             var pads = new[] { Pad(), Pad(), Pad(), Pad() };
             yield return new WaitForSeconds(3.1f);
-            Shot("1-title"); Shot("1-title-macbook", 1512, 982);
+            Pictures.Shot("1-title"); Pictures.Shot("1-title-macbook", 1512, 982);
             yield return Tap(pads[1], GamepadButton.North);
             Assert.AreEqual(GamePhase.Title, Sim.Phase, "looking at How to Play must not start the game");
-            yield return new WaitForSeconds(0.2f); Shot("1-how-to-play");
+            yield return new WaitForSeconds(0.2f); Pictures.Shot("1-how-to-play");
             yield return Tap(pads[1], GamepadButton.North);
             for (var i = 0; i < 4; i++)
             {
                 yield return Tap(pads[i], GamepadButton.South);
                 Assert.IsTrue(Sim.Slots[i].Occupied, "pad " + i + " joins");
                 Assert.AreEqual(i, Sim.Slots[i].HeroIndex);
-                if (i == 0) { yield return new WaitForSeconds(0.25f); Shot("1-start"); }
+                if (i == 0) { yield return new WaitForSeconds(0.25f); Pictures.Shot("1-start"); }
             }
             yield return new WaitForSeconds(1.5f);
             for (var i = 0; i < 4; i++) Assert.IsFalse(Sim.Slots[i].Body.Airborne, "the join press must not jump");
-            Shot("2-four-players");
-            Shot("2-four-players-macbook", 1512, 982);
+            Pictures.Shot("2-four-players");
+            Pictures.Shot("2-four-players-macbook", 1512, 982);
 
             var x = Sim.Slots[2].Body.Pos.X;
             Send(pads[2], Vector2.left); yield return new WaitForSeconds(0.3f); Send(pads[2], Vector2.zero);
@@ -112,7 +113,7 @@ namespace PencilCase.PlayTests
             Send(pads[0], Vector2.zero, GamepadButton.East); Send(pads[1], Vector2.zero, GamepadButton.East);
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(FighterState.Block, Sim.Slots[0].Body.State);
-            Shot("2-block");
+            Pictures.Shot("2-block");
             Send(pads[0], Vector2.zero); Send(pads[1], Vector2.zero);
 
             Send(pads[3], Vector2.zero, GamepadButton.Start);
@@ -156,7 +157,7 @@ namespace PencilCase.PlayTests
             yield return Tap(one, GamepadButton.South); yield return Tap(two, GamepadButton.South);
             InputSystem.RemoveDevice(one); yield return null; yield return null;
             Assert.IsTrue(Sim.Slots[0].Occupied && Sim.Slots[0].Away, "seat kept");
-            Shot("3-controller-lost");
+            Pictures.Shot("3-controller-lost");
             var spare = Pad(); yield return null;
             yield return Tap(spare, GamepadButton.South);
             Assert.IsFalse(Sim.Slots[0].Away, "spare pad takes the waiting seat");
@@ -256,7 +257,7 @@ namespace PencilCase.PlayTests
                 yield return null;
                 swing = Mathf.Max(swing, Mathf.Abs(bar.anchoredPosition.x));
                 otherSwing = Mathf.Max(otherSwing, Mathf.Abs(other.anchoredPosition.x));
-                if (!shot && swing > 4f) { shot = true; Shot("early-special"); }
+                if (!shot && swing > 4f) { shot = true; Pictures.Shot("early-special"); }
                 Assert.AreNotEqual(FighterState.Attack, Sim.Slots[0].Body.State);
                 Assert.AreNotEqual(FighterState.Ultimate, Sim.Slots[0].Body.State);
             }
@@ -290,7 +291,7 @@ namespace PencilCase.PlayTests
             Assert.AreEqual(2, Sim.Results.Count);
             _runner.Speed = 1f;
             yield return new WaitForSeconds(3.2f);
-            Shot("9-results");
+            Pictures.Shot("9-results");
             yield return Until(() => sound.Playing == Tune.Results, 5, "the title tune returns after the fanfare");
             if (recorder != null) { yield return new WaitForSeconds(3f); recorder.Save("stage"); }
 
@@ -327,7 +328,7 @@ namespace PencilCase.PlayTests
 
         private void Snap(HashSet<string> done)
         {
-            void Once(string name, bool when) { if (when && done.Add(name)) Shot(name); }
+            void Once(string name, bool when) { if (when && done.Add(name)) Pictures.Shot(name); }
             var hit = false; var boss = false; var bossWarn = false;
             foreach (var f in Sim.Fighters)
             {
@@ -353,28 +354,6 @@ namespace PencilCase.PlayTests
             Once("6-boss-warning", boss && bossWarn);
             Once("7-ultimate", Sim.Slots[0].Body.UltimateFired && Sim.Slots[0].Body.State == FighterState.Ultimate);
             Once("8-downed", Sim.Slots[0].Vital == Vital.Downed || Sim.Slots[1].Vital == Vital.Downed);
-        }
-
-        /// <summary>Draws the camera and HUD into an image. Works without a visible game window.</summary>
-        private void Shot(string name, int w = 1920, int h = 1080)
-        {
-            var dir = Environment.GetEnvironmentVariable("PCF_SHOTS");
-            if (string.IsNullOrEmpty(dir)) return;
-            Directory.CreateDirectory(dir);
-            var cam = Camera.main; var canvas = UnityEngine.Object.FindFirstObjectByType<Canvas>();
-            var rt = new RenderTexture(w, h, 24);
-            canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = cam; canvas.planeDistance = 1f; canvas.sortingOrder = 32000;
-            var size = cam.orthographicSize;
-            cam.targetTexture = rt; cam.orthographicSize = 8f * h / w;
-            Canvas.ForceUpdateCanvases();
-            cam.Render();
-            RenderTexture.active = rt;
-            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
-            File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
-            RenderTexture.active = null; cam.targetTexture = null; cam.orthographicSize = size;
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            UnityEngine.Object.Destroy(rt); UnityEngine.Object.Destroy(tex);
         }
     }
 }

@@ -7,8 +7,9 @@ namespace PencilCase.Game.Views
     /// <summary>
     /// The one place that decides where sim space is in the world, and who is drawn in front.
     ///
-    /// Nothing is hidden by distance, only sortingOrder counts, and Unity keeps it between -32768 and 32767. From back to front:
-    ///   GroundOrder    -30000   walls, then posts between them, floors, front faces, and lines and shade on top of those
+    /// Floors, walls and other ground are solid and drawn first. Everything after that is laid over it in this order, whatever its
+    /// distance, and Unity keeps the order between -32768 and 32767. From back to front:
+    ///   GroundOrder    -30000   loose ends of the ground, such as the fringe of the rug
     ///   PuddleOrder    -25000   glue and paint, then what is left of broken things
     ///   MarkerOrder    -20000   red danger areas, landing rings, the ring of ink
     ///   ShadowOrder    -19000   shadows, player rings
@@ -18,7 +19,7 @@ namespace PencilCase.Game.Views
     public static class ViewMap
     {
         public const float CameraPitch = 30f;
-        public const int GroundOrder = -30000, PostOrder = GroundOrder + 10, FloorOrder = GroundOrder + 20, FrontOrder = GroundOrder + 30, LineOrder = GroundOrder + 40;
+        public const int GroundOrder = -30000;
         public const int PuddleOrder = -25000, RemainsOrder = PuddleOrder + 100, MarkerOrder = -20000, ShadowOrder = -19000, EffectOrder = 20000;
 
         /// <summary>How much of one unit of height, and of depth, is left on screen.</summary>
@@ -27,7 +28,7 @@ namespace PencilCase.Game.Views
         public static Vector3 World(Vec3 p) => new Vector3(p.X, p.Y, p.Z);
         public static Vector3 World(Vec3 from, Vec3 to, float t) => Vector3.LerpUnclamped(World(from), World(to), t);
 
-        /// <summary>How high up the picture a spot is. X is the same on screen as in the world.</summary>
+        /// <summary>How high up the picture a spot is. The lens is so far away that X is nearly the same on screen as in the world.</summary>
         public static float Screen(float y, float z) => y * HeightOnScreen + z * DepthOnScreen;
 
         /// <summary>Closer to the camera means drawn later.</summary>

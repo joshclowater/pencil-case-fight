@@ -28,6 +28,7 @@ namespace PencilCase.Sim
         /// <summary>
         /// A classroom, from left to right: down off the desk, through the cubby under it, up onto the window sill, down
         /// an easel to the art table and up to the boss. Jumps reach 1.79, so no step or ledge is higher than 1.4.
+        /// One unit is five centimetres, and everything has the size it has in real life: a crayon box is 10 cm long.
         /// </summary>
         private static StageDef Stage() => new StageDef
         {
@@ -49,37 +50,39 @@ namespace PencilCase.Sim
                 At(GroundKind.Rug, 77f, 0f), At(GroundKind.Backpack, 77f, 1.3f), At(GroundKind.Backpack, 81f, 1.3f), At(GroundKind.Backpack, 81f, 2.6f),
                 At(GroundKind.Backpack, 85f, 2.6f), At(GroundKind.Sill, 85f, 4.0f), At(GroundKind.Easel, 113f, 4.0f),
                 At(GroundKind.ArtTable, 121f, 0.8f, 0f, 6.0f), At(GroundKind.ArtTable, 149f, 0.8f, 0f, 6.0f),
-                At(GroundKind.BookStair, 149f, 1.3f, 0f, 6.0f), At(GroundKind.BookStair, 151f, 1.3f, 0f, 6.0f),
-                At(GroundKind.Sketchbook, 151f, 1.8f, 0f, 6.0f), At(GroundKind.Sketchbook, 185f, 1.8f, 0f, 6.0f)
+                At(GroundKind.BookStair, 149f, 1.1f, 0f, 6.0f), At(GroundKind.BookStair, 151f, 1.1f, 0f, 6.0f),
+                // An oak table with a big open sketchbook in the middle of the arena.
+                At(GroundKind.Desk, 151f, 1.45f, 0f, 6.0f), At(GroundKind.Desk, 156.5f, 1.45f, 0f, 6.0f),
+                At(GroundKind.Sketchbook, 156.5f, 1.8f, 0f, 6.0f), At(GroundKind.Sketchbook, 167.5f, 1.8f, 0f, 6.0f),
+                At(GroundKind.Desk, 167.5f, 1.45f, 0f, 6.0f), At(GroundKind.Desk, 185f, 1.45f, 0f, 6.0f)
             },
             Blocks = new[]
             {
                 // Desk
-                Solid(BlockKind.Eraser, 2.6f, 4.4f, 2.0f, 3.1f, 3.1f),
-                Solid(BlockKind.Pencil, 7.4f, 7.9f, 0f, 3.4f, 2.6f),
-                Solid(BlockKind.Eraser, 13.2f, 15.0f, 3.6f, 4.7f, 3.1f),
-                Crate(35.0f, 36.4f, 0.9f, 2.1f, 4.4f, true),
+                Solid(BlockKind.Eraser, 2.7f, 4.3f, 2.1f, 2.9f, 2.5f),
+                Solid(BlockKind.Eraser, 13.3f, 14.9f, 3.7f, 4.5f, 2.5f),
+                Crate(35.0f, 37.1f, 0.9f, 2.4f, 3.75f, true),
                 // Cubby
                 Ramp(BlockKind.RulerRamp, 47.0f, 50.0f, 4.5f, 6.2f, 0f, 1.4f),
                 Solid(BlockKind.Lunchbox, 50.0f, 59.5f, 4.5f, 6.2f, 1.4f),
-                Solid(BlockKind.ToyBlock, 59.4f, 60.6f, 0.6f, 1.8f, 1.2f),
+                Solid(BlockKind.ToyBlock, 59.8f, 60.8f, 0.7f, 1.7f, 1.0f),
                 // Window sill
                 Solid(BlockKind.PlantPot, 89.5f, 90.8f, 1.6f, 2.8f, 5.35f),
                 Solid(BlockKind.BookBridge, 98.0f, 106.4f, 3.9f, 5.5f, 5.4f),
                 Solid(BlockKind.PlantPot, 97.2f, 98.4f, 0.7f, 1.8f, 5.35f),
                 Solid(BlockKind.PlantPot, 103.4f, 104.6f, 1.9f, 3.0f, 5.35f),
-                Solid(BlockKind.Paperclip, 100.6f, 100.95f, 0f, 1.8f, 4.9f),
-                Solid(BlockKind.Paperclip, 109.4f, 109.75f, 1.9f, 5.5f, 4.9f),
+                Solid(BlockKind.Paperclip, 99.95f, 101.6f, 0.1f, 1.7f, 4.45f),
+                Solid(BlockKind.Paperclip, 108.75f, 110.4f, 2.3f, 4.5f, 4.45f),
                 // Art table
-                Solid(BlockKind.Palette, 123.5f, 129.0f, 0.8f, 4.6f, 1.2f),
+                Solid(BlockKind.Palette, 123.8f, 128.6f, 1.2f, 3.6f, 1.1f),
                 Ramp(BlockKind.RulerRamp, 131.0f, 133.8f, 4.3f, 6.0f, 0.8f, 2.2f),
                 Solid(BlockKind.SketchbookTerrace, 133.8f, 142.2f, 4.3f, 6.0f, 2.2f),
                 Ramp(BlockKind.RulerRamp, 142.2f, 145.0f, 4.3f, 6.0f, 2.2f, 0.8f),
-                Crate(132.4f, 133.7f, 0.3f, 1.4f, 2.0f, false),
-                Crate(143.0f, 144.3f, 2.2f, 3.3f, 2.0f, true),
+                Crate(131.4f, 133.5f, 0.3f, 1.8f, 1.35f, false),
+                Crate(142.8f, 144.9f, 2.0f, 3.5f, 1.35f, true),
                 // Boss
-                Solid(BlockKind.Dictionary, 153.8f, 157.4f, 2.7f, 5.4f, 3.1f),
-                Solid(BlockKind.Dictionary, 166.6f, 170.2f, 2.7f, 5.4f, 3.1f)
+                Solid(BlockKind.Dictionary, 151.9f, 156.3f, 2.9f, 6.0f, 2.75f),
+                Solid(BlockKind.Dictionary, 167.7f, 172.1f, 2.9f, 6.0f, 2.75f)
             },
             Surfaces = new[]
             {

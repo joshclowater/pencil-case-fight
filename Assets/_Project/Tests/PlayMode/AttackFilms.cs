@@ -80,7 +80,7 @@ namespace PencilCase.PlayTests
         private static Color[] Snap()
         {
             var cam = Camera.main; var rt = RenderTexture.GetTemporary(Size, Size, 24);
-            cam.targetTexture = rt; cam.orthographicSize = 2.1f; cam.backgroundColor = new Color(0.93f, 0.85f, 0.7f);
+            cam.targetTexture = rt; Diorama.Flatten(cam, 2.1f); cam.backgroundColor = new Color(0.93f, 0.85f, 0.7f);
             cam.transform.position = ViewMap.Upright * Vector3.up * 1.25f + Vector3.right * 0.1f - cam.transform.forward * 30f;
             cam.Render();
             RenderTexture.active = rt;
