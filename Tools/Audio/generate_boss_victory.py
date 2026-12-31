@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Boss and victory music, played by the same band as generate_music.py: its instruments, drums, reverb and mastering.
-  1. BossMusic.wav    - "The Scribbler!", the fight theme's mischievous big brother (152 BPM, D minor, 24-bar loop)
+  1. BossMusic.wav    - "Scribble Cat!", the fight theme's mischievous big brother (152 BPM, D minor, 24-bar loop)
   2. VictoryMusic.wav - "Pencil Case Saved!", a short fanfare that lands in the title theme's key (138 BPM, C major)
 
 Usage:

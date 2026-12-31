@@ -233,7 +233,7 @@ def Windup(n, rng):
                (oh(0.17, note("C5") * 0.95, note("E5"), 1150, 600), at(0.13), 1))
 
 
-# ---- The Scribbler ----
+# ---- Scribble Cat ----
 
 @sound(0.75, top=5000, fade_out=0.05)
 def BossWindup(n, rng):

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace PencilCase.Game.Views
 {
     /// <summary>
-    /// The scene behind the logo: the heroes take turns showing off while The Scribbler gloats over the pencil
+    /// The scene behind the logo: the heroes take turns showing off while Scribble Cat gloats over the pencil
     /// case. When someone presses start, the scene clears for the real thing. Only a show; the rules know nothing about it.
     /// </summary>
     public sealed class TitleView : MonoBehaviour
