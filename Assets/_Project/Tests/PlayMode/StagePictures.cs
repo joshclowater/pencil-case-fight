@@ -16,7 +16,7 @@ namespace PencilCase.PlayTests
     /// </summary>
     public class StagePictures
     {
-        private static readonly float[] Stops = { 0f, 10f, 21f, 31f, 41f, 54f, 68f, 80f, 92f, 101f, 112f, 126f, 138f, 149f, 162f };
+        private static readonly float[] Stops = { 0f, 10f, 21f, 31f, 41f, 54f, 68f, 80f, 92f, 100f, 112f, 126f, 138f, 149f, 162f };
 
         [UnityTest]
         public IEnumerator EveryPartOfTheLevelIsBuilt()

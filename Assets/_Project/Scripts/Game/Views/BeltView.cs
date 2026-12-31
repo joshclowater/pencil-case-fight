@@ -258,8 +258,15 @@ namespace PencilCase.Game.Views
             {
                 if (Mathf.Abs(s.X - x) > wide + s.HalfX) continue;
                 var y = ground.Base(s.X);
-                if (s.Kind == SurfaceKind.Fan) DrawRect(s.X - s.HalfX, s.X + s.HalfX, s.Z - s.HalfZ, s.Z + s.HalfZ, y, y, stage.FanBlowing ? Color.cyan : Color.gray);
-                else DrawOval(new Vector3(s.X, y, s.Z), s.HalfX, s.HalfZ, Color.magenta);
+                DrawOval(new Vector3(s.X, y, s.Z), s.HalfX, s.HalfZ, Color.magenta);
+            }
+            foreach (var f in stage.Fans)
+            {
+                if (Mathf.Abs(f.X - x) > wide + f.Reach) continue;
+                var c = stage.FanBlowing ? Color.cyan : Color.gray;
+                Vector3 At(float along, float side) => new Vector3(f.X + FanDef.WayX * along + FanDef.WayZ * side, ground.Base(f.X), f.Z + FanDef.WayZ * along - FanDef.WayX * side);
+                Vector3 a = At(0f, -f.Mouth), b = At(0f, f.Mouth), d = At(f.Reach, f.Spread), e = At(f.Reach, -f.Spread);
+                DrawLine(a, b, c); DrawLine(b, d, c); DrawLine(d, e, c); DrawLine(e, a, c);
             }
             foreach (var p in stage.Pads)
                 if (Mathf.Abs(p.X - x) < wide) DrawRect(p.X - p.Half, p.X + p.Half, p.Z - p.Half, p.Z + p.Half, ground.Base(p.X), ground.Base(p.X), stage.PadIsUp(p) ? Color.green : Color.gray);

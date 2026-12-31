@@ -184,12 +184,39 @@ namespace PencilCase.Sim
         public bool Heart;
     }
 
-    /// <summary>Glue slows walking down, Paint is slippery, Fan blows to the left in gusts. None of them hurt. Saved by number.</summary>
-    public enum SurfaceKind { Glue, Paint, Fan }
+    /// <summary>Glue slows walking down, Paint is slippery. Neither hurts. Saved by number.</summary>
+    public enum SurfaceKind { Glue, Paint }
     [Serializable] public class SurfaceDef { public SurfaceKind Kind; public float X, Z, HalfX, HalfZ; }
 
     /// <summary>A springy eraser that throws heroes into the air. Late ones only pop up once the boss gets angry.</summary>
     [Serializable] public class PadDef { public float X, Z, Half = 0.75f, Speed = 12.5f; public bool Late; }
+
+    /// <summary>
+    /// A desk fan that stands at X and Z, behind the path, and blows in gusts. It pushes heroes and enemies alike, but only those
+    /// in front of it: its wind is a beam that gets a little wider on the way and ends after Reach. It never hurts.
+    /// </summary>
+    [Serializable]
+    public class FanDef
+    {
+        /// <summary>How far every fan is turned to the left from facing the player, in degrees. Its photograph is taken like this, see loose() in level.py.</summary>
+        public const float Turn = 52f;
+        /// <summary>Which way the wind goes.</summary>
+        public static readonly float WayX = -(float)Math.Sin(Turn * Math.PI / 180.0), WayZ = -(float)Math.Cos(Turn * Math.PI / 180.0);
+        /// <summary>Whoever jumps higher than this is above the wind.</summary>
+        public const float Tall = 2.6f;
+
+        public float X, Z, Reach = 9f;
+        /// <summary>Half the width of the wind at the fan and at the far end.</summary>
+        public float Mouth = 0.9f, Spread = 1.5f;
+
+        public float HalfWidthAt(float along) => Mouth + (Spread - Mouth) * along / Reach;
+
+        public bool Blows(float x, float z)
+        {
+            float dx = x - X, dz = z - Z, along = dx * WayX + dz * WayZ;
+            return along >= 0f && along <= Reach && Math.Abs(dx * WayZ - dz * WayX) <= HalfWidthAt(along);
+        }
+    }
 
     [Serializable]
     public class StageDef
@@ -200,6 +227,7 @@ namespace PencilCase.Sim
         public BlockDef[] Blocks = new BlockDef[0];
         public SurfaceDef[] Surfaces = new SurfaceDef[0];
         public PadDef[] Pads = new PadDef[0];
+        public FanDef[] Fans = new FanDef[0];
     }
 
     [Serializable]
@@ -278,7 +306,8 @@ namespace PencilCase.Sim
         public float GlueSpeed = 0.55f;
         /// <summary>How quickly feet get a grip on wet paint, per tick. Lower is more slippery.</summary>
         public float PaintGrip = 0.06f;
-        public float FanPush = 3.2f;
+        /// <summary>How fast the wind carries someone along. Slower than running, so walking against it still works.</summary>
+        public float FanPush = 4f;
         /// <summary>A gust blows for the first half of this.</summary>
         public int FanCycle = 150;
         /// <summary>The boss gets angry at this share of its health.</summary>
@@ -388,9 +417,9 @@ namespace PencilCase.Sim
         /// <summary>Makes sure nobody can get stuck: the floor has no gaps, and every step can be made with a single jump.</summary>
         private string CheckStage(float lastLock)
         {
-            if (Stage.Ground == null || Stage.Zones == null || Stage.Blocks == null || Stage.Surfaces == null || Stage.Pads == null) return "The stage has empty sections.";
+            if (Stage.Ground == null || Stage.Zones == null || Stage.Blocks == null || Stage.Surfaces == null || Stage.Pads == null || Stage.Fans == null) return "The stage has empty sections.";
             var g = Stage.Ground;
-            if (g.Length == 0) return Stage.Blocks.Length + Stage.Surfaces.Length + Stage.Pads.Length == 0 ? null : "The stage has things on it but no Ground.";
+            if (g.Length == 0) return Stage.Blocks.Length + Stage.Surfaces.Length + Stage.Pads.Length + Stage.Fans.Length == 0 ? null : "The stage has things on it but no Ground.";
             var jump = Tuning.JumpVelocity * Tuning.JumpVelocity / (2f * Tuning.Gravity) - 0.2f; // A little less than a perfect jump.
             for (var i = 0; i < g.Length; i++)
             {
@@ -412,6 +441,11 @@ namespace PencilCase.Sim
                 if (Math.Max(b.Top0 - terrain.Base(b.X0), b.Top1 - terrain.Base(b.X1)) <= 0f) return "Block " + i + " (" + b.Kind + ") is under the floor.";
             }
             foreach (var s in Stage.Surfaces) if (s.HalfX <= 0f || s.HalfZ <= 0f) return "A " + s.Kind + " has no size.";
+            foreach (var f in Stage.Fans)
+            {
+                if (f.Reach <= 0f || f.Mouth <= 0f || f.Spread <= 0f) return "The fan at X " + f.X + " has no wind.";
+                if (f.Z <= terrain.ZMax(f.X)) return "The fan at X " + f.X + " stands in the way. It belongs behind the path.";
+            }
             return null;
         }
     }

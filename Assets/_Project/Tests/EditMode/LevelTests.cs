@@ -36,6 +36,8 @@ namespace PencilCase.Sim.Tests
             Bad(c => c.Stage.Ground[3].ZMax = 1f, "no room");
             Bad(c => { foreach (var g in c.Stage.Ground) g.X = Math.Min(g.X, 163f); }, "reach past");
             Bad(c => c.Hazards = new HazardDef[0], "is not defined");
+            Bad(c => c.Stage.Fans[0].Z = 3f, "stands in the way");
+            Bad(c => c.Stage.Fans[0].Reach = 0f, "has no wind");
         }
 
         [Test]
@@ -250,6 +252,83 @@ namespace PencilCase.Sim.Tests
             Assert.AreEqual(x, r.Body().Pos.X, 0.05f, "but it does stop");
         }
 
+        /// <summary>A hero and a fan behind the path, which blows across it to the left and towards the player.</summary>
+        private static Rig Windy(params BlockDef[] blocks) => Rig.Empty(1, c => { c.Stage = EnemyTests.Field(blocks); c.Stage.Fans = new[] { new FanDef { X = 3f, Z = 6.2f } }; });
+
+        private static void Gust(Rig r, bool blowing) { for (var t = 0; t < 400 && r.Sim.Stage.FanBlowing != blowing; t++) r.Tick(); r.Tick(); Assert.AreEqual(blowing, r.Sim.Stage.FanBlowing); }
+
+        private static void Put(Fighter f, float x, float z) { f.Pos = f.PrevPos = new Vec3(x, 0f, z); f.Vel = default; f.Ground = 0f; }
+
+        [Test]
+        public void TheFanPushesHeroesAndEnemiesInFrontOfItAndNobodyElse([Values(true, false)] bool hero)
+        {
+            // In the middle of the wind, then beside it, in front of it but too far to the right, and past its end.
+            foreach (var (x, z, pushed) in new[] { (-0.9f, 3.2f, true), (-3.5f, 4.8f, false), (3f, 1f, false), (4.5f, 5f, false), (-6f, 0.2f, false) })
+            {
+                var r = Windy(); Gust(r, false); Gust(r, true);
+                var f = hero ? r.Body() : r.AddEnemy(EnemyKind.Dummy, 0f);
+                if (!hero) Put(r.Body(), -6.5f, 5f);
+                Put(f, x, z); r.Tick(20);
+                if (pushed) { Assert.Less(f.Pos.X, x - 0.7f, $"at {x}, {z}"); Assert.Less(f.Pos.Z, z - 0.5f, "the way the fan looks"); }
+                else { Assert.AreEqual(x, f.Pos.X, 0.001f, $"at {x}, {z}"); Assert.AreEqual(z, f.Pos.Z, 0.001f); }
+            }
+        }
+
+        [Test]
+        public void BetweenGustsAndWhileBlockingTheFanMovesNobody()
+        {
+            var r = Windy(); var f = r.Body();
+            Gust(r, true); Gust(r, false); Put(f, -0.9f, 3.2f); r.Tick(20); Assert.AreEqual(-0.9f, f.Pos.X, 0.001f);
+            Gust(r, true); Put(f, -0.9f, 3.2f); r.Press(Btn.Guard); Put(f, -0.9f, 3.2f);
+            for (var t = 0; t < 20; t++) r.Hold(Btn.Guard);
+            Assert.AreEqual(FighterState.Block, f.State); Assert.AreEqual(-0.9f, f.Pos.X, 0.001f);
+        }
+
+        [Test]
+        public void AHeroCanWalkAgainstTheWind()
+        {
+            var r = Windy(); Gust(r, false); Gust(r, true); var f = r.Body(); Put(f, -0.9f, 3.2f);
+            for (var t = 0; t < 20; t++) r.Press(Btn.None, 1);
+            Assert.Greater(f.Pos.X, -0.9f + 0.4f);
+        }
+
+        [Test]
+        public void BeingBlownAgainstSomethingIsNotWalkingIntoIt()
+        {
+            var r = Windy(Box(-3f, -1.9f, 1.5f, 4f, 1.2f)); Gust(r, false); Gust(r, true); var f = r.Body(); Put(f, -0.9f, 3.2f);
+            for (var t = 0; t < 20; t++) { r.Tick(); Assert.IsFalse(f.Bumped); }
+            Assert.Greater(f.Pos.X, -1.9f, "and it does stop there");
+        }
+
+        [Test]
+        public void AChargeThroughTheWindEndsWhereItsWarningSays()
+        {
+            float End(bool wind)
+            {
+                var r = wind ? Windy() : On(); if (wind) { Gust(r, false); Gust(r, true); }
+                Put(r.Body(), -6.5f, 5f); r.Body().Invuln = 9999;
+                var e = r.AddEnemy(EnemyKind.Dasher, 0f); Put(e, 1.5f, 5f); e.Facing = -1;
+                e.StartMove(e.Def.Moves[0]); e.MoveTime = e.PrevMoveTime = e.Move.LungeFrom - 1f;
+                var path = new DangerPath(); path.Plan(e, r.Sim); var says = path.Stretches[path.Stretches.Count - 1].X1;
+                for (var t = 0; t < 30; t++) { r.Tick(); if (e.Hurtling) Assert.AreEqual(5f, e.Pos.Z, 0.08f, "stays in its lane"); }
+                Assert.Less(e.Pos.X, -3f);
+                return says;
+            }
+            Assert.AreEqual(End(false), End(true), 0.01f);
+        }
+
+        [Test]
+        public void TheFanOfTheLevelIsInSightDuringItsFightAndBlowsAcrossIt()
+        {
+            var c = DefaultContent.Create(); var t = c.Tuning; Assert.AreEqual(1, c.Stage.Fans.Length); var fan = c.Stage.Fans[0];
+            var arena = Array.Find(c.Arenas, a => Math.Abs(a.LockX - fan.X) < t.HalfWidth); Assert.IsNotNull(arena, "no fight is close enough to see it");
+            Assert.LessOrEqual(Math.Abs(fan.X - arena.LockX), t.HalfWidth); // That far back the picture is wider still, so all of it fits.
+            var ground = new Terrain(c.Stage, t.Depth); int windy = 0, all = 0;
+            for (var x = arena.LockX - t.HalfWidth; x < arena.LockX + t.HalfWidth; x += 0.1f)
+            for (var z = ground.ZMin(x); z < ground.ZMax(x); z += 0.1f) { all++; if (fan.Blows(x, z)) windy++; }
+            Assert.That(windy / (float)all, Is.InRange(0.12f, 0.35f), "enough to matter, with plenty of room beside it");
+        }
+
         [Test]
         public void ACrayonBoxBreaksAndGivesItsHeart()
         {
@@ -321,7 +400,7 @@ namespace PencilCase.Sim.Tests
         public void TheTrainingRoomIsFlatAndEmpty()
         {
             var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), 1, true);
-            Assert.IsTrue(sim.Stage.Terrain.Flat); Assert.AreEqual(0, sim.Stage.Terrain.Blocks.Length + sim.Stage.Pads.Length + sim.Stage.Surfaces.Length);
+            Assert.IsTrue(sim.Stage.Terrain.Flat); Assert.AreEqual(0, sim.Stage.Terrain.Blocks.Length + sim.Stage.Pads.Length + sim.Stage.Surfaces.Length + sim.Stage.Fans.Length);
         }
 
         /// <summary>What this whole change was about. Before it, someone who only mashed took next to no damage before the boss.</summary>

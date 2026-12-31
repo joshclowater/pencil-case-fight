@@ -23,6 +23,7 @@ namespace PencilCase.Sim
         public Terrain Terrain { get; private set; }
         public SurfaceDef[] Surfaces { get; private set; }
         public PadDef[] Pads { get; private set; }
+        public FanDef[] Fans { get; private set; }
         /// <summary>True once the second half of the boss fight has begun.</summary>
         public bool BossAngry { get; private set; }
         public bool PadIsUp(PadDef pad) => !pad.Late || BossAngry;
@@ -51,7 +52,7 @@ namespace PencilCase.Sim
             // The training room is flat and empty.
             var stage = training ? new StageDef() : _sim.Content.Stage ?? new StageDef();
             Terrain = new Terrain(stage, _sim.Tuning.Depth);
-            Surfaces = stage.Surfaces; Pads = stage.Pads;
+            Surfaces = stage.Surfaces; Pads = stage.Pads; Fans = stage.Fans;
         }
 
         public void Tick()

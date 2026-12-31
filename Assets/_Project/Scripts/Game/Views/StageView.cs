@@ -43,13 +43,12 @@ namespace PencilCase.Game.Views
 
         private sealed class FanArt
         {
-            public SurfaceDef Def; public Prop Body, Blades; public Vector3 Foot;
+            public FanDef Def; public Prop Body, Blades; public Vector3 Foot;
             public SpriteRenderer[] Bits; public float Blow, Turn, Wind;
         }
 
-        /// <summary>Where the blades of the fan sit when it faces the player, and how far it is turned to blow to the left.</summary>
+        /// <summary>Where the blades of the fan sit when it faces the player.</summary>
         private static readonly Vector3 FanHub = new Vector3(0f, 1.75f, -0.10f);
-        private const float FanTurn = 52f;
 
         private ArtSet _art;
         private DioramaSet _set;
@@ -143,7 +142,7 @@ namespace PencilCase.Game.Views
                 var body = Loose(part, "Spring", ViewMap.BlockOrder(p.Z + p.Half)); body.Floor = foot.y;
                 _pads.Add(new PadArt { Def = p, Body = body, Shade = Shadow(part, foot, 1.7f, 1.2f), Foot = foot, Rise = sim.Stage.PadIsUp(p) ? 1f : 0f });
             }
-            foreach (var s in sim.Stage.Surfaces) if (s.Kind == SurfaceKind.Fan) _fans.Add(MakeFan(s, Part("Fan", s.X - s.HalfX - 1f, s.X + s.HalfX + 1f)));
+            foreach (var f in sim.Stage.Fans) _fans.Add(MakeFan(f, Part("Fan", f.X - f.Reach, f.X + 1.5f)));
             BuildCase(sim.Content);
         }
 
@@ -225,10 +224,9 @@ namespace PencilCase.Game.Views
             return b;
         }
 
-        private FanArt MakeFan(SurfaceDef s, Transform part)
+        private FanArt MakeFan(FanDef def, Transform part)
         {
-            var x = s.X + s.HalfX - 1f; // At the right end, behind the belt so nobody walks through it.
-            var f = new FanArt { Def = s, Foot = new Vector3(x, _shown.Base(x), _shown.ZMax(x) + 0.65f), Bits = new SpriteRenderer[18] };
+            var f = new FanArt { Def = def, Foot = new Vector3(def.X, _shown.Base(def.X), def.Z), Bits = new SpriteRenderer[30] };
             var order = ViewMap.Order(f.Foot.z - 0.3f);
             // The blades are drawn first, so that the cage goes over them.
             f.Blades = new Prop(part, "DeskFanBlades", _set, _set.Get(Extra.DeskFanBlades), order, new Vector3(1.5f, 1.5f, 0.1f)) { Floor = f.Foot.y };
@@ -238,7 +236,7 @@ namespace PencilCase.Game.Views
             {
                 var streak = i % 3 == 0;
                 f.Bits[i] = Draw.Sprite(part, "Paper Bit", _art.square, _art.cutout, 0, streak ? new Color(1f, 1f, 1f) : Crayons[i % Crayons.Length]);
-                Draw.Size(f.Bits[i], streak ? 1.5f : 0.24f, streak ? 0.05f : 0.18f);
+                Draw.Size(f.Bits[i], streak ? 1.5f : 0.24f, streak ? 0.07f : 0.18f);
             }
             return f;
         }
@@ -321,20 +319,22 @@ namespace PencilCase.Game.Views
         {
             f.Blow = Mathf.MoveTowards(f.Blow, sim.Stage.FanBlowing ? 1f : 0f, dt * 5f);
             f.Turn += dt * Mathf.Lerp(90f, 1300f, f.Blow); f.Wind += dt * Mathf.Lerp(2f, 7f, f.Blow);
-            var shake = Quaternion.Euler(0f, 0f, Mathf.Sin(f.Wind * 9f) * 0.9f * f.Blow); var way = shake * Quaternion.Euler(0f, FanTurn, 0f);
+            var shake = Quaternion.Euler(0f, 0f, Mathf.Sin(f.Wind * 9f) * 0.9f * f.Blow); var way = shake * Quaternion.Euler(0f, FanDef.Turn, 0f);
             f.Body.Place(f.Foot, shake, Vector3.one);
             f.Blades.Place(f.Foot + way * FanHub, way * Quaternion.Euler(0f, 0f, f.Turn), Vector3.one);
-            // Scraps of paper and streaks race across the whole windy area, so the push can be seen coming.
-            var wide = f.Def.HalfX * 2f + 1f;
+            // Scraps of paper and streaks shoot out of the fan and fill exactly the beam that pushes, so it is clear where not to stand.
+            var streaks = ViewMap.Upright * Quaternion.Euler(0f, 0f, Mathf.Atan2(FanDef.WayZ * ViewMap.DepthOnScreen, FanDef.WayX) * Mathf.Rad2Deg);
             for (var i = 0; i < f.Bits.Length; i++)
             {
                 var r = f.Bits[i]; r.enabled = f.Blow > 0f;
                 if (!r.enabled) continue;
-                var along = Mathf.Repeat(i * 0.618f + f.Wind * (0.9f + 0.12f * (i % 4)) / wide, 1f);
-                var x = f.Def.X + f.Def.HalfX - along * wide; var z = f.Def.Z + (Mathf.Repeat(i * 0.37f + 0.08f, 1f) * 2f - 1f) * f.Def.HalfZ;
-                var y = _shown.Base(x) + 0.35f + Mathf.Repeat(i * 0.77f, 1f) * 1.1f; var streak = i % 3 == 0;
+                var along = Mathf.Repeat(i * 0.618f + f.Wind * (0.9f + 0.12f * (i % 4)) / f.Def.Reach, 1f);
+                var far = along * f.Def.Reach; var side = (Mathf.Repeat(i * 0.37f + 0.08f, 1f) * 2f - 1f) * f.Def.HalfWidthAt(far);
+                var x = f.Def.X + FanDef.WayX * far + FanDef.WayZ * side; var z = f.Def.Z + FanDef.WayZ * far - FanDef.WayX * side;
+                // They leave the cage at its own height and sink to where the fighters are.
+                var y = _shown.Base(x) + Mathf.Lerp(FanHub.y + (Mathf.Repeat(i * 0.77f, 1f) - 0.5f) * 1.2f, 0.35f + Mathf.Repeat(i * 0.77f, 1f) * 1.1f, along * 2f); var streak = i % 3 == 0;
                 if (!streak) y += Mathf.Sin(f.Wind * 1.6f + i) * 0.18f;
-                r.transform.SetPositionAndRotation(new Vector3(x, y, z), streak ? ViewMap.Upright : ViewMap.Upright * Quaternion.Euler(0, 0, f.Wind * 70f + i * 50f));
+                r.transform.SetPositionAndRotation(new Vector3(x, y, z), streak ? streaks : ViewMap.Upright * Quaternion.Euler(0, 0, f.Wind * 70f + i * 50f));
                 r.sortingOrder = ViewMap.Order(z);
                 var c = r.color; c.a = f.Blow * Mathf.Clamp01(Mathf.Min(along, 1f - along) * 6f) * (streak ? 0.7f : 1f); r.color = c;
             }

@@ -93,6 +93,10 @@ namespace PencilCase.Sim
 
         public Box Hurtbox => new Box(new Vec3(Pos.X, Pos.Y + BodyHalf.Y, Pos.Z), BodyHalf);
 
+        /// <summary>An enemy in the middle of a charge or a leap. It goes where the warning on the floor said, whatever the wind does.</summary>
+        public bool Hurtling => !IsHero && State == FighterState.Attack && Move != null &&
+                                (Move.LungeSpeed > 0f && MoveTime >= Move.LungeFrom && MoveTime < Move.LungeTo || Move.LeapY > 0f && Airborne);
+
         /// <summary>True while an enemy is winding up, so the view can warn the player.</summary>
         public bool Telegraphing => !IsHero && State == FighterState.Attack && Move != null && MoveTime < Move.Hits[0].From;
 
