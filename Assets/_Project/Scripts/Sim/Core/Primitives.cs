@@ -33,6 +33,9 @@ namespace PencilCase.Sim
         public Btn Pressed, Held;
         public PlayerCommand(float x, float z, Btn pressed = Btn.None, Btn held = Btn.None)
         { MoveX = x; MoveZ = z; Pressed = pressed; Held = held | pressed; }
+
+        /// <summary>Nothing pressed and the stick at rest, give or take a little drift.</summary>
+        public bool Idle => (Pressed | Held) == Btn.None && Math.Abs(MoveX) <= 0.2f && Math.Abs(MoveZ) <= 0.2f;
     }
 
     public enum SimEventType

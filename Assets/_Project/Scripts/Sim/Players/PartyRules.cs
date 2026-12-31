@@ -89,6 +89,7 @@ namespace PencilCase.Sim
             f.Invuln = t.DropInInvuln;
             Motor.Clamp(f, sim);
             f.PrevPos = f.Pos;
+            s.InputIdleTicks = 0;
             s.Vital = Vital.Standing; s.BeingRevived = false; s.ReviveTicks = 0;
             s.Buffer.Clear();
             if (!sim.Fighters.Contains(f)) sim.Fighters.Add(f);

@@ -203,6 +203,7 @@ namespace PencilCase.Sim
             {
                 var s = Slots[i];
                 if (!s.Occupied || s.Vital == Vital.Out) continue;
+                s.InputIdleTicks = commands[i].Idle ? s.InputIdleTicks + 1 : 0;
                 if ((commands[i].Pressed & Btn.CycleHero) != 0) Cycle(s);
                 HeroControl.Tick(s, commands[i], this);
             }

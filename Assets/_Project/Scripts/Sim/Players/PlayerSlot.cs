@@ -24,6 +24,8 @@ namespace PencilCase.Sim
         /// <summary>Controller lost. The seat is kept, the hero cannot be hurt and cannot revive anyone.</summary>
         public bool Away;
         public int AwayTicks;
+        /// <summary>How long the controls have been left alone. The camera does not wait for idle players.</summary>
+        public int InputIdleTicks;
         public Vital Vital;
         public int HeroIndex;
         public float Meter;

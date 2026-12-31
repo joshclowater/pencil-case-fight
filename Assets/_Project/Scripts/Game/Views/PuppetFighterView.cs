@@ -57,7 +57,17 @@ namespace PencilCase.Game.Views
         private MaterialPropertyBlock _bodyBlock, _limbBlock, _endBlock;
         private float _flash, _pop, _walk, _blinkIn = 2f, _clock, _shieldAge, _shieldHit, _dust;
         private int _hero = -1;
-        private float _tilt, _sx = 1f, _sy = 1f, _push, _hop, _roll, _face = 1f;
+        /// <summary>
+        /// The two ways a body turns, in degrees. A lean belongs to the side it faces, so it swings over when it turns round. A
+        /// roll is a real rotation that no turn may touch, and a full circle is upright again. Kept as one angle, a finished
+        /// roll would still count as 360 degrees of lean, and the next turn would whirl the whole body round twice.
+        /// </summary>
+        private float _lean, _spin;
+        /// <summary>Both together, as the drawing itself sees them: positive leans forward.</summary>
+        private float _tilt;
+        /// <summary>The fastest a body may roll, in degrees a second, for when it is knocked the other way in mid-air.</summary>
+        private const float FastestRoll = 2400f;
+        private float _sx = 1f, _sy = 1f, _push, _hop, _roll, _face = 1f;
         private bool _posed;
         private bool _struck;
         private float _streak;
@@ -308,9 +318,11 @@ namespace PencilCase.Game.Views
                 sy -= flat; sx += flat * 0.8f;
             }
             // The whole body eases from pose to pose. Attacks change pose every few ticks, so a hard cut would jerk.
-            if (!_posed) { _posed = true; _tilt = tilt; _sx = sx; _sy = sy; _push = push; _hop = hop; _roll = tumbling ? 1f : 0f; _face = f.Facing; }
+            if (!_posed) { _posed = true; _lean = tumbling ? 0f : tilt; _spin = tumbling ? -tilt * f.Facing : 0f; _sx = sx; _sy = sy; _push = push; _hop = hop; _roll = tumbling ? 1f : 0f; _face = f.Facing; }
             var ease = 1f - Mathf.Exp(-26f * live); var quick = 1f - Mathf.Exp(-40f * live);
-            _tilt += Mathf.DeltaAngle(_tilt, tilt) * ease;
+            _lean = Mathf.Lerp(_lean, tumbling ? 0f : tilt, ease);
+            var most = FastestRoll * live;
+            _spin = Mathf.Repeat(_spin + Mathf.Clamp(Mathf.DeltaAngle(_spin, tumbling ? -tilt * f.Facing : 0f) * ease, -most, most), 360f);
             _sx = Mathf.Lerp(_sx, sx, quick); _sy = Mathf.Lerp(_sy, sy, quick);
             _push = Mathf.Lerp(_push, push, quick); _hop = Mathf.Lerp(_hop, hop, quick);
             _roll = Mathf.Lerp(_roll, tumbling ? 1f : 0f, ease);
@@ -320,9 +332,9 @@ namespace PencilCase.Game.Views
             var width = Turn(_face);
 
             var shake = f.Freeze > 0 && (f.State == FighterState.Hitstun || f.State == FighterState.Launched) ? Mathf.Sin(Time.time * 90f) * 0.07f : Mathf.Sin(_glint * 14f) * _glint * 0.13f;
-            // Leans swing over with the swivel. Full rolls keep their direction, or half a roll would unwind.
-            var lean = Mathf.Lerp(_face, f.Facing, _roll);
-            _pivot.SetPositionAndRotation(pos + new Vector3(_push * _face + shake, hop, 0f), ViewMap.Upright * Quaternion.Euler(0, 0, -_tilt * lean));
+            var turned = _spin - _lean * _face;
+            _tilt = _face < 0f ? turned : -turned;
+            _pivot.SetPositionAndRotation(pos + new Vector3(_push * _face + shake, hop, 0f), ViewMap.Upright * Quaternion.Euler(0, 0, turned));
             // Rolls and tumbles turn around the middle; leaning turns around the feet.
             var mid = _rig.lift + _rig.artHeight * 0.45f;
             var lying = f.State == FighterState.Knockdown || f.State == FighterState.Downed || f.State == FighterState.Dead;

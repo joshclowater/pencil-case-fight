@@ -262,6 +262,10 @@ namespace PencilCase.Sim
         public int SpawnInterval = 30, WaveBreakTicks = 60, EnterTicks = 180;
 
         public float HalfWidth = 8f, Depth = 5.5f, CameraSpeed = 8f;
+        /// <summary>How far left of the middle the last player may be before the camera waits for them.</summary>
+        public float CameraRearReach = 3f;
+        /// <summary>The camera stops waiting for a player who has not touched the controls for this long.</summary>
+        public int CameraIdleTicks = 240;
         /// <summary>Space kept between a fighter's body and the screen edge, so the art is not cut off.</summary>
         public float EdgeMargin = 1.05f;
         /// <summary>The highest edge a fighter simply walks up or down. Anything more has to be jumped.</summary>
