@@ -34,7 +34,7 @@ namespace PencilCase.PlayTests
             GameObject.Find("Belt View").SetActive(false);
             var effects = new Effects(root, config.art);
 
-            var rows = enemies ? 4 : config.heroes.Length;
+            var rows = enemies ? Enum.GetValues(typeof(EnemyKind)).Length : config.heroes.Length;
             for (var row = 0; row < rows; row++)
             for (var col = 0; col < Columns; col++)
             {
@@ -64,6 +64,24 @@ namespace PencilCase.PlayTests
             tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
             File.WriteAllBytes(Path.Combine(dir, enemies ? "poses-enemies.png" : "poses-heroes.png"), tex.EncodeToPNG());
             cam.targetTexture = null; RenderTexture.active = null;
+        }
+
+        /// <summary>GameConfig is a copy of the defaults, so forgetting to refresh it would quietly leave out the level or an enemy.</summary>
+        [UnityTest]
+        public IEnumerator TheSavedConfigHasTheWholeLevel()
+        {
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Game");
+            yield return null;
+            var config = UnityEngine.Object.FindFirstObjectByType<GameRunner>().Config;
+            Assert.IsNull(config.content.Validate());
+            Assert.AreEqual(DefaultContent.Create().Arenas.Length, config.content.Arenas.Length);
+            Assert.Greater(config.content.Stage.Ground.Length, 0);
+            foreach (EnemyKind kind in Enum.GetValues(typeof(EnemyKind)))
+            {
+                Assert.IsNotNull(config.content.Enemy(kind));
+                var look = Array.Find(config.enemies, e => e.kind == kind);
+                Assert.IsTrue(look != null && look.rig != null && look.rig.texture != null, kind + " has no drawing");
+            }
         }
 
         /// <summary>A combo should never show the same move twice in a row, and no hero may fall back to the plain lean.</summary>

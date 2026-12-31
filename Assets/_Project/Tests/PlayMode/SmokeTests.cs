@@ -97,7 +97,7 @@ namespace PencilCase.PlayTests
                 if (i == 0) { yield return new WaitForSeconds(0.25f); Shot("1-start"); }
             }
             yield return new WaitForSeconds(1.5f);
-            for (var i = 0; i < 4; i++) Assert.AreEqual(0f, Sim.Slots[i].Body.Pos.Y, "the join press must not jump");
+            for (var i = 0; i < 4; i++) Assert.IsFalse(Sim.Slots[i].Body.Airborne, "the join press must not jump");
             Shot("2-four-players");
             Shot("2-four-players-macbook", 1512, 982);
 
@@ -204,7 +204,7 @@ namespace PencilCase.PlayTests
             };
             foreach (var (name, slot, press, release) in ways)
             {
-                foreach (var s in Sim.Slots) { s.Body.Pos = new Vec3(s.Index * 2f, 0, 1.5f); s.Body.PrevPos = s.Body.Pos; }
+                foreach (var s in Sim.Slots) { s.Body.Pos = new Vec3(s.Index * 2f - 5f, s.Body.Ground, 1.5f); s.Body.PrevPos = s.Body.Pos; }
                 var from = Sim.Slots[slot].Body.Pos;
                 press(); yield return new WaitForSeconds(0.3f); release(); yield return null;
                 var to = Sim.Slots[slot].Body.Pos;
@@ -267,16 +267,17 @@ namespace PencilCase.PlayTests
             Assert.AreEqual(0f, bar.anchoredPosition.x, "and settles");
         }
 
-        [UnityTest, Timeout(180000)]
+        [UnityTest, Timeout(300000)]
         public IEnumerator TwoPlayersCanFightThroughTheWholeStage()
         {
             var recorder = SoundRecorder.Attach(); var tunes = new HashSet<Tune>();
             var sound = UnityEngine.Object.FindFirstObjectByType<SoundView>();
             var pads = new[] { Pad(), Pad() }; yield return null;
             if (recorder != null) yield return new WaitForSeconds(4f); // Some of the title tune.
+            else _runner.Speed = 3f; // It is a long level. A recording needs the real speed.
             foreach (var p in pads) yield return Tap(p, GamepadButton.South);
             var shots = new HashSet<string>();
-            var end = Time.realtimeSinceStartup + 170f; var frame = 0;
+            var end = Time.realtimeSinceStartup + 290f; var frame = 0;
             while (Sim.Phase != GamePhase.Results)
             {
                 Assert.Less(Time.realtimeSinceStartup, end, $"stuck in {Sim.Phase} {Sim.Stage.Phase} arena {Sim.Stage.ArenaIndex}");
@@ -287,6 +288,7 @@ namespace PencilCase.PlayTests
                 yield return null;
             }
             Assert.AreEqual(2, Sim.Results.Count);
+            _runner.Speed = 1f;
             yield return new WaitForSeconds(3.2f);
             Shot("9-results");
             yield return Until(() => sound.Playing == Tune.Results, 5, "the title tune returns after the fanfare");
@@ -310,6 +312,8 @@ namespace PencilCase.PlayTests
                 if (d < bestD) { bestD = d; best = e; }
             }
             var stick = Vector2.right;
+            // Anything in the way gets jumped, like a player would.
+            if (s.Body.Bumped && frame % 16 < 8) { Send(pad, stick, GamepadButton.South); return; }
             if (best != null)
             {
                 float dx = best.Pos.X - s.Body.Pos.X, dz = best.Pos.Z - s.Body.Pos.Z;
@@ -327,9 +331,22 @@ namespace PencilCase.PlayTests
             var hit = false; var boss = false; var bossWarn = false;
             foreach (var f in Sim.Fighters)
             {
-                hit |= !f.IsHero && f.State == FighterState.Launched && f.Pos.Y > 0.45f;
+                hit |= !f.IsHero && f.State == FighterState.Launched && f.Pos.Y > f.Ground + 0.45f;
                 if (f.Def == null || f.Def.Kind != EnemyKind.Boss) continue;
                 boss = true; bossWarn |= f.Telegraphing && f.MoveTime > 35f;
+            }
+            // Every fight a moment after it starts, and every stretch between them.
+            var arena = Sim.Stage.ArenaIndex + 1; var foes = 0; foreach (var f in Sim.Fighters) if (!f.IsHero && !f.Entering) foes++;
+            Once($"level-{arena}-fight-{Sim.Stage.WaveIndex + 1}", Sim.Stage.Phase == StagePhase.Fighting && foes >= 2);
+            Once($"level-{arena}-boss", boss && arena == 7);
+            if (Sim.Stage.Phase == StagePhase.Travel) Once($"level-x{Mathf.FloorToInt(Sim.Stage.CameraX / 7f) * 7:000}", true);
+            foreach (var h in Sim.Hazards) Once("hazard-" + h.Kind, h.Age > 20 && Mathf.Abs(h.Pos.X - Sim.Stage.CameraX) < 6f);
+            foreach (var f in Sim.Fighters)
+            {
+                if (f.IsHero) continue;
+                Once("tired-" + f.Def.Kind, f.State == FighterState.Tired && f.StateTicks > 15);
+                Once("move-" + (f.Move != null ? f.Move.Id.ToString() : ""), f.Move != null && f.MoveTime > f.Move.Hits[0].From);
+                Once("roar", f.State == FighterState.Roar && f.StateTicks > 25);
             }
             Once("4-launch", hit);
             Once("5-go", Sim.Stage.ShowGo && Sim.PhaseTicks % 60 == 20);

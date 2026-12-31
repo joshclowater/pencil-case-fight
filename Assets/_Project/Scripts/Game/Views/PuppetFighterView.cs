@@ -39,9 +39,17 @@ namespace PencilCase.Game.Views
         private Piece[] _pieces = new Piece[0];
         private AttackMoves.Act _act; // The move being acted out, or null when there is none or it is a simple one.
         private AttackPose _pose;
+        private EnemyPose _foe; // Only for enemies.
+        private readonly SpriteRenderer[] _stars = new SpriteRenderer[5];
+        private float _glint, _splat, _fall, _floor, _level = 1f;
+        private int _resisted = -1;
+        private bool _boomed;
         private Transform _pivot, _bodyRoot;
         private MeshRenderer _body;
-        private SpriteRenderer _shadow, _ring, _swing, _swingBack, _shield, _danger, _dangerFill;
+        private SpriteRenderer _shadow, _ring, _swing, _swingBack, _shield;
+        // One piece for each stretch of floor the attack goes over.
+        private readonly SpriteRenderer[] _danger = new SpriteRenderer[6], _dangerFill = new SpriteRenderer[6];
+        private readonly DangerPath _path = new DangerPath();
         private MaterialPropertyBlock _bodyBlock, _limbBlock, _endBlock;
         private float _flash, _pop, _walk, _blinkIn = 2f, _clock, _shieldAge, _shieldHit, _dust;
         private int _hero = -1;
@@ -71,8 +79,8 @@ namespace PencilCase.Game.Views
                 _shield = Draw.Sprite(transform, "Shield", _art.shield[0], _art.cutout, 0, Color.white);
                 return;
             }
-            _danger = Zone("Danger", 0);
-            _dangerFill = Zone("Danger Fill", 1);
+            for (var i = 0; i < _danger.Length; i++) { _danger[i] = Zone("Danger", 0); _dangerFill[i] = Zone("Danger Fill", 1); _danger[i].enabled = _dangerFill[i].enabled = false; }
+            for (var i = 0; i < _stars.Length; i++) { _stars[i] = Draw.Sprite(transform, "Dizzy Star", _art.hitStar, _art.cutout, 0, Color.white); _stars[i].enabled = false; }
             Wear(config.Look(f.Def.Kind).rig);
         }
 
@@ -127,7 +135,9 @@ namespace PencilCase.Game.Views
 
         private void OnDestroy() => Strip();
 
-        public override void OnHit() { _flash = 1f; _pop = 1f; }
+        public override void OnHit() { if (_resisted == Time.frameCount) return; _flash = 1f; _pop = 1f; }
+        /// <summary>Only a grey glint and a nudge, so it is plain that this hit did not stagger it. Works whichever of the two comes first.</summary>
+        public override void OnResisted() { _resisted = Time.frameCount; _flash = _pop = 0f; _glint = 1f; }
         public override void OnBlocked() { _shieldHit = 1f; }
 
         public override void Render(Fighter f, PlayerSlot slot, float alpha, float dt)
@@ -145,13 +155,24 @@ namespace PencilCase.Game.Views
             _flash = Mathf.MoveTowards(_flash, 0f, dt * 9f);
             _pop = Mathf.MoveTowards(_pop, 0f, dt * 6f);
             _shieldHit = Mathf.MoveTowards(_shieldHit, 0f, dt * 5f);
+            _glint = Mathf.MoveTowards(_glint, 0f, dt * 8f);
+            _splat = Mathf.MoveTowards(_splat, 0f, live * 5f);
 
             var pos = ViewMap.World(f.PrevPos, f.Pos, f.Freeze > 0 ? 1f : alpha);
             var order = ViewMap.Order(pos.z);
-            var ground = new Vector3(pos.x, 0f, pos.z);
+            // Walking up a ramp the floor rises as smoothly as the feet do. In the air, or on a step, it is where the rules say.
+            _floor = f.Airborne || Mathf.Abs(f.Pos.Y - f.PrevPos.Y) > 0.12f ? Mathf.Min(f.Ground, pos.y) : pos.y;
+            var ground = new Vector3(pos.x, _floor, pos.z);
             var beat = ReadBeat(f);
             if (beat.Moving) _walk += live * (1.1f + beat.Speed * 0.36f);
 
+            if (!f.IsHero)
+            {
+                // A drop or a leap ends in a splat, the harder it fell the flatter.
+                if (f.Airborne) _fall = Mathf.Max(0f, -f.Vel.Y); else if (_wasAirborne) { _splat = Mathf.Clamp01(_fall / 14f); _fall = 0f; }
+                _foe = EnemyPose.Ease(_foe, EnemyMoves.At(f, _clock, _walk, beat.Moving, _config.content.Tuning.BossRoarTicks), 1f - Mathf.Exp(-75f * live));
+                _level = Mathf.MoveTowards(_level, _foe.Loose ? 0f : 1f, live * 8f);
+            }
             PlaceBody(f, beat, pos, live, out var hop);
             PoseJoints(f, beat, _puppet, _rig.bones, null);
             _puppet.Step(live);
@@ -161,17 +182,18 @@ namespace PencilCase.Game.Views
                 PoseJoints(f, beat, p.Puppet, p.Part.bones, p.Part);
                 p.Puppet.Step(live);
                 p.Renderer.sortingOrder = order + Layer(i);
+                if (!f.IsHero) Hang(p);
             }
             PoseLimbs(f, beat, order, live);
             _body.sortingOrder = order;
 
-            var shade = Mathf.Lerp(1f, 0.55f, Mathf.Clamp01((pos.y + hop) / 4f));
-            _shadow.transform.SetPositionAndRotation(ground, ViewMap.Flat);
+            var shade = Mathf.Lerp(1f, 0.55f, Mathf.Clamp01((pos.y + hop - _floor) / 4f));
+            _shadow.transform.SetPositionAndRotation(f.IsHero ? ground : ground + new Vector3(_push * _face, 0f, 0f), ViewMap.Flat); // Enemies throw themselves a long way forward.
             Draw.Size(_shadow, f.BodyHalf.X * 4.2f * shade, f.BodyHalf.X * 2.6f * shade);
 
             Paint(f, slot);
             DrawSwing(f, pos, order, live);
-            if (slot != null) DrawHeroExtras(f, slot, ground, pos, order, dt); else DrawDanger(f);
+            if (slot != null) DrawHeroExtras(f, slot, ground, pos, order, dt); else { DrawDanger(f); DrawStars(f, order); }
             KickDust(f, ground, live);
         }
 
@@ -239,7 +261,7 @@ namespace PencilCase.Game.Views
                     else if (beat.Moving)
                     {
                         var step = Mathf.Abs(Mathf.Sin(_walk * Mathf.PI * 2f));
-                        hop = step * (_rig.style == MoveStyle.Hopper ? 0.28f : 0.1f);
+                        hop = step * (_rig.style == MoveStyle.Hopper ? 0.28f : _rig.style == MoveStyle.Skater ? 0.02f : 0.1f);
                         sy = 1f + (step - 0.5f) * 0.05f; sx = 2f - sy; tilt = _rig.style == MoveStyle.Hero ? 2f : 8f;
                     }
                     else { sy = 1f + Mathf.Sin(_clock * 2.6f) * 0.018f; sx = 2f - sy; }
@@ -262,6 +284,12 @@ namespace PencilCase.Game.Views
                     hop = Mathf.Min(1.1f, f.StateTicks * 0.03f) * (f.StateTicks > 55 ? (70 - f.StateTicks) / 15f : 1f);
                     break;
             }
+            if (!f.IsHero)
+            {
+                if (_foe.Body) { tilt = _foe.Tilt; push = _foe.Push; hop = _foe.Hop; sx = 1f + _foe.Wide; sy = 1f + _foe.Tall; }
+                var flat = f.State == FighterState.Attack ? 0f : _splat * 0.34f; // An attack squashes it on its own.
+                sy -= flat; sx += flat * 0.8f; push -= _glint * 0.07f;
+            }
             // The whole body eases from pose to pose. Attacks change pose every few ticks, so a hard cut would jerk.
             if (!_posed) { _posed = true; _tilt = tilt; _sx = sx; _sy = sy; _push = push; _hop = hop; _roll = tumbling ? 1f : 0f; _face = f.Facing; }
             var ease = 1f - Mathf.Exp(-26f * live); var quick = 1f - Mathf.Exp(-40f * live);
@@ -281,12 +309,14 @@ namespace PencilCase.Game.Views
             // Rolls and tumbles turn around the middle; leaning turns around the feet.
             var mid = _rig.lift + _rig.artHeight * 0.45f;
             var lying = f.State == FighterState.Knockdown || f.State == FighterState.Downed || f.State == FighterState.Dead;
-            var low = lying ? _rig.artHeight * (OnBack && f.State != FighterState.Dead ? 0.02f : 0.12f) : 0f;
+            // Enemies are mostly round, and a ball lying on its side is as high as one standing up. Only slim ones sink down.
+            var sink = f.IsHero ? 0.12f : Mathf.Clamp(0.47f - 0.5f * _rig.texture.width / _rig.texture.height, 0f, 0.12f);
+            var low = lying ? _rig.artHeight * (OnBack && f.State != FighterState.Dead ? 0.02f : sink) : 0f;
             _pivot.position += (ViewMap.Upright * Vector3.up * (mid - low) - _pivot.rotation * Vector3.up * mid) * _roll;
             var bump = 1f + _pop * 0.1f;
             _pivot.localScale = new Vector3(_sx * bump * width, _sy * bump, 1f); // Everything inside faces right.
             var k = _rig.artHeight / _rig.texture.height;
-            _bodyRoot.localPosition = new Vector3(0, _rig.lift, 0);
+            _bodyRoot.localPosition = new Vector3(_rig.shift, _rig.lift, 0);
             _bodyRoot.localScale = new Vector3(_rig.artFacesLeft ? -k : k, k, 1f);
         }
 
@@ -297,21 +327,6 @@ namespace PencilCase.Game.Views
             {
                 tilt = _pose.Tilt; push = _pose.Push; hop = _pose.Hop;
                 sx = 1f + _pose.Squash; sy = 1f - _pose.Squash;
-                return;
-            }
-            if (id == MoveId.BruteSmash || id == MoveId.BossSlam)
-            {
-                // Crouch, leap at the end of the warning, then land flat exactly when the hit comes out.
-                var t = f.MoveTime / f.Move.Hits[0].From;
-                if (t < 0.6f) { sy = 1f - 0.2f * (t / 0.6f); sx = 2f - sy; push = Mathf.Sin(_clock * 60f) * 0.03f; }
-                else if (t < 1f) { var a = (t - 0.6f) / 0.4f; hop = Mathf.Sin(a * Mathf.PI) * (id == MoveId.BossSlam ? 1.5f : 1.1f); sy = 1.1f; sx = 0.92f; }
-                else { sy = 1f - 0.3f * beat.Strike; sx = 1f + 0.26f * beat.Strike; }
-                return;
-            }
-            if (id == MoveId.BossCharge)
-            {
-                if (beat.Wind > 0f) { tilt = -12f * beat.Wind; push = -0.25f * beat.Wind + Mathf.Sin(_clock * 55f) * 0.04f; }
-                else { tilt = 20f * beat.Strike; hop = Mathf.Abs(Mathf.Sin(_clock * 24f)) * 0.14f * beat.Strike; }
                 return;
             }
             // Quick jabs stay small and tidy; the big hits get the big movement.
@@ -326,11 +341,11 @@ namespace PencilCase.Game.Views
 
         private void PoseJoints(Fighter f, in Beat beat, PuppetMesh puppet, Bone[] bones, Part part)
         {
-            var middle = _rig.texture.width * 0.5f;
+            var middle = _rig.texture.width * 0.5f; var way = _rig.artFacesLeft ? 1f : -1f;
             for (var i = 0; i < bones.Length; i++)
             {
                 var b = bones[i];
-                var front = b.pivot.x < middle; // Art faces left.
+                var front = (b.pivot.x - middle) * way < 0f;
                 var stretch = 1f;
                 var a = 0f;
                 puppet.Drive[i] = 0f;
@@ -344,14 +359,47 @@ namespace PencilCase.Game.Views
                     case BoneRole.Wing: a = Wing(f, beat); break;
                     case BoneRole.Tail: a = Lying(f) ? 42f : Tail(f, beat, 0f); stretch = Lying(f) ? 1.25f : 1f + 0.08f * beat.Strike * beat.Tail; break;
                     case BoneRole.TailTip: a = Lying(f) ? 0f : Tail(f, beat, -0.9f) * 0.7f; break;
+                    case BoneRole.Ear: a = b.pivot.x < middle ? _foe.Ear * way : -_foe.Ear * way; break; // Both fold outwards.
+                    case BoneRole.Hat: a = _foe.Hat; break;
+                    case BoneRole.Hand: a = _foe.Hand; break; // It is on the trailing side, so up is the other way round.
+                    // These have been eased already. The board stays on the floor, whichever way the body leans.
+                    case BoneRole.Board: a = _foe.Board - Level() * _level; puppet.Drive[i] = Eased; break;
+                    case BoneRole.Reach: a = -_foe.Arm; stretch = 1f + _foe.Reach; puppet.Drive[i] = Eased; break;
+                    case BoneRole.Held: a = -_foe.Wrist; puppet.Drive[i] = Eased; break;
                 }
-                puppet.Target[i] = a * b.gain;
+                puppet.Target[i] = a * b.gain * way;
                 puppet.Stretch[i] = stretch;
             }
             var armed = Armed(part);
             puppet.Around = armed ? Mathf.Cos(_pose.Round * Mathf.PI) : 1f;
             // The far paw starts from behind the chest, so its shoulder has less room to move.
             puppet.Slide = !armed ? Vector2.zero : part.off ? _pose.Root * 0.4f : _pose.Root;
+        }
+
+        private const float Eased = 5000f;
+
+        /// <summary>How far the board has to turn to lie flat. More than the body leans, because the body is squashed as well.</summary>
+        private float Level() => Mathf.Atan2(Mathf.Sin(_tilt * Mathf.Deg2Rad) * _sx, Mathf.Cos(_tilt * Mathf.Deg2Rad) * _sy) * Mathf.Rad2Deg;
+
+        /// <summary>Moves a hat, an arm or whatever it holds as a whole. Their joints only turn them.</summary>
+        private void Hang(Piece p)
+        {
+            var at = p.Renderer.transform; var joint = p.Part.bones[0];
+            Vector2 Spot(Vector2 px) => new Vector2(px.x - _rig.texture.width * 0.5f, _rig.texture.height - px.y);
+            if (joint.role == BoneRole.Hat) { at.localPosition = new Vector3(0f, _foe.HatUp, 0f); return; }
+            if (joint.role != BoneRole.Reach && joint.role != BoneRole.Held) return;
+            // Going round the front of the body it gets shorter but bigger, like something swung toward the camera. Never a stub.
+            var turn = Mathf.Cos(_foe.Round * Mathf.PI); var side = turn < 0f ? Mathf.Min(turn, -0.55f) : Mathf.Max(turn, 0.55f);
+            var near = 1f + 0.4f * (1f - Mathf.Abs(turn));
+            var grip = Spot(joint.pivot); var to = grip;
+            if (joint.role == BoneRole.Held)
+            {
+                var hub = Spot(p.Part.hub); var a = (_rig.artFacesLeft ? -_foe.Arm : _foe.Arm) * Mathf.Deg2Rad; var arm = (grip - hub) * (1f + _foe.Reach);
+                to = hub + new Vector2((arm.x * Mathf.Cos(a) - arm.y * Mathf.Sin(a)) * turn, arm.x * Mathf.Sin(a) + arm.y * Mathf.Cos(a));
+            }
+            else side = turn; // The arm itself is behind the body by then.
+            at.localScale = new Vector3(side * near, near, 1f);
+            at.localPosition = new Vector3(to.x - grip.x * side * near, to.y - grip.y * near + _foe.Raise, 0f);
         }
 
         /// <summary>Parts are listed from back to front. Those behind the body leave room for a streak between them.</summary>
@@ -415,6 +463,7 @@ namespace PencilCase.Game.Views
         private float Leg(Fighter f, in Beat beat, Bone b, bool front)
         {
             var side = front ? -1f : 1f; // Front legs reach forward, back legs push back.
+            if (_foe.Body) return side * _foe.Step;
             switch (f.State)
             {
                 case FighterState.Attack:
@@ -567,19 +616,29 @@ namespace PencilCase.Game.Views
 
             var flashColor = Color.white;
             var flash = Mathf.Max(safe, _flash * (f.Armored ? 0.3f : 0.6f)); // The boss is hit constantly, so it only glints.
+            if (_glint > 0f && _flash <= 0f) { flash = _glint * 0.24f; flashColor = new Color(0.72f, 0.75f, 0.82f); }
             if (f.Telegraphing)
             {
                 var near = f.MoveTime / f.Move.Hits[0].From;
-                if (_flash <= 0f) flashColor = new Color(1f, 0.22f, 0.18f);
-                flash = Mathf.Max(flash, 0.08f + 0.4f * near * Mathf.Abs(Mathf.Sin(f.MoveTime * 0.35f)));
+                // Flickers while a hit can still stop it, and burns steadily once it can not.
+                var sure = f.Move.CommitFrom > 0f && f.MoveTime >= f.Move.CommitFrom;
+                var glow = sure ? 0.46f + 0.05f * Mathf.Sin(f.MoveTime * 0.9f) : 0.08f + 0.4f * near * Mathf.Abs(Mathf.Sin(f.MoveTime * 0.35f));
+                if (_flash <= 0f && glow > flash) flashColor = new Color(1f, 0.22f, 0.18f);
+                flash = Mathf.Max(flash, glow);
             }
+            else if (f.State == FighterState.Roar)
+            {
+                flashColor = new Color(0.95f, 0.12f, 0.35f);
+                flash = Mathf.Max(flash, 0.22f + 0.22f * Mathf.Sin(f.StateTicks * 0.5f));
+            }
+            else if (f.Enraged && flash < 0.1f && f.State != FighterState.Tired) { flashColor = new Color(0.95f, 0.12f, 0.35f); flash = 0.1f; }
 
             _blinkIn -= Time.deltaTime;
             if (_blinkIn < -0.12f) _blinkIn = Random.Range(2f, 5f);
-            var shut = _blinkIn < 0f || f.State == FighterState.Hitstun || f.State == FighterState.Launched || f.State == FighterState.Knockdown || f.State == FighterState.Downed;
+            var shut = _blinkIn < 0f || f.State == FighterState.Hitstun || f.State == FighterState.Launched || f.State == FighterState.Knockdown || f.State == FighterState.Downed || f.State == FighterState.Tired;
             Fill(_bodyBlock, shut && _rig.blink != null ? _rig.blink : _rig.texture, c, flash, flashColor);
             _body.SetPropertyBlock(_bodyBlock);
-            foreach (var p in _pieces) { Fill(p.Block, p.Part.striking != null && Armed(p.Part) && (f.MoveTime < f.Move.Hits[0].To || Mathf.Abs(Weapon(p.Part)) > 6f) ? p.Part.striking : p.Part.texture, c, flash, flashColor); p.Renderer.SetPropertyBlock(p.Block); }
+            foreach (var p in _pieces) { Fill(p.Block, p.Part.striking != null && (_foe.Empty || Armed(p.Part) && (f.MoveTime < f.Move.Hits[0].To || Mathf.Abs(Weapon(p.Part)) > 6f)) ? p.Part.striking : p.Part.texture, c, flash, flashColor); p.Renderer.SetPropertyBlock(p.Block); }
             if (_limbs.Length == 0) return;
             var ink = Color.white; ink.a = c.a;
             Fill(_limbBlock, _art.limb, ink, flash, flashColor);
@@ -598,9 +657,20 @@ namespace PencilCase.Game.Views
             if (f.State == FighterState.Attack) foreach (var h in f.Move.Hits) if (f.IsActive(h)) live = h;
             if (_act != null || _streak > 0f) { DrawStreak(f, live, pos, order, dt); return; }
             // The boss's own moves are big enough to read without a swing drawn on top.
-            _swing.enabled = live != null && !f.Armored && f.Move.Id != MoveId.BruteSmash;
+            var round = live != null && f.Move.Id == MoveId.CaptainSweep;
+            _swing.enabled = live != null && (round || f.IsHero || f.Move.Id == MoveId.GruntSwing);
             if (!_swing.enabled) return;
             var box = f.HitBox(live);
+            if (round)
+            {
+                // Lies flat, because this one goes right across the floor in front of it. It is as deep as the hit.
+                var open = Mathf.Clamp01((f.MoveTime - live.From + 1f) / 4f);
+                _swing.transform.SetPositionAndRotation(new Vector3(pos.x + box.Half.X * 1.25f * f.Facing, _floor + 0.75f, box.Center.Z), ViewMap.Flat);
+                Draw.Size(_swing, box.Half.X * 1.7f, box.Half.Z * 2.7f * Mathf.Lerp(0.6f, 1f, open));
+                if (f.Facing < 0) _swing.transform.localScale = Vector3.Scale(_swing.transform.localScale, new Vector3(-1f, 1f, 1f));
+                _swing.color = new Color(1f, 0.85f, 0.35f, 0.9f); _swing.sortingOrder = order - 20;
+                return;
+            }
             // The leading edge of the arc is the real reach of the attack.
             var high = box.Half.Y * 2.2f; var wide = high * 0.42f;
             var front = new Vector3((box.Half.X - wide * 0.45f) * f.Facing, 0f, 0f);
@@ -645,7 +715,7 @@ namespace PencilCase.Game.Views
             _struck = true;
             var tip = at + new Vector3(wide * 0.3f * f.Facing, 0f, 0f);
             foreach (var c in _rig.sparks) _effects.Sparkles(tip, 1, c);
-            if (_act.Stomp && !f.Airborne) _effects.Dust(new Vector3(pos.x + 0.5f * f.Facing, 0f, pos.z), 1.2f * f.Facing, 4);
+            if (_act.Stomp && !f.Airborne) _effects.Dust(new Vector3(pos.x + 0.5f * f.Facing, _floor, pos.z), 1.2f * f.Facing, 4);
         }
 
         private void Streak(SpriteRenderer r, Sprite sprite, Vector3 at, float wide, float high, bool left, bool up, int order)
@@ -690,23 +760,72 @@ namespace PencilCase.Game.Views
         /// <summary>The red floor area is the real hit area, so what a child sees is exactly what is dangerous.</summary>
         private void DrawDanger(Fighter f)
         {
-            _danger.enabled = _dangerFill.enabled = f.Telegraphing;
-            if (!f.Telegraphing) return;
+            // A leap marks where it comes down and stays until it does. What a thrown thing hits is marked by the thing itself.
+            var leap = f.State == FighterState.Attack && f.Move != null && f.Move.LeapY > 0f && (f.Telegraphing || f.Airborne);
+            var shown = leap || (f.Telegraphing && !f.Move.ThrowOnly);
+            for (var i = 0; i < _danger.Length; i++) _danger[i].enabled = _dangerFill[i].enabled = shown && i == 0;
+            if (!shown) return;
             var h = f.Move.Hits[0];
+            if (leap)
+            {
+                var flight = 2f * f.Move.LeapY / _config.content.Tuning.Gravity * 60f; var at = ViewMap.World(f.Aim); var size = new Vector2(h.Half.X * 2f, h.Half.Z * 2f);
+                var soon = Mathf.Clamp01(f.MoveTime / (h.From + flight));
+                Lay(_danger[0], at, size, 0.6f + 0.3f * Mathf.Abs(Mathf.Sin(f.MoveTime * 0.3f)));
+                Lay(_dangerFill[0], at, Vector2.Max(size * soon, new Vector2(0.81f, 0.81f)), 0.75f * Mathf.Clamp01(soon * 3f));
+                return;
+            }
             var box = f.HitBox(h);
-            var travel = f.Move.LungeSpeed * Mathf.Max(0f, f.Move.LungeTo - f.Move.LungeFrom) / 60f;
-            var back = box.Center.X - box.Half.X * f.Facing;
-            var length = box.Half.X * 2f + travel;
-            var near = Mathf.Clamp01(f.MoveTime / h.From);
-            Lay(_danger, back, length, box, f.Facing, 0.55f + 0.3f * Mathf.Abs(Mathf.Sin(f.MoveTime * 0.3f)));
-            Lay(_dangerFill, back, Mathf.Max(0.85f, length * near), box, f.Facing, 0.75f);
+            var near = Mathf.Clamp01(f.MoveTime / h.From); var strength = 0.55f + 0.3f * Mathf.Abs(Mathf.Sin(f.MoveTime * 0.3f));
+            if (Sim != null) _path.Plan(f, Sim);
+            else
+            {
+                float back = box.Center.X - box.Half.X * f.Facing, travel = f.Move.LungeSpeed * Mathf.Max(0f, f.Move.LungeTo - f.Move.LungeFrom) / 60f;
+                _path.Stretches.Clear();
+                _path.Stretches.Add(new DangerPath.Stretch { X0 = back, X1 = back + (box.Half.X * 2f + travel) * f.Facing, Y0 = _floor, Y1 = _floor });
+            }
+            var total = 0f; foreach (var p in _path.Stretches) total += Mathf.Abs(p.X1 - p.X0);
+            var filled = Mathf.Max(0.85f, total * near); // Runs along the whole way, from one piece into the next.
+            for (var i = 0; i < _path.Stretches.Count && i < _danger.Length; i++)
+            {
+                var p = _path.Stretches[i]; var length = Mathf.Abs(p.X1 - p.X0); var share = Mathf.Clamp01(filled / length);
+                filled -= length;
+                _danger[i].enabled = true; _dangerFill[i].enabled = share > 0f;
+                Lay(_danger[i], p, 1f, box, strength);
+                if (share > 0f) Lay(_dangerFill[i], p, share, box, 0.75f);
+            }
         }
 
-        private static void Lay(SpriteRenderer r, float back, float length, Box box, int facing, float strength)
+        /// <summary>Lies on its stretch of floor, tilted along with it on a ramp.</summary>
+        private static void Lay(SpriteRenderer r, in DangerPath.Stretch p, float share, Box box, float strength)
         {
-            r.transform.SetPositionAndRotation(new Vector3(back + length * 0.5f * facing, 0f, box.Center.Z), ViewMap.Flat);
-            r.size = new Vector2(length, box.Half.Z * 2f);
+            var from = new Vector3(p.X0, p.Y0, box.Center.Z); var to = Vector3.Lerp(from, new Vector3(p.X1, p.Y1, box.Center.Z), share);
+            Lay(r, (from + to) * 0.5f, new Vector2(Vector3.Distance(from, to), box.Half.Z * 2f), strength);
+            r.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan((p.Y1 - p.Y0) / (p.X1 - p.X0)) * Mathf.Rad2Deg) * ViewMap.Flat;
+        }
+
+        private static void Lay(SpriteRenderer r, Vector3 at, Vector2 size, float strength)
+        {
+            r.transform.SetPositionAndRotation(at, ViewMap.Flat);
+            r.size = size;
             r.color = new Color(1f, 1f, 1f, strength);
+        }
+
+        /// <summary>Stars circle over the head of anyone who can not defend itself, faster and more of them when it is dizzy.</summary>
+        private void DrawStars(Fighter f, int order)
+        {
+            var many = f.State != FighterState.Tired ? 0 : f.Dizzy ? 5 : 3;
+            var grow = Mathf.Clamp01(f.StateTicks / 8f) * Mathf.Clamp01((f.TiredFor > 0 ? f.TiredFor - f.StateTicks : 60) / 10f);
+            var top = many == 0 ? Vector3.zero : _pivot.TransformPoint(new Vector3(0f, _rig.lift + _rig.artHeight, 0f)) + ViewMap.Upright * Vector3.up * 0.16f;
+            var wide = 0.32f + _rig.artHeight * 0.16f; var size = 0.24f + _rig.artHeight * 0.07f;
+            for (var i = 0; i < _stars.Length; i++)
+            {
+                var s = _stars[i]; s.enabled = i < many;
+                if (!s.enabled) continue;
+                var a = _clock * (f.Dizzy ? 7.5f : 3.6f) + i * Mathf.PI * 2f / many; var near = -Mathf.Sin(a); // 1 at the front of the circle.
+                s.transform.SetPositionAndRotation(top + ViewMap.Upright * new Vector3(Mathf.Cos(a) * wide, -near * wide * 0.3f, 0f), ViewMap.Upright * Quaternion.Euler(0f, 0f, Mathf.Sin(_clock * 5f + i) * 18f));
+                Draw.Size(s, size * grow * (1f + near * 0.16f), size * grow * (1f + near * 0.16f));
+                s.sortingOrder = order + (near > 0f ? 14 : -14);
+            }
         }
 
         private void KickDust(Fighter f, Vector3 ground, float dt)
@@ -714,6 +833,13 @@ namespace PencilCase.Game.Views
             if (dt > 0f)
             {
                 if (_wasAirborne && !f.Airborne) _effects.Dust(ground, 0f, f.Armored ? 6 : 3);
+                var heavy = f.State == FighterState.Attack && (f.Move.Id == MoveId.BruteSmash || f.Move.Id == MoveId.BossSlam || f.Move.Id == MoveId.BossInkSlam || f.Move.Id == MoveId.CaptainSlam);
+                if (heavy && !_boomed && f.MoveTime >= f.Move.Hits[0].From)
+                {
+                    var ahead = ground + new Vector3(f.Facing * (f.Move.Hits[0].Offset.X + f.Move.Hits[0].Half.X * 0.4f), 0f, 0f);
+                    _effects.Dust(ahead, 2.2f * f.Facing, f.Armored ? 6 : 4); _effects.Dust(ground, -1.6f * f.Facing, 3);
+                }
+                _boomed = heavy && f.MoveTime >= f.Move.Hits[0].From;
                 if (f.State == FighterState.Dodge && _was != FighterState.Dodge && !f.Airborne) _effects.Dust(ground, -f.Vel.X * 0.15f, 4);
                 var rushing = f.State == FighterState.Attack && !f.Airborne && Mathf.Abs(f.Vel.X) > 8f;
                 _dust -= dt * (rushing ? 4f : 1f);

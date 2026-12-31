@@ -82,7 +82,8 @@ namespace PencilCase.Sim
             f.MaxHp = t.MaxHp;
             f.Hp = t.MaxHp * hpShare;
             f.Stats = sim.Heroes[s.HeroIndex];
-            f.Pos = new Vec3(at.X, 3f, at.Z);
+            f.Ground = sim.Stage.Terrain.Floor(at.X, at.Z);
+            f.Pos = new Vec3(at.X, f.Ground + 3f, at.Z);
             f.Vel = new Vec3(0, 0, 0);
             f.Facing = 1;
             f.Invuln = t.DropInInvuln;
@@ -98,7 +99,7 @@ namespace PencilCase.Sim
         private static Vec3 FreeSpot(PlayerSlot s, GameSim sim)
         {
             var t = sim.Tuning;
-            float x = sim.Stage.CameraX - 4f, z = t.Depth * 0.5f;
+            float x = sim.Stage.CameraX - 4f, z = sim.Stage.Terrain.Middle(sim.Stage.CameraX - 4f);
             foreach (var o in sim.Slots) if (o != s && o.Standing) { x = o.Body.Pos.X; z = o.Body.Pos.Z; break; }
             var edge = t.HalfWidth - s.Body.BodyHalf.X - t.EdgeMargin;
             for (var step = 0; step < 12; step++)
@@ -125,7 +126,7 @@ namespace PencilCase.Sim
             f.Set(FighterState.Free);
             f.Freeze = 0; f.FreezeCooldown = 0; f.Invuln = 0; f.ComboHits = 0; f.JuggleDone = false;
             f.AirJumps = t.AirJumps; f.SinceHitstun = 9999; f.SinceDodgeInvuln = 9999;
-            f.ComboNext = MoveId.Jab1; f.ComboMemory = 0; f.SlideZ = 0;
+            f.ComboNext = MoveId.Jab1; f.ComboMemory = 0; f.SlideZ = 0; f.GlideX = f.GlideZ = 0;
         }
 
         /// <summary>One pickup heals everyone who is standing, so there is never a reason to race for it.</summary>

@@ -1,0 +1,282 @@
+using System;
+using NUnit.Framework;
+
+namespace PencilCase.Sim.Tests
+{
+    /// <summary>The ground, the things on it and the things that fly over it.</summary>
+    public class LevelTests
+    {
+        private static BlockDef Box(float x0, float x1, float z0, float z1, float top0, float top1 = -1f) =>
+            new BlockDef { X0 = x0, X1 = x1, Z0 = z0, Z1 = z1, Top0 = top0, Top1 = top1 < 0f ? top0 : top1 };
+
+        /// <summary>A hero at X -4 on a flat floor with the given things on it.</summary>
+        private static Rig On(params BlockDef[] blocks) => Rig.Empty(1, c => c.Stage = EnemyTests.Field(blocks));
+
+        [Test]
+        public void TheLevelHasNoHolesAndNoStepTooHigh()
+        {
+            var c = DefaultContent.Create();
+            Assert.IsNull(c.Validate());
+            var ground = new Terrain(c.Stage, c.Tuning.Depth); var last = ground.CameraHeight(-10f);
+            for (var x = -12f; x < 176f; x += 0.05f)
+            {
+                for (var z = ground.ZMin(x); z <= ground.ZMax(x); z += 0.1f) Assert.That(ground.Floor(x, z), Is.InRange(0f, 6f));
+                var height = ground.CameraHeight(x);
+                if (x > -10f) Assert.Less(Math.Abs(height - last), 0.04f, "the camera jumps at " + x);
+                last = height;
+            }
+        }
+
+        [Test]
+        public void ALevelThatWouldTrapPlayersIsRefused()
+        {
+            void Bad(Action<GameContent> edit, string why) { var c = DefaultContent.Create(); edit(c); StringAssert.Contains(why, c.Validate() ?? "nothing"); }
+            Bad(c => c.Stage.Blocks[0].Top0 = c.Stage.Blocks[0].Top1 = 9f, "too high");
+            Bad(c => c.Stage.Ground[9].Y = 3f, "too high");
+            Bad(c => c.Stage.Ground[3].ZMax = 1f, "no room");
+            Bad(c => c.Stage.Ground[c.Stage.Ground.Length - 1].X = 163f, "reach past");
+            Bad(c => c.Hazards = new HazardDef[0], "is not defined");
+        }
+
+        [Test]
+        public void WallsStopFeetButNotJumps()
+        {
+            var r = On(Box(-2f, 3f, 0f, 5.5f, 1.3f)); var f = r.Body();
+            for (var t = 0; t < 60; t++) r.Press(Btn.None, 1);
+            Assert.Less(f.Pos.X, -2f); Assert.AreEqual(0f, f.Pos.Y);
+            r.Press(Btn.Jump, 1); for (var t = 0; t < 40; t++) r.Press(Btn.None, 1);
+            Assert.AreEqual(1.3f, f.Pos.Y, 0.001f, "a single jump gets onto it"); Assert.IsFalse(f.Airborne);
+            for (var t = 0; t < 60; t++) r.Press(Btn.None, 1);
+            Assert.AreEqual(0f, f.Pos.Y, "and walking off it simply lands on the floor"); Assert.Greater(f.Pos.X, 3f);
+            Assert.AreEqual(100f, f.Hp);
+        }
+
+        [Test]
+        public void TheWholeBodyStopsAtAPropFromEverySide([Values(1, -1)] int side, [Values(0, 1, 2, 3)] int hero)
+        {
+            // The real eraser and pencil sizes.
+            foreach (var box in new[] { Box(-1f, 0.8f, 2f, 3.1f, 1.1f), Box(-1f, -0.5f, 0f, 3.4f, 0.6f) })
+            {
+                var r = On(box); var f = r.Body(); f.Stats = r.Sim.Heroes[hero];
+                f.Pos = new Vec3(side > 0 ? -4f : 4f, 0, 2.6f);
+                for (var t = 0; t < 120; t++) { r.Press(Btn.None, side); Clear(); }
+                Assert.Less(Math.Abs(f.Pos.X - (side > 0 ? box.X0 : box.X1)), f.Girth + 0.15f, "but it gets right up to it");
+                // Jumping on and walking off again ends up next to it, not in it.
+                r.Press(Btn.Jump, side); for (var t = 0; t < 90; t++) r.Press(Btn.None, side);
+                r.Tick(20); Clear();
+                Assert.Greater((f.Pos.X - (box.X0 + box.X1) * 0.5f) * side, 0f, "a jump gets over");
+
+                void Clear() => Assert.IsTrue(f.Pos.X + f.Girth <= box.X0 + 0.11f || f.Pos.X - f.Girth >= box.X1 - 0.11f, $"inside {box.X0}..{box.X1} at {f.Pos}");
+            }
+        }
+
+        [Test]
+        public void RampsAndLowEdgesAreJustWalkedOver()
+        {
+            var r = On(Box(-3f, 0f, 0f, 5.5f, 0f, 1.4f), Box(0f, 1f, 0f, 5.5f, 1.4f), Box(2f, 3f, 0f, 5.5f, 0.4f)); var f = r.Body();
+            for (var t = 0; t < 40; t++) { r.Press(Btn.None, 1); Assert.IsFalse(f.Airborne, "feet stay on the ramp"); }
+            Assert.AreEqual(1.4f, f.Pos.Y, 0.5f);
+            for (var t = 0; t < 40; t++) r.Press(Btn.None, 1);
+            Assert.Greater(f.Pos.X, 2f);
+        }
+
+        [Test]
+        public void TheRampsInTheLevelCanBeWalkedUp()
+        {
+            var c = DefaultContent.Create(); var ramps = 0;
+            foreach (var b in c.Stage.Blocks)
+            {
+                if (b.Top0 == b.Top1) continue;
+                ramps++;
+                var r = new Rig(1, false, 1, x => x.Stage = c.Stage); var f = r.Body(); f.Invuln = 9999; var up = b.Top1 > b.Top0 ? 1 : -1;
+                typeof(StageDirector).GetProperty("CameraX").SetValue(r.Sim.Stage, (b.X0 + b.X1) * 0.5f);
+                f.Pos = new Vec3(up > 0 ? b.X0 - 1.2f : b.X1 + 1.2f, 0, (b.Z0 + b.Z1) * 0.5f); Motor.Clamp(f, r.Sim);
+                for (var t = 0; t < 75; t++) r.Press(Btn.None, up);
+                Assert.AreEqual(Math.Max(b.Top0, b.Top1), f.Pos.Y, 0.01f, $"ramp at {b.X0}");
+            }
+            Assert.AreEqual(3, ramps);
+        }
+
+        [Test]
+        public void WhoeverTheScreenEdgePushesIntoAPropEndsUpOnTop()
+        {
+            var r = On(Box(-3f, -1f, 0f, 5.5f, 1.3f)); var f = r.Body();
+            f.Pos.X = -2f; Motor.Clamp(f, r.Sim);
+            Assert.AreEqual(1.3f, f.Pos.Y, 0.001f); Assert.IsFalse(f.Airborne);
+        }
+
+        [Test]
+        public void EnemiesHopOverWhateverIsInTheirWay([Values(EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Captain, EnemyKind.Boss)] EnemyKind kind)
+        {
+            var r = On(Box(-1f, 0.5f, 0f, 5.5f, 1.4f)); r.Body().Invuln = 99999;
+            var e = r.AddEnemy(kind, 6.5f); e.Cooldown = 0;
+            var near = 99f;
+            for (var t = 0; t < 900; t++) { r.Body().Invuln = 9; r.Tick(); near = Math.Min(near, Math.Abs(e.Pos.X - r.Body().Pos.X)); }
+            Assert.Less(near, 2.8f);
+        }
+
+        [Test]
+        public void NotEvenAPaperclipHoldsAnEnemyUp([Values(EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Captain, EnemyKind.Boss)] EnemyKind kind, [Values(6f, -6f)] float from)
+        {
+            var r = On(Box(from > 0 ? -1f : -7.2f, from > 0 ? -0.65f : -6.85f, 0f, 5.5f, 0.9f)); var f = r.Body(); f.Pos.X = -4f;
+            var e = r.AddEnemy(kind, from); e.EnterTicks = 180; e.Cooldown = 0; var near = 99f;
+            for (var t = 0; t < 600; t++) { f.Invuln = 9; r.Tick(); near = Math.Min(near, Math.Abs(e.Pos.X - f.Pos.X)); }
+            Assert.Less(near, 2.2f);
+        }
+
+        [Test]
+        public void EnemiesOnLedgesCanBePunchedFromBelow()
+        {
+            var c = DefaultContent.Create(); var checkedAny = false;
+            foreach (var a in c.Arenas) foreach (var w in a.Waves) foreach (var g in w.Groups)
+            {
+                if (!g.Drop) continue;
+                foreach (var b in c.Stage.Blocks)
+                {
+                    if (a.LockX + g.X < b.X0 || a.LockX + g.X > b.X1 || g.Z < b.Z0 || g.Z > b.Z1) continue;
+                    checkedAny = true;
+                    Assert.Less(g.Z - (b.Z0 - 0.15f) + 0.25f, 0.6f + c.Enemy(g.Kind).BodyHalf.Z, a.Name);
+                }
+            }
+            Assert.IsTrue(checkedAny);
+        }
+
+        [Test]
+        public void PushingAlongTheScreenEdgeDoesNotClimbAProp()
+        {
+            var r = On(Box(-7.5f, -6.4f, 0f, 2f, 1.2f)); var f = r.Body(); f.Pos = new Vec3(-6.5f, 0, 3f);
+            for (var t = 0; t < 90; t++) { r.Press(Btn.None, -1, -1); Assert.AreEqual(0f, f.Pos.Y); }
+        }
+
+        [Test]
+        public void ThePadReachesTheBridge()
+        {
+            var r = Rig.Empty(1, c => { c.Stage = EnemyTests.Field(Box(-2f, 3f, 3.5f, 5.5f, 1.4f)); c.Stage.Pads = new[] { new PadDef { X = -3.6f, Z = 4.5f } }; });
+            var f = r.Body(); f.Pos = new Vec3(-5f, 0, 4.5f);
+            for (var t = 0; t < 75; t++) r.Press(Btn.None, 1);
+            Assert.AreEqual(1, r.Count(SimEventType.Bounced));
+            Assert.AreEqual(1.4f, f.Pos.Y, 0.001f);
+        }
+
+        [Test]
+        public void GlueSlowsWalkingButNotDodging()
+        {
+            float Travel(bool glue, Btn b)
+            {
+                var r = Rig.Empty(1, c => { c.Stage = EnemyTests.Field(); if (glue) c.Stage.Surfaces = new[] { new SurfaceDef { Kind = SurfaceKind.Glue, X = 0, Z = 2.75f, HalfX = 50, HalfZ = 50 } }; });
+                var from = r.Body().Pos.X;
+                r.Press(b, 1); for (var t = 0; t < 14; t++) r.Press(Btn.None, 1);
+                return r.Body().Pos.X - from;
+            }
+            Assert.Less(Travel(true, Btn.None), Travel(false, Btn.None) * 0.7f);
+            Assert.AreEqual(Travel(false, Btn.Guard), Travel(true, Btn.Guard), 0.01f);
+        }
+
+        [Test]
+        public void WetPaintKeepsFeetSliding()
+        {
+            var r = Rig.Empty(1, c => { c.Stage = EnemyTests.Field(); c.Stage.Surfaces = new[] { new SurfaceDef { Kind = SurfaceKind.Paint, X = 0, Z = 2.75f, HalfX = 50, HalfZ = 50 } }; });
+            for (var t = 0; t < 60; t++) r.Press(Btn.None, 1);
+            var x = r.Body().Pos.X; r.Tick(20);
+            Assert.Greater(r.Body().Pos.X, x + 0.5f, "it does not stop at once");
+            r.Tick(120); x = r.Body().Pos.X; r.Tick(30);
+            Assert.AreEqual(x, r.Body().Pos.X, 0.05f, "but it does stop");
+        }
+
+        [Test]
+        public void ACrayonBoxBreaksAndGivesItsHeart()
+        {
+            var box = Box(-3f, -1.8f, 2f, 3.5f, 1.2f); box.Hits = 3; box.Heart = true;
+            var r = On(box); var f = r.Body();
+            for (var t = 0; t < 150; t++) r.Press(t % 8 == 0 ? Btn.Attack : Btn.None);
+            Assert.AreEqual(2, r.Count(SimEventType.BlockHit)); Assert.AreEqual(1, r.Count(SimEventType.BlockBroken));
+            Assert.AreEqual(1, r.Sim.Stage.Pickups.Count);
+            r.HurtHero(0, 50); for (var t = 0; t < 60; t++) r.Press(Btn.None, 1);
+            Assert.Greater(f.Pos.X, -1.8f, "nothing is in the way any more"); Assert.Greater(f.Hp, 50f);
+        }
+
+        [Test]
+        public void ABrokenBoxIsWholeAgainInTheNextRun()
+        {
+            var box = Box(-3f, -1.8f, 2f, 3.5f, 1.2f); box.Hits = 1;
+            var r = On(box); r.Press(Btn.Attack); r.Tick(10);
+            Assert.IsTrue(r.Sim.Stage.Terrain.Blocks[0].Broken);
+            r.Sim.Stage.Restart(false);
+            Assert.IsFalse(r.Sim.Stage.Terrain.Blocks[0].Broken);
+        }
+
+        [Test]
+        public void JumpingClearsMarkersPlanesAndInk([Values(HazardKind.Marker, HazardKind.PaperPlane, HazardKind.InkWave)] HazardKind kind, [Values(true, false)] bool jump)
+        {
+            var r = On(); var f = r.Body(); var from = r.Sim.Hazards.Count;
+            if (kind == HazardKind.InkWave)
+            {
+                var boss = r.AddEnemy(EnemyKind.Boss, 7f); boss.Facing = 1; boss.StartMove(boss.Def.Moves[2]); boss.MoveTime = boss.Move.Hits[0].From - 1f;
+            }
+            else HazardRules.Roll(kind, f.Pos.Z, r.Sim);
+            r.Tick(2); Assert.AreEqual(from + 1, r.Sim.Hazards.Count);
+            for (var t = 0; t < 290 && r.Sim.Hazards.Count > 0; t++)
+            {
+                var h = r.Sim.Hazards[0];
+                var gap = kind == HazardKind.InkWave ? h.Pos.X - f.Pos.X - h.Radius : h.Pos.X - f.Pos.X;
+                r.Press(jump && !f.Airborne && gap > 0f && gap < 2f ? Btn.Jump : Btn.None);
+            }
+            Assert.AreEqual(!jump, f.Hp < 100f);
+        }
+
+        [Test]
+        public void ChalkShowsWhereItLandsAndCanBeHitAway()
+        {
+            foreach (var bat in new[] { false, true })
+            {
+                var r = On(); var f = r.Body(); var tosser = r.AddEnemy(EnemyKind.Tosser, 6f); tosser.TargetId = 1; tosser.Retarget = 9999;
+                tosser.StartMove(tosser.Def.Moves[0]); tosser.MoveTime = tosser.Move.Hits[0].From - 1f;
+                r.Tick(2);
+                var chalk = r.Sim.Hazards[0];
+                Assert.AreEqual(f.Pos.X, chalk.Target.X, 0.01f);
+                for (var t = 0; t < 60; t++) r.Press(bat && chalk.Age == chalk.Def.Life - 14 ? Btn.Attack : Btn.None);
+                Assert.AreEqual(bat ? 1 : 0, r.Count(SimEventType.HazardBatted));
+                Assert.AreEqual(bat, f.Hp >= 100f);
+            }
+        }
+
+        [Test]
+        public void NothingInTheAirSurvivesAnUltimateOrAContinue()
+        {
+            var r = On(); r.AddEnemy(EnemyKind.Dummy, 3f);
+            HazardRules.Roll(HazardKind.Marker, 2.7f, r.Sim); r.Slot().Meter = 100; r.Press(Btn.Special); r.Tick(41);
+            Assert.AreEqual(0, r.Sim.Hazards.Count);
+            HazardRules.Roll(HazardKind.Marker, 2.7f, r.Sim); r.HurtHero(0, 1000); r.Tick(70); r.Press(Btn.Attack);
+            Assert.AreEqual(GamePhase.Playing, r.Sim.Phase); Assert.AreEqual(0, r.Sim.Hazards.Count);
+        }
+
+        [Test]
+        public void TheTrainingRoomIsFlatAndEmpty()
+        {
+            var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), 1, true);
+            Assert.IsTrue(sim.Stage.Terrain.Flat); Assert.AreEqual(0, sim.Stage.Terrain.Blocks.Length + sim.Stage.Pads.Length + sim.Stage.Surfaces.Length);
+        }
+
+        /// <summary>What this whole change was about. Before it, someone who only mashed took next to no damage before the boss.</summary>
+        [Test]
+        public void MashingAloneGetsPunishedMoreAndMoreAlongTheWay()
+        {
+            var early = 0f; var late = 0f;
+            for (uint seed = 1; seed <= 4; seed++)
+            {
+                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed); sim.Join(0);
+                var cmd = new PlayerCommand[4];
+                for (var t = 0; t < 60 * 60 * 12 && sim.Phase != GamePhase.Results; t++)
+                {
+                    cmd[0] = Bots.OnlyMash(sim, sim.Slots[0], t);
+                    var arena = sim.Stage.ArenaIndex; sim.Tick(cmd);
+                    foreach (var e in sim.Events) if (e.Type == SimEventType.Hit && e.Id == 1) { if (arena < 2) early += e.Value / 4f; else if (arena < 6) late += e.Value / 4f; }
+                }
+                Assert.AreEqual(GamePhase.Results, sim.Phase, "and it can still be finished");
+            }
+            TestContext.WriteLine($"first two fights {early:0}, next four {late:0}");
+            Assert.That(early, Is.InRange(8f, 80f), "a warm-up, but not nothing");
+            Assert.Greater(late, 120f);
+        }
+    }
+}

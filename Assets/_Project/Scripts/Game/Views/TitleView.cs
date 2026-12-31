@@ -7,13 +7,13 @@ namespace PencilCase.Game.Views
 {
     /// <summary>
     /// The scene behind the logo: the heroes take turns showing off while The Scribbler gloats over the pencil
-    /// case. When someone presses start, the villains run for it. Only a show; the rules know nothing about it.
+    /// case. When someone presses start, the scene clears for the real thing. Only a show; the rules know nothing about it.
     /// </summary>
     public sealed class TitleView : MonoBehaviour
     {
         private sealed class Actor { public Fighter Body; public PlayerSlot Slot; public FighterView View; }
 
-        private const float Tick = 1f / 60f, EscapeSeconds = 2.2f;
+        private const float Tick = 1f / 60f;
         private static readonly MoveId[] Tricks = { MoveId.Finisher, MoveId.None, MoveId.Launcher, MoveId.Sweep };
 
         private GameConfig _config;
@@ -21,7 +21,7 @@ namespace PencilCase.Game.Views
         private readonly List<Actor> _heroes = new List<Actor>();
         private readonly List<Actor> _villains = new List<Actor>();
         private SpriteRenderer _case, _caseShadow;
-        private float _time, _show, _escape;
+        private float _time, _show;
         private int _turn;
         private bool _wasOn;
 
@@ -31,16 +31,15 @@ namespace PencilCase.Game.Views
             _effects = new Effects(transform, config.art);
         }
 
-        /// <summary>Call every frame. Builds the scene when the title appears and clears it after the escape.</summary>
+        /// <summary>Call every frame. Builds the scene when the title appears and clears it when the game begins.</summary>
         public void Render(bool onTitle)
         {
             var dt = Mathf.Min(Time.deltaTime, 0.1f);
             if (onTitle && !_wasOn) Build();
-            if (!onTitle && _wasOn) Escape();
+            if (!onTitle && _wasOn) Leave();
             _wasOn = onTitle;
             _effects.Step(dt);
             if (_villains.Count == 0) return;
-            if (!onTitle && (_escape -= dt) <= 0f) { Clear(); return; }
 
             _show += dt;
             if (onTitle && _show > 1.7f) { _show = 0f; Perform(_heroes[_turn++ % _heroes.Count]); }
@@ -137,18 +136,11 @@ namespace PencilCase.Game.Views
             Draw.Size(_caseShadow, 1.7f, 0.8f);
         }
 
-        private void Escape()
+        /// <summary>The real heroes are dropping in now, so their stand-ins leave in a puff. CameoView shows the villain running off with the case.</summary>
+        private void Leave()
         {
-            _escape = EscapeSeconds;
-            // The real heroes are dropping in now, so their stand-ins leave in a puff.
-            foreach (var a in _heroes) { _effects.Sparkles(ViewMap.World(a.Body.Pos) + Vector3.up, 6, Color.white); Destroy(a.View.gameObject); }
-            _heroes.Clear();
-            foreach (var a in _villains)
-            {
-                a.Body.Set(FighterState.Free);
-                a.Body.Facing = 1;
-                a.Body.Vel = new Vec3(a.Body.Def.Kind == EnemyKind.Boss ? 7f : 10f, 0, 0);
-            }
+            foreach (var a in _heroes) _effects.Sparkles(ViewMap.World(a.Body.Pos) + Vector3.up, 6, Color.white);
+            Clear();
         }
 
         private void Clear()

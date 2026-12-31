@@ -34,10 +34,10 @@ namespace PencilCase.Sim.Tests
         public void ARealDepartureEasesTheFightOnce()
         {
             var r = BossRig(4); var boss = Boss(r); var max = boss.MaxHp;
-            Assert.AreEqual(650 * 2.35f, max, 0.1f);
+            Assert.AreEqual(600 * 2.35f, max, 0.1f);
             r.Sim.Leave(3); r.Sim.Leave(2);
             for (var i = 0; i < 1500; i++) { Protect(r); r.Tick(); }
-            Assert.AreEqual(650 * 1.45f, boss.MaxHp, 0.1f);
+            Assert.AreEqual(600 * 1.45f, boss.MaxHp, 0.1f);
         }
 
         [Test]
@@ -48,7 +48,7 @@ namespace PencilCase.Sim.Tests
             r.Tick(400);
             for (var i = 3; i >= remaining; i--) r.Sim.Leave(i);
             for (var i = 0; i < 650; i++) { Protect(r); r.Tick(); }
-            var total = 0f; foreach (var f in r.Sim.Fighters) if (!f.IsHero) total += f.MaxHp;
+            var total = 0f; foreach (var f in r.Sim.Fighters) if (!f.IsHero && f.Alive) total += f.MaxHp;
             Assert.AreEqual(3 * 40 * r.Sim.Tuning.WaveMultiplier[remaining - 1], total, 0.5f);
         }
 
@@ -108,7 +108,7 @@ namespace PencilCase.Sim.Tests
                 var ticks = Bots.Play(sim, seed, 60 * 60 * 12, false);
                 Assert.AreEqual(GamePhase.Results, sim.Phase, $"seed {seed}: stuck in {sim.Stage.Phase} arena {sim.Stage.ArenaIndex} wave {sim.Stage.WaveIndex}");
                 TestContext.WriteLine($"{players}P seed {seed}: {ticks / 60f:0} s, {Bots.Ultimates} ultimates");
-                Assert.LessOrEqual(Bots.Ultimates, 5 * players, "an Ultimate should feel special");
+                Assert.LessOrEqual(Bots.Ultimates, 7 * players, "an Ultimate should feel special");
             }
         }
 
@@ -127,7 +127,7 @@ namespace PencilCase.Sim.Tests
 
         private static Rig BossRig(int players)
         {
-            var r = new Rig(players, false, 1, c => c.Arenas = new[] { new ArenaDef { LockX = 0.5f, Waves = c.Arenas[2].Waves } });
+            var r = new Rig(players, false, 1, c => c.Arenas = new[] { new ArenaDef { LockX = 0.5f, Waves = c.Arenas[c.Arenas.Length - 1].Waves } });
             for (var i = 0; i < 400 && Boss(r) == null; i++) { r.Press(Btn.None, 1); Protect(r); }
             Assert.IsNotNull(Boss(r));
             return r;
@@ -191,10 +191,12 @@ namespace PencilCase.Sim.Tests
                 var d = Math.Abs(e.Pos.X - s.Body.Pos.X) + Math.Abs(e.Pos.Z - s.Body.Pos.Z);
                 if (d < bestD) { bestD = d; best = e; }
             }
-            if (best == null) return new PlayerCommand(1, 0);
+            // Anything in the way gets jumped, like a player would.
+            var hop = s.Body.Bumped && rng.Range(0, 6) == 0 ? Btn.Jump : Btn.None;
+            if (best == null) return new PlayerCommand(1, 0, hop);
             var dx = best.Pos.X - s.Body.Pos.X; var dz = best.Pos.Z - s.Body.Pos.Z;
             var x = Math.Abs(dx) > 1f ? Math.Sign(dx) : Math.Sign(dx) * 0.4f; var z = Math.Abs(dz) > 0.3f ? Math.Sign(dz) : 0;
-            var b = Btn.None;
+            var b = hop;
             if (Math.Abs(dx) < 1.8f && Math.Abs(dz) < 1f && rng.Range(0, 8) == 0) b |= Btn.Attack;
             if (best.Telegraphing && Math.Abs(dx) < 3f && rng.Range(0, 30) == 0) b |= Btn.Guard;
             if (rng.Range(0, 200) == 0) b |= Btn.Jump;
@@ -203,14 +205,33 @@ namespace PencilCase.Sim.Tests
             return new PlayerCommand(x, z, b);
         }
 
+        /// <summary>Runs at the nearest enemy and presses attack. Never blocks, dodges or uses an Ultimate.</summary>
+        public static PlayerCommand OnlyMash(GameSim sim, PlayerSlot s, int t)
+        {
+            if (sim.Phase != GamePhase.Playing) return new PlayerCommand(0, 0, t % 30 == 0 ? Btn.Jump : Btn.None);
+            Fighter best = null; var bestD = float.MaxValue;
+            foreach (var e in sim.Fighters)
+            {
+                if (e.IsHero || !e.Alive) continue;
+                var d = Math.Abs(e.Pos.X - s.Body.Pos.X) + Math.Abs(e.Pos.Z - s.Body.Pos.Z);
+                if (d < bestD) { bestD = d; best = e; }
+            }
+            var hop = s.Body.Bumped && t % 9 < 3 ? Btn.Jump : Btn.None;
+            if (best == null) return new PlayerCommand(1, 0, hop);
+            float dx = best.Pos.X - s.Body.Pos.X, dz = best.Pos.Z - s.Body.Pos.Z;
+            return new PlayerCommand(Math.Abs(dx) > 1f ? Math.Sign(dx) : Math.Sign(dx) * 0.4f, Math.Abs(dz) > 0.3f ? Math.Sign(dz) : 0,
+                hop | (Math.Abs(dx) < 1.8f && Math.Abs(dz) < 1f && t % 8 == 0 ? Btn.Attack : Btn.None));
+        }
+
         private static void Check(GameSim sim)
         {
             var t = sim.Tuning;
             foreach (var f in sim.Fighters)
             {
                 Assert.IsFalse(float.IsNaN(f.Pos.X + f.Pos.Y + f.Pos.Z));
-                Assert.GreaterOrEqual(f.Pos.Y, 0f);
-                Assert.That(f.Pos.Z, Is.InRange(0f, t.Depth));
+                var ground = sim.Stage.Terrain;
+                Assert.GreaterOrEqual(f.Pos.Y, ground.Floor(f.Pos.X, f.Pos.Z) - 0.001f, "under the floor: " + f.Id);
+                Assert.That(f.Pos.Z, Is.InRange(ground.ZMin(f.Pos.X) - 0.001f, ground.ZMax(f.Pos.X) + 0.001f));
                 if (!f.Entering) Assert.LessOrEqual(Math.Abs(f.Pos.X - sim.Stage.CameraX), t.HalfWidth + 0.01f, "off screen: " + f.Id);
                 if (f.IsHero) Assert.IsTrue(sim.Slots[f.Slot].Occupied && sim.Slots[f.Slot].Vital != Vital.Out);
             }

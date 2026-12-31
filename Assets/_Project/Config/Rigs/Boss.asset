@@ -13,52 +13,101 @@ MonoBehaviour:
   m_Name: Boss
   m_EditorClassIdentifier: PencilCase.Game::PencilCase.Game.Config.PuppetRig
   texture: {fileID: 2800000, guid: f0c5ed31a7b9a4ca6bd59e7bc0992b29, type: 3}
-  blink: {fileID: 0}
+  blink: {fileID: 2800000, guid: 8e41245d6b85449baacd5528a7c6a422, type: 3}
   artFacesLeft: 1
-  artHeight: 2.9
-  lift: 0.6
+  artHeight: 3.54
+  lift: 0
+  shift: 0
   tint: {r: 1, g: 1, b: 1, a: 1}
   style: 3
-  bones: []
-  limbs:
-  - leg: 1
-    far: 0
-    anchor: {x: 0.5, y: 0.95}
-    rest: {x: 0.8, y: 0.3384}
-    length: 1.05
-    width: 0.15
-    endSize: 0.36
+  bones:
+  - name: Left ear
+    role: 8
+    parent: -1
+    pivot: {x: 218, y: 168}
+    area:
+    - {x: 134, y: 200}
+    - {x: 134, y: 90}
+    - {x: 146, y: 30}
+    - {x: 170, y: 0}
+    - {x: 205, y: 0}
+    - {x: 262, y: 44}
+    - {x: 304, y: 82}
+    - {x: 272, y: 128}
+    - {x: 222, y: 190}
+    - {x: 168, y: 226}
+    soft: 70
     phase: 0
-    end: 0
-  - leg: 1
-    far: 1
-    anchor: {x: -0.5, y: 0.95}
-    rest: {x: -0.75, y: 0.3384}
-    length: 1.05
-    width: 0.15
-    endSize: 0.36
-    phase: 0.5
-    end: 0
-  - leg: 0
-    far: 1
-    anchor: {x: 1.12, y: 1.8}
-    rest: {x: 1.85, y: 1.3}
-    length: 1.15
-    width: 0.15
-    endSize: 0.72
+    gain: 1
+  - name: Right ear
+    role: 8
+    parent: -1
+    pivot: {x: 682, y: 160}
+    area:
+    - {x: 762, y: 200}
+    - {x: 764, y: 90}
+    - {x: 756, y: 30}
+    - {x: 736, y: 0}
+    - {x: 700, y: 0}
+    - {x: 640, y: 44}
+    - {x: 596, y: 82}
+    - {x: 630, y: 122}
+    - {x: 682, y: 180}
+    - {x: 736, y: 222}
+    soft: 70
     phase: 0
-    end: 2
-  - leg: 0
-    far: 0
-    anchor: {x: -1.12, y: 1.8}
-    rest: {x: -1.85, y: 1.3}
-    length: 1.15
-    width: 0.15
-    endSize: 0.72
-    phase: 0.5
-    end: 2
+    gain: 1
+  limbs: []
+  parts:
+  - name: Leg A
+    texture: {fileID: 2800000, guid: 674784ba467d3449f95d4692d6ac51ed, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Leg A
+      role: 0
+      parent: -1
+      pivot: {x: 310, y: 729}
+      area:
+      - {x: 178, y: 688}
+      - {x: 390, y: 688}
+      - {x: 390, y: 900}
+      - {x: 178, y: 900}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Leg B
+    texture: {fileID: 2800000, guid: 1b6769875d333481882fbdacd87b415e, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Leg B
+      role: 0
+      parent: -1
+      pivot: {x: 597, y: 729}
+      area:
+      - {x: 528, y: 688}
+      - {x: 738, y: 688}
+      - {x: 738, y: 900}
+      - {x: 528, y: 900}
+      soft: 1
+      phase: 0.5
+      gain: 1
+  attackStyle: 0
+  swing: {fileID: 0}
+  swingInFront: 0
+  swingAhead: 0.25
+  thrust: {fileID: 0}
+  sparks: []
   headStrike: 24
   limbStrike: 45
   tailStrike: 40
-  legSwing: 28
-  fightsWithTail: 0
+  legSwing: 24

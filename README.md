@@ -32,6 +32,7 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 - **Ultimate:** needs a full blue bar and an enemy on screen. Pressed before the bar is full, nothing happens except that the bar shakes.
 - **Back to the title:** the last player holds Menu, Tab or Enter.
 - **Revive:** stand next to a teammate who is down.
+- **Big enemies:** they shrug off hits and swing right through them. Block or dodge first, then hit them while they are tired.
 
 **F1** shows the real hit boxes and state. **F2** switches between the stage and a training room.
 
@@ -42,6 +43,20 @@ Everything is in `Assets/_Project/Config` and can be changed while playing.
 - **Hero_*.asset:** the four sliders for each hero. These are the only gameplay differences between heroes.
 - **GameConfig.asset > Sound:** overall sound and music volume, and the clips and volume of every sound.
 - **GameConfig.asset > Content:** shared health, move timings, enemies, waves, and `WaveMultiplier` for 1 to 4 players.
+- **How enemies take hits** (Content > Enemies): `Stubborn` swings through everything until it is tired, `TiredTicks` is how long that opening lasts, and `CommitFrom` on a move is the moment light hits stop interrupting it.
+
+### The level
+
+The whole stage is data, under **GameConfig.asset > Content > Stage** and **Arenas**. The starting layout is in `DefaultContent.cs`.
+
+- **Ground:** the floor as a line of points. Two points at the same X make a step, and `ZMin` and `ZMax` make the path narrower or wider. There is a floor everywhere, so nobody can fall out of the level.
+- **Blocks:** things to walk around, jump on or break. A different `Top0` and `Top1` make a ramp. `Hits` makes it breakable.
+- **Surfaces and Pads:** glue, wet paint, the fan and the springy erasers.
+- **Arenas:** where each fight is, its waves, and the markers and paper planes that come with it.
+
+Layouts are checked when the game starts: a step too high to jump, a gap or a missing enemy is reported instead of trapping players.
+
+After changing `DefaultContent.cs`, run **Pencil Case > Reset Rules To Defaults** to copy it into GameConfig. That replaces any rule changes made in the Inspector.
 
 ## Code
 
@@ -71,6 +86,8 @@ Each character is one drawing with joints, described by a rig in `Assets/_Projec
 python3 Tools/Art/cut_parts.py
 ```
 
+- **Enemies:** the same, with `Tools/Art/cut_enemies.py`, the drawings in `Art/Enemies` and **Pencil Case > Reset Enemy Rigs To Defaults**. Their attack poses are in `EnemyMoves.cs`.
+- **Stage pictures:** `Art/Stage` has a backdrop per zone (`Back*`) and a floor and front edge per surface (`Floor*`, `Front*`), and `Art/Props` everything that stands on them. Replace any picture with your own under the same name. `Tools/Art/draw_stage.py` draws them all again, so take a picture out of its list first if you replaced it.
 - **Tails and arms:** a part with a `line` bends along it and stretches only in length, so a paw or flame never changes size.
 - **Sprite sheets or 3D models:** make a prefab with a component that extends `FighterView` and set it as `viewPrefab`.
 - **Pose sheets:** run the `PoseSheets` play mode test with the `PCF_SHOTS` environment variable set to a folder. It draws every character in every pose. `AttackFilms` saves every hero's attacks and movements tick by tick, which is where ugly in-between frames show up.

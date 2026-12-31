@@ -19,12 +19,22 @@ namespace PencilCase.Game.Config
     {
         public Material cutout, puppet;
         [Header("Stage")] public Sprite page, floor, square;
+        [Tooltip("One wall per zone, in the order of Content > Stage > Zones.")] public Texture2D[] backs = new Texture2D[0];
+        [Tooltip("In the order of GroundKind.")] public Texture2D[] floors = new Texture2D[0], fronts = new Texture2D[0];
+        [Tooltip("In the order of BlockKind.")] public Sprite[] blocks = new Sprite[0];
+        public Sprite crayonBoxBroken, paperclipLong, springPad, gluePuddle, paintBlue, paintPink;
+        public Sprite binsBack, binsFront, bossArch, bookStand, deskFan, deskFanBlades;
+        [Header("Flying and rolling things")] public Sprite chalk;
+        public Sprite paperPlane, marker, landingRing, inkRing;
         [Header("Limbs")] public Texture2D limb;
         public Sprite foot, fist, claw;
         [Header("Effects")] public Sprite shadow, playerRing, swing, danger, hitStar, sparkle, puff, heart;
         public Sprite[] shield;
         [Header("Title")] public Sprite logoTop, logoBig, pencilCase, buttonA, buttonY;
         [Header("HUD")] public Sprite card, rounded, sketch, pad, barBack, barFill, barFrame, goArrow, notePage, bossFrame, bossFill, bossEmpty;
+
+        /// <summary>A picture from one of the lists, or null when the list is too short.</summary>
+        public static T Pick<T>(T[] list, int i) where T : UnityEngine.Object => list != null && i >= 0 && i < list.Length ? list[i] : null;
     }
 
     /// <summary>Every number, picture and sound the game uses. Editable in the Inspector, including during Play.</summary>

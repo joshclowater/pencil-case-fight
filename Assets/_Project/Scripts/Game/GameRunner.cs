@@ -34,6 +34,9 @@ namespace PencilCase.Game
         private SoundView _sound;
         private float _time;
 
+        /// <summary>Runs the rules faster than real time, so a test can play the whole stage quickly.</summary>
+        public float Speed { get; set; } = 1f;
+
         /// <summary>The running game. Read it; do not change it.</summary>
         public GameSim Sim => _sim;
         public GameConfig Config => config;
@@ -76,10 +79,10 @@ namespace PencilCase.Game
             _sim.UseContent(config.content);
             _input.Poll(_sim);
 
-            _time += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            _time += Mathf.Min(Time.unscaledDeltaTime, 0.1f) * Speed;
             for (var n = 0; _time >= TickLength; n++)
             {
-                if (n == MaxTicksPerFrame) { _time = 0; break; } // A long hitch slows the game instead of skipping ahead.
+                if (n >= MaxTicksPerFrame * Speed) { _time = 0; break; } // A long hitch slows the game instead of skipping ahead.
                 _time -= TickLength;
                 _input.Fill(_commands);
                 _sim.Tick(_commands);

@@ -25,6 +25,8 @@ namespace PencilCase.Sim
                     var hit = a.Move.Hits[h];
                     if (!a.IsActive(hit)) continue;
                     var box = a.HitBox(hit);
+                    if (a.IsHero) Smash(a, h, box, sim);
+                    if (a.Move.ThrowOnly) continue;
                     for (var k = 0; k < list.Count; k++)
                     {
                         var v = list[k];
@@ -38,6 +40,38 @@ namespace PencilCase.Sim
             }
             foreach (var p in pending) if (p.To.Alive) Apply(p, sim);
             pending.Clear();
+        }
+
+        /// <summary>Crayon boxes break after a few hits, whoever they come from.</summary>
+        private static void Smash(Fighter a, int hit, in Box box, GameSim sim)
+        {
+            foreach (var b in sim.Stage.Terrain.Blocks)
+            {
+                if (b.Def.Hits <= 0 || b.Broken) continue;
+                var key = -(b.Index + 1) * 8 - hit;
+                if (a.AlreadyHit.Contains(key) || !box.Overlaps(sim.Stage.Terrain.BoxOf(b))) continue;
+                a.AlreadyHit.Add(key);
+                a.Freeze = Math.Max(a.Freeze, 3);
+                sim.Stage.HitBlock(b, a);
+            }
+        }
+
+        /// <summary>Chalk, planes, markers and ink. Blocking stops them like any normal hit.</summary>
+        public static void ByHazard(Hazard z, Fighter v, int away, GameSim sim)
+        {
+            var h = z.Def.Hit; var t = sim.Tuning;
+            if (v.State == FighterState.Block)
+            {
+                v.Vel.X = away * h.KnockX * 0.6f;
+                sim.Emit(SimEventType.Blocked, v, null, 0);
+                return;
+            }
+            sim.Emit(SimEventType.Hit, v, null, h.Damage);
+            sim.Hurt(v, null, h.Damage);
+            if (v.State == FighterState.Downed) return;
+            if (v.Freeze == 0 && v.FreezeCooldown == 0) { v.Freeze = h.Hitstop; v.FreezeCooldown = t.VictimFreezeCooldown; }
+            v.Facing = -away;
+            HitHero(v, h, away, t);
         }
 
         private static void Apply(in Pending p, GameSim sim)
@@ -64,10 +98,16 @@ namespace PencilCase.Sim
             }
             if (a.IsHero) sim.AddMeter(a, h.Meter);
 
-            sim.Emit(SimEventType.Hit, v, a, h.Damage * a.Stats.AttackPower);
-            sim.Hurt(v, a, h.Damage * a.Stats.AttackPower);
+            var shrugs = v.ShrugsOff(h); // Asked first, because being hurt can change its state.
+            var damage = h.Damage * a.Stats.AttackPower * (shrugs && !v.Armored && v.Def.Stubborn ? t.StubbornDamage : 1f);
+            sim.Emit(SimEventType.Hit, v, a, damage);
+            sim.Hurt(v, a, damage);
             if (v.State == FighterState.Downed) return;
+            if (shrugs && !v.Armored && v.State != FighterState.Dead) sim.Emit(SimEventType.Resisted, v, a, h.Damage);
             if (v.Armored) return; // No flinch and no freeze: four mashing players must not be able to pause the boss.
+
+            // It keeps swinging. Not even hitstop slows it, or mashing would still hold it off.
+            if (shrugs && v.State != FighterState.Dead) return;
 
             // A victim's hitstop cannot be extended or restarted at once, so a crowd cannot freeze it in place.
             if (v.Freeze == 0 && v.FreezeCooldown == 0) { v.Freeze = h.Hitstop; v.FreezeCooldown = t.VictimFreezeCooldown; }
@@ -97,7 +137,7 @@ namespace PencilCase.Sim
         private static void HitEnemy(Fighter v, HitDef h, int away, float power, GameSim sim)
         {
             var t = sim.Tuning;
-            v.ComboHits++;
+            v.ComboHits++; v.Dizzy = false; v.Dropping = false;
             var knock = away * h.KnockX * power;
             var cap = t.JuggleCap + t.JuggleCapPerExtraPlayer * (Math.Max(1, sim.OccupiedCount) - 1);
             if (v.ComboHits >= cap)

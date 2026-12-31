@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+"""Cuts the enemy drawings into layers, the way cut_parts.py does for the heroes.
+
+    python3 Tools/Art/cut_enemies.py                  cuts Art/Enemies/*.png into Art/Characters
+    python3 Tools/Art/cut_enemies.py --clean FOLDER   first takes the paper away from new scans in FOLDER, named Grunt.jpg and so on
+
+Needs Python 3 with numpy and Pillow. All coordinates are pixels from the top left of the cleaned drawing.
+"""
+from pathlib import Path
+import sys
+import numpy as np
+from PIL import Image
+from cut_parts import ART, load, save, inside, over, ink, crayon, cut, distance, tidy, curve, noise
+
+KINDS = ("Grunt", "Brute", "Boss", "Hopper", "Tosser", "Dasher", "Captain")
+# How high each cleaned drawing gets, then places that have to go too although ink closes them off, as shares of the
+# scan: the gap between legs and board, and the hopper's two motion lines.
+HEIGHT = {"Grunt": 680, "Brute": 800, "Boss": 900, "Hopper": 680, "Tosser": 800, "Dasher": 780, "Captain": 840}
+HOLES = {"Dasher": [(0.507, 0.713), (0.41, 0.707), (0.605, 0.707)]}
+DROP = {"Hopper": [(0.43, 0.81), (0.6, 0.81), (0.6, 0.93), (0.43, 0.93)]}
+
+
+# ---- Taking the paper away ----
+
+def soften(a, n):
+    for _ in range(n):
+        a = (a + np.roll(a, 1, 0) + np.roll(a, -1, 0)) / 3
+        a = (a + np.roll(a, 1, 1) + np.roll(a, -1, 1)) / 3
+    return a
+
+
+def spread(seed, open_):
+    """Flood fill: everything open that can be reached from the seeds, one run of pixels at a time."""
+    reach = seed & open_
+    while True:
+        before = reach.sum()
+        for _ in range(2):
+            run = np.cumsum(~open_, 1) + np.arange(open_.shape[0])[:, None] * (open_.shape[1] + 1)
+            hit = np.bincount(run.ravel(), (reach & open_).ravel().astype(np.float32), minlength=int(run.max()) + 1) > 0
+            reach = hit[run] & open_
+            reach, open_ = reach.T.copy(), open_.T.copy()
+        if reach.sum() == before:
+            return reach
+
+
+def clean(path, kind):
+    rgb = np.asarray(Image.open(path).convert("RGB")).astype(np.float32) / 255
+    h, w = rgb.shape[:2]; px = h / 2000  # Widths below are for a scan of 2000 pixels.
+    if kind in DROP:
+        rgb = np.where(inside(rgb.shape, [(x * w, y * h) for x, y in DROP[kind]])[..., None] > 0.5, 1, rgb)
+    dark = 1 - rgb.min(2)
+    paper = soften(dark, 2) < 0.06
+    seed = np.zeros_like(paper); seed[0] = seed[-1] = True; seed[:, 0] = seed[:, -1] = True
+    for x, y in HOLES.get(kind, []):
+        seed[int(y * h), int(x * w)] = True
+    outside = spread(seed, paper)
+    # How deep every pixel lies inside the drawing, up to 16.
+    depth = np.zeros_like(dark); ring = outside
+    for _ in range(16):
+        depth += ~ring
+        ring = ring | np.roll(ring, 1, 0) | np.roll(ring, -1, 0) | np.roll(ring, 1, 1) | np.roll(ring, -1, 1)
+    # Edge pixels are ink mixed with paper. The ink around them says how much, and the paper is taken out again.
+    weight = np.clip(dark - 0.25, 0, 1) ** 2 + 1e-7
+    near = np.stack([soften(rgb[..., c] * weight, 10) for c in range(3)], 2) / soften(weight, 10)[..., None]
+    lack = 1 - near
+    share = np.clip(((1 - rgb) * lack).sum(2) / np.maximum((lack * lack).sum(2), 1e-4) * 1.08, 0, 1)
+    solid = np.clip((depth / px - 5) / 9, 0, 1)
+    solid = solid * solid * (3 - 2 * solid)
+    alpha = np.where(outside, 0, share + (1 - share) * solid)
+    alpha[alpha < 0.06] = 0
+    color = np.clip((rgb - (1 - alpha[..., None])) / np.maximum(alpha, 0.2)[..., None], 0, 1)
+    color = near + (color - near) * solid[..., None]
+
+    ys, xs = np.nonzero(alpha > 0.3)
+    pad = int(10 * px); y0, y1, x0, x1 = ys.min() - pad, ys.max() + 4, xs.min() - pad, xs.max() + pad
+    a = np.dstack([color * alpha[..., None], alpha])[y0:y1, x0:x1]
+    size = (round(HEIGHT[kind] * a.shape[1] / a.shape[0]), HEIGHT[kind])
+    a = np.dstack([np.asarray(Image.fromarray(a[..., c]).resize(size, Image.LANCZOS)) for c in range(4)])
+    a[..., :3] /= np.maximum(a[..., 3:], 1e-3)
+    save("../Enemies/" + kind, tidy(np.clip(a, 0, 1), 12))
+
+
+# ---- Cutting. Legs, boards and arms go behind the body and run on underneath it, so no gap opens when they swing. ----
+
+def stroke(base, points, width, color):
+    """A coloured crayon stroke with light flecks in it, like the scribbles these creatures are made of."""
+    d = distance(base.shape, curve(points, 5)) + noise(base.shape, 2) * 0.9
+    grain = 1 + noise(base.shape, 2) * 0.035
+    fleck = np.clip(noise(base.shape, 1) - 1.7, 0, 1)[..., None] * 0.55
+    rgb = np.clip(np.asarray(color, np.float32) * grain[..., None], 0, 1)
+    over(base, rgb + (1 - rgb) * fleck, np.clip((width / 2 - d) / 3 + 0.5, 0, 1))
+
+
+def wax(base, points, width, tone, only=1.0):
+    """An outline as rough as the hopper's and the captain's: blotchy, flecked with paper, paler and frayed at the edges.
+    Only says where to draw it, for closing a gap in a line that is still there on both sides."""
+    grit = noise(base.shape, 2); blot = noise(base.shape, 6); fray = noise(base.shape, 7)
+    d = distance(base.shape, curve(points, 5)) + fray * 1.4 + grit * 0.7
+    grain = tone + 0.02 + blot * 0.028 + grit * 0.018 + np.clip(grit + blot * 0.6 - 1.3, 0, 2) * 0.13 + np.clip((d - width * 0.28) / width, 0, 1) * 0.5
+    over(base, np.repeat(np.clip(grain, 0, 1)[..., None], 3, 2), np.clip((width / 2 - d) / 5 + 0.5, 0, 1) * only)
+
+
+def around(shape, areas, n):
+    """Everything in these areas and a few pixels around them, with a soft edge."""
+    m = np.zeros(shape[:2], np.float32)
+    for area in areas:
+        m = np.maximum(m, inside(shape, area))
+    return np.clip(soften(m, n) * 4, 0, 1)
+
+
+def borrow(art, dx, dy):
+    """The colouring found that far away, for covering something without changing the direction of the strokes."""
+    return np.roll(art[..., :3], (-dy, -dx), (0, 1))
+
+
+def erase(base, area):
+    base[..., 3] *= 1 - inside(base.shape, area)
+
+
+def fill(base, area, rgb):
+    over(base, np.broadcast_to(np.asarray(rgb, np.float32), base.shape[:2] + (3,)), inside(base.shape, area))
+
+
+def heal(b):
+    """Whatever is see-through but shut in by scribbles is paper again, like the other gaps in the drawing."""
+    clear = b[..., 3] < 0.5; seed = np.zeros_like(clear); seed[0] = seed[-1] = True; seed[:, 0] = seed[:, -1] = True
+    rim = spread(seed, clear)
+    for _ in range(6):
+        rim = rim | np.roll(rim, 1, 0) | np.roll(rim, -1, 0) | np.roll(rim, 1, 1) | np.roll(rim, -1, 1)
+    a = b[..., 3:].copy()
+    b[..., :3] = np.where(rim[..., None], b[..., :3], b[..., :3] * a + 0.99 * (1 - a)); b[..., 3] = np.where(rim, b[..., 3], 1)
+    return b
+
+
+def tint(art, x0, y0, x1, y1):
+    return np.median(art[y0:y1, x0:x1, :3], (0, 1))
+
+
+def grow_up(part, y, x0, x1, n, m):
+    """Carries a leg on upwards by mirroring its top m rows back and forth, so its grain runs on too."""
+    strip = part[y:y + m, x0:x1].copy(); strip = np.concatenate([strip, strip[::-1]], 0)
+    rows = [strip[(i % (2 * m))] for i in range(n)]
+    part[y - n:y, x0:x1] = np.stack(rows[::-1])
+    return part
+
+
+def oval(x, y, rx, ry):
+    t = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+    return np.stack([x + np.cos(t) * rx, y + np.sin(t) * ry], 1)
+
+
+def shut(kind, b, skin, eyes, brows, tone, width):
+    """The same body with its eyes closed: each eye is coloured over, and a squeezed line takes its place."""
+    b = b.copy(); brow = np.zeros(b.shape[:2], np.float32)
+    for area in brows:
+        brow = np.maximum(brow, inside(b.shape, area))
+    for x, y, rx, ry in eyes:
+        over(b, np.broadcast_to(np.asarray(skin, np.float32), b.shape[:2] + (3,)), inside(b.shape, oval(x, y, rx + 6, ry + 6)) * (1 - brow))
+        ink(b, [(x - rx, y + ry * 0.05), (x - rx * 0.4, y + ry * 0.5), (x + rx * 0.4, y + ry * 0.5), (x + rx, y + ry * 0.05)], width, tone)
+    save(kind + "Blink", b)
+
+
+def grunt():
+    art = load("Enemies/Grunt.png"); purple = tint(art, 320, 600, 370, 614)
+    b = art.copy()
+    erase(b, [(180, 680), (190, 630), (237, 630), (239, 588), (243, 575), (256, 574), (270, 582), (271, 604), (284, 680)])
+    erase(b, [(425, 680), (433, 604), (434, 574), (445, 572), (460, 574), (466, 586), (468, 630), (520, 630), (520, 680)])
+    stroke(b, [(226, 566), (246, 575), (270, 589), (300, 602), (318, 607)], 20, purple)
+    stroke(b, [(386, 606), (412, 599), (438, 589), (462, 577), (482, 568)], 20, purple)
+    save("GruntBody", heal(b))
+    shut("Grunt", b, (0.995, 0.995, 0.99), [(253, 324, 24, 30), (442, 321, 24, 30)], [], 0.26, 11)
+    leg = cut(art, [(180, 680), (180, 632), (236, 632), (236, 607), (278, 607), (290, 680)])
+    save("GruntLegA", grow_up(leg, 608, 230, 280, 66, 24))
+    leg = cut(art, [(425, 680), (430, 607), (470, 607), (470, 632), (525, 632), (525, 680)])
+    save("GruntLegB", grow_up(leg, 608, 428, 474, 66, 24))
+
+
+def booted(kind, scale, dx, dy):
+    """The brute and the boss stand on the same pair of boots, one drawn a little larger than the other."""
+    art = load("Enemies/" + kind + ".png")
+    def at(points): return [(x * scale + dx, y * scale + dy) for x, y in points]
+    color = tint(art, int(380 * scale + dx), int(706 * scale + dy), int(420 * scale + dx), int(720 * scale + dy))
+    b = art.copy()
+    erase(b, at([(165, 803), (165, 730), (236, 730), (237, 680), (247, 655), (262, 662), (290, 684), (302, 684), (302, 660), (318, 652), (326, 664), (326, 705), (340, 803)]))
+    erase(b, at([(485, 803), (497, 712), (497, 700), (540, 684), (570, 668), (580, 668), (582, 730), (650, 730), (650, 803)]))
+    for gap in ([(296, 664), (322, 654), (338, 658), (338, 704), (300, 690)], [(482, 683), (508, 676), (508, 700), (482, 706)]):
+        fill(b, at(gap), (0.995, 0.995, 0.99))
+    stroke(b, at([(268, 654), (288, 677), (318, 693), (352, 705), (378, 711)]), 22 * scale, color)
+    stroke(b, at([(196, 668), (238, 670), (276, 664), (300, 654)]), 21 * scale, color)
+    stroke(b, at([(446, 710), (480, 704), (514, 693), (548, 676), (580, 652)]), 22 * scale, color)
+    stroke(b, at([(626, 669), (600, 671), (574, 670), (548, 664)]), 21 * scale, color)
+    for name, area in (("LegA", [(165, 803), (165, 728), (234, 728), (234, 704), (323, 704), (323, 740), (340, 803)]),
+                       ("LegB", [(485, 803), (496, 740), (496, 712), (582, 712), (582, 728), (650, 728), (650, 803)])):
+        leg = cut(art, at(area)); top = 706 if name == "LegA" else 714
+        x0, x1 = (230, 328) if name == "LegA" else (490, 584)
+        y = int(top * scale + dy)
+        save(kind + name, grow_up(leg, y, int(x0 * scale + dx), int(x1 * scale + dx), int(80 * scale), 20))
+    return art, heal(b)
+
+
+def brute():
+    art, b = booted("Brute", 1, 0, 0)
+    save("BruteBody", b)
+    shut("Brute", b, crayon(art.shape, art, (340, 456, 440, 500)), [(325, 372, 24, 29), (492, 370, 24, 29)],
+         [[(240, 280), (262, 326), (300, 342), (322, 350), (350, 362), (378, 366), (396, 320)],
+          [(420, 320), (436, 366), (462, 364), (486, 350), (512, 340), (575, 322), (560, 280)]], 0.22, 12)
+
+
+def boss():
+    art, b = booted("Boss", 1.12, -5, 1)
+    save("BossBody", b)
+    shut("Boss", b, crayon(art.shape, art, (440, 422, 512, 456)), [(358, 428, 27, 31), (545, 426, 27, 31)],
+         [[(260, 320), (276, 372), (330, 393), (356, 404), (384, 414), (410, 424), (440, 370)],
+          [(462, 370), (486, 420), (506, 416), (530, 406), (556, 396), (630, 370), (620, 320)]], 0.2, 13)
+
+
+def hopper():
+    art = load("Enemies/Hopper.png"); tone = 0.36
+    b = art.copy()
+    erase(b, [(90, 680), (90, 574), (190, 574), (199, 558), (210, 543), (228, 552), (248, 571), (268, 590), (268, 680)])
+    erase(b, [(510, 680), (505, 600), (524, 562), (532, 557), (550, 551), (562, 540), (572, 534), (600, 556), (695, 556), (695, 680)])
+    wax(b, [(166, 531), (188, 526), (208, 529), (229, 541), (252, 559), (276, 576)], 25, tone)
+    wax(b, [(478, 534), (504, 539), (528, 541), (546, 534), (562, 517)], 25, tone)
+    save("HopperBody", heal(b))
+    shut("Hopper", b, (0.995, 0.995, 0.995), [(265, 335, 31, 34), (451, 307, 31, 33)],
+         [[(180, 230), (190, 276), (240, 292), (276, 301), (316, 306), (320, 260)], [(380, 270), (392, 296), (412, 294), (440, 274), (510, 214), (470, 190)]], 0.34, 15)
+    leg = cut(art, [(90, 680), (90, 584), (190, 584), (198, 566), (208, 556), (226, 562), (236, 576), (250, 590), (260, 680)])
+    up = np.zeros_like(leg); wax(up, [(214, 584), (226, 558), (240, 520)], 27, tone); over(up, leg[..., :3], leg[..., 3])
+    save("HopperLegA", up)
+    leg = cut(art, [(505, 680), (505, 600), (532, 574), (540, 566), (562, 560), (574, 570), (590, 558), (695, 556), (695, 680)])
+    up = np.zeros_like(leg); wax(up, [(560, 586), (548, 560), (534, 520)], 27, tone); over(up, leg[..., :3], leg[..., 3])
+    save("HopperLegB", up)
+
+
+def tosser():
+    art = load("Enemies/Tosser.png"); tone = 0.255; s = art.shape
+    skin = crayon(s, art, (365, 362, 410, 402)); deep = crayon(s, art, (284, 700, 302, 740)); purple = tint(art, 280, 690, 304, 740)
+    hat_area = [(296, 96), (330, 99), (405, 0), (436, 0), (484, 122), (510, 126), (494, 178), (487, 176), (440, 177), (400, 173.5), (380, 169.5), (360, 164.5), (340, 158.5), (320, 153.5), (307, 148)]
+    b = art.copy()
+    erase(b, hat_area)
+    fill(b, [(284, 160), (320, 150), (400, 150), (450, 162), (490, 182), (480, 190), (430, 184), (390, 180), (340, 168), (300, 160)], skin)
+    stroke(b, [(262, 168), (290, 157), (322, 150), (362, 147), (404, 151), (446, 160), (480, 176), (506, 190)], 16, purple)
+    erase(b, [(0, 180), (136, 180), (136, 402), (143, 418), (152, 433), (149, 446), (143, 466), (139, 483), (0, 484)])
+    stroke(b, [(168, 426), (159, 446), (150, 470), (148, 494)], 14, purple)
+    erase(b, [(190, 800), (190, 740), (253, 740), (254, 674), (258, 666), (268, 666), (274, 681), (306, 692), (318, 690), (322, 700), (322, 800)])
+    erase(b, [(416, 800), (418, 692), (430, 690), (466, 679), (470, 671), (480, 671), (486, 676), (486, 740), (535, 740), (535, 800)])
+    stroke(b, [(226, 655), (252, 665), (284, 680), (318, 692), (344, 697)], 13, purple)
+    stroke(b, [(394, 698), (424, 692), (454, 681), (484, 669), (512, 659)], 13, purple)
+    save("TosserBody", heal(b))
+    shut("Tosser", b, skin, [(300, 383, 16, 20), (436, 381, 16, 20)], [], tone, 9)
+    save("TosserHat", cut(art, hat_area))
+
+    for name, x0, x1, area in (("LegA", 254, 320, [(190, 800), (190, 738), (252, 738), (252, 700), (322, 700), (324, 800)]),
+                               ("LegB", 418, 486, [(414, 800), (416, 700), (488, 700), (488, 738), (536, 738), (536, 800)])):
+        save("Tosser" + name, grow_up(cut(art, area), 701, x0 - 4, x1 + 4, 70, 24))
+
+    def shoulder(arm):
+        """The arm runs on under the body, where it hangs from the shoulder."""
+        base = np.zeros_like(arm)
+        fill(base, [(132, 428), (170, 432), (214, 436), (226, 456), (214, 478), (170, 482), (132, 476)], deep)
+        ink(base, [(134, 424), (160, 430), (190, 433), (214, 434)], 12, tone); ink(base, [(134, 476), (160, 482), (190, 483), (214, 480)], 12, tone)
+        over(base, arm[..., :3], arm[..., 3])
+        return base
+    arm = cut(art, [(0, 200), (136, 200), (136, 402), (143, 418), (148, 432), (141, 466), (137, 483), (0, 500)])
+    save("TosserArm", shoulder(arm))
+    # The same arm just after the throw: only the hand, closed round nothing.
+    hand = cut(art, [(62, 362), (64, 351), (72, 343), (84, 341), (95, 343), (104, 352), (109, 366), (107, 380), (100, 392), (108, 402), (125, 414), (148, 424), (148, 434), (141, 466), (137, 483), (62, 440), (74, 424), (82, 402), (88, 385), (76, 377), (66, 372)])
+    finger = cut(art, [(5, 387), (6, 365), (12, 348), (23, 335), (35, 329), (44, 331), (54, 342), (59, 358), (57, 375), (49, 389), (38, 396), (28, 397), (19, 393)])
+    empty = np.zeros_like(art)
+    fill(empty, [(22, 388), (50, 366), (64, 374), (92, 380), (100, 392), (90, 440), (72, 434), (40, 414)], deep)
+    ink(empty, [(24, 390), (34, 408), (48, 420), (66, 430), (84, 446)], 12, tone); ink(empty, [(50, 372), (60, 379), (72, 376)], 11, tone)
+    over(empty, hand[..., :3], hand[..., 3]); over(empty, finger[..., :3], finger[..., 3])
+    save("TosserArmEmpty", shoulder(empty))
+
+
+def dasher():
+    art = load("Enemies/Dasher.png"); pink = tint(art, 330, 596, 370, 604)
+    line = [(170, 604), (262, 607), (262, 573), (290, 573), (290, 606), (350, 610), (423, 606), (423, 570), (449, 570), (450, 606), (510, 608), (704, 604)]
+    b = art.copy()
+    erase(b, [(0, 780), (0, 604)] + line + [(704, 780)])
+    stroke(b, [(248, 566), (270, 572), (294, 578)], 20, pink); stroke(b, [(418, 578), (440, 571), (460, 564)], 20, pink)
+    stroke(b, [(236, 566), (256, 575), (280, 586), (308, 595), (330, 599)], 16, pink)
+    stroke(b, [(382, 598), (406, 594), (432, 585), (456, 574), (476, 566)], 16, pink)
+    save("DasherBody", heal(b))
+    shut("Dasher", b, crayon(art.shape, art, (322, 358, 398, 392)), [(274, 364, 20, 25), (429, 362, 20, 25)],
+         [[(200, 270), (212, 314), (270, 338), (300, 350), (330, 350)], [(370, 350), (396, 350), (430, 336), (490, 312), (480, 270)]], 0.22, 10)
+    board = cut(art, [(0, 780), (0, 604), (170, 606), (258, 611), (258, 598), (292, 598), (292, 611), (420, 611), (420, 598), (453, 598), (453, 611), (510, 609), (704, 606), (704, 780)])
+    for x0, x1 in ((256, 294), (418, 455)):
+        grow_up(board, 599, x0, x1, 60, 9)
+    save("DasherBoard", board)
+
+
+def captain():
+    art = load("Enemies/Captain.png"); tone = 0.37; s = art.shape; wide = 33
+    crown = [(200, 40), (230, 46), (312, 92), (350, 28), (378, 0), (400, 10), (455, 70), (506, 8), (530, 0), (560, 26), (593, 168), (590, 194), (520, 199), (460, 204), (400, 213), (340, 226), (300, 236), (262, 248), (236, 250), (228, 220)]
+    ruler = [(848, 190), (836, 206), (805, 300), (777, 392), (757, 456), (702, 648), (710, 662), (812, 700), (834, 696), (862, 592), (905, 580), (930, 520), (905, 478), (942, 370), (984, 235), (975, 222), (865, 190)]
+    ring = [(236, 240), (300, 207), (380, 184), (460, 175), (540, 176), (600, 188), (650, 215), (694, 262), (728, 326), (750, 396), (758, 460), (754, 524), (740, 584), (712, 638), (672, 680), (630, 706),
+            (576, 726), (500, 738), (420, 738), (350, 732), (290, 717), (240, 692), (196, 660), (164, 618), (144, 570), (130, 520), (124, 466), (130, 410)]
+    fist = [(0, 400), (110, 425), (126, 440), (122, 480), (126, 520), (138, 560), (138, 590), (100, 630), (0, 630)]
+    feet = [(170, 840), (176, 700), (396, 742), (400, 840)], [(512, 840), (512, 744), (736, 690), (745, 840)]
+    whole = inside(s, curve(ring + [(136, 380)], 6)); b = art.copy()
+    for area, dx, dy in ((crown, 0, 90), (ruler, -100, 0), (fist, 80, 0)):
+        gone = around(s, [area], 2); b[..., 3] *= 1 - gone
+        over(b, borrow(art, dx, dy), whole * gone)
+    over(b, borrow(art, 80, 0), whole * np.clip(soften(inside(s, [(80, 424), (160, 424), (172, 500), (160, 596), (80, 596)]), 7), 0, 1))
+    # Nothing of the feet stays outside the outline.
+    low = np.arange(s[0])[:, None] > 640
+    b[..., 3] *= np.where(low * around(s, feet, 3) > 0, np.clip(whole + (distance(s, curve(ring[14:23], 5)) < wide / 2), 0, 1), 1)
+    # The outline is only drawn where something used to cover it. Everywhere else it is still the real one.
+    wax(b, ring + [(136, 380)], wide, tone, around(s, (crown, ruler, fist) + feet, 6)); b = tidy(b, 12)
+    save("CaptainBody", heal(b))
+    shut("Captain", b, borrow(art, 0, 100), [(363, 426, 34, 33), (552, 409, 34, 33)],
+         [[(280, 310), (280, 350), (330, 376), (372, 394), (400, 406), (425, 400), (420, 360)], [(480, 370), (486, 402), (512, 402), (540, 390), (574, 368), (640, 330), (610, 290)]], 0.25, 15)
+    save("CaptainCrown", cut(art, crown))
+    save("CaptainRuler", cut(art, ruler))
+
+    arm = np.zeros_like(art)
+    fill(arm, [(616, 486), (850, 486), (872, 520), (850, 554), (616, 554)], borrow(art, -330, 40))
+    wax(arm, [(622, 482), (700, 480), (850, 486)], 26, tone); wax(arm, [(622, 558), (700, 560), (850, 554)], 26, tone)
+    save("CaptainArm", arm)
+    hand = cut(art, [(0, 400), (112, 425), (126, 440), (150, 470), (140, 520), (120, 540), (126, 572), (132, 594), (90, 630), (0, 630)])
+    base = np.zeros_like(art)
+    fill(base, [(112, 440), (230, 440), (230, 574), (112, 574)], borrow(art, 90, 0))
+    wax(base, [(106, 446), (150, 438), (230, 440)], 28, tone); wax(base, [(112, 586), (150, 574), (230, 572)], 28, tone)
+    over(base, hand[..., :3], hand[..., 3])
+    save("CaptainHand", base)
+    for name, area, up, lines in (
+            ("FootA", [(180, 840), (180, 770), (216, 752), (250, 730), (300, 744), (372, 754), (396, 770), (396, 840)], [(262, 680), (356, 680), (362, 780), (250, 780)], ([(238, 752), (258, 726), (262, 680)], [(366, 772), (364, 730), (358, 680)])),
+            ("FootB", [(518, 840), (518, 757), (560, 750), (620, 742), (650, 726), (700, 745), (740, 780), (740, 840)], [(548, 680), (650, 680), (690, 770), (548, 780)], ([(545, 780), (546, 730), (548, 680)], [(690, 756), (664, 730), (652, 680)]))):
+        foot = np.zeros_like(art)
+        fill(foot, up, borrow(art, 0, -130))
+        for l in lines:
+            wax(foot, l, 28, tone)
+        piece = cut(art, area); over(foot, piece[..., :3], piece[..., 3])
+        save("Captain" + name, foot)
+
+
+if __name__ == "__main__":
+    if "--clean" in sys.argv:
+        folder = Path(sys.argv[sys.argv.index("--clean") + 1])
+        for k in KINDS:
+            clean(next(folder.glob(k + ".*")), k)
+    grunt(); brute(); boss(); hopper(); tosser(); dasher(); captain()
