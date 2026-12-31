@@ -19,6 +19,7 @@ Shader "PencilCase/Diorama"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Depth.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
         CBUFFER_START(UnityPerMaterial)
@@ -38,7 +39,7 @@ Shader "PencilCase/Diorama"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            float4 vert (float3 p : POSITION) : SV_POSITION { return TransformObjectToHClip(p); }
+            float4 vert (float3 p : POSITION) : SV_POSITION { return BehindPicture(TransformObjectToHClip(p)); }
             half4 frag () : SV_Target { return 0; }
             ENDHLSL
         }

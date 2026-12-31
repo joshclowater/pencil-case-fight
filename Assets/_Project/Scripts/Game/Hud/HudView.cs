@@ -83,7 +83,7 @@ namespace PencilCase.Game.Hud
         {
             _config = config; _art = config.art;
             // Rounded, friendly system fonts, with Unity's built-in one as the last resort.
-            _font = PickFont("Arial Rounded MT Bold", "Chalkboard SE", "Segoe UI Black", "Segoe UI") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _font = BrowserFont() ?? PickFont("Arial Rounded MT Bold", "Chalkboard SE", "Segoe UI Black", "Segoe UI") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             _letters = _art.letters != null ? _art.letters : _font;
             var canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -599,8 +599,12 @@ namespace PencilCase.Game.Hud
 
         private static void Fill(Image bar, float value) => bar.fillAmount = Mathf.MoveTowards(bar.fillAmount, Mathf.Clamp01(value), Time.unscaledDeltaTime * 2.5f);
 
-        private Text Txt(RectTransform parent, string name, string text, int size, Vector2 pos, Vector2 anchor, Vector2 box, TextAnchor align, Color color) =>
-            Txt(_font, parent, name, text, size, pos, anchor, box, align, color);
+        private Text Txt(RectTransform parent, string name, string text, int size, Vector2 pos, Vector2 anchor, Vector2 box, TextAnchor align, Color color)
+        {
+            var t = Txt(_font, parent, name, text, size, pos, anchor, box, align, color);
+            if (Application.platform == RuntimePlatform.WebGLPlayer) { t.fontStyle = FontStyle.Bold; t.lineSpacing = 0.92f; } // As heavy and as tall as the font on a Mac.
+            return t;
+        }
 
         internal static Text Txt(Font font, RectTransform parent, string name, string text, int size, Vector2 pos, Vector2 anchor, Vector2 box, TextAnchor align, Color color)
         {
@@ -609,6 +613,14 @@ namespace PencilCase.Game.Hud
             t.raycastTarget = false; t.supportRichText = true;
             t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
             return t;
+        }
+
+        /// <summary>Put into the browser build by WebBuild.cs. Null everywhere else.</summary>
+        private static Font BrowserFont()
+        {
+            if (Application.platform != RuntimePlatform.WebGLPlayer) return null;
+            foreach (var f in Resources.FindObjectsOfTypeAll<Font>()) if (f.name == "VarelaRound-Regular") return f;
+            return null;
         }
 
         private static Font PickFont(params string[] names)
