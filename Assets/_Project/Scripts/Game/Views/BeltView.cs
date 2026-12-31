@@ -65,14 +65,14 @@ namespace PencilCase.Game.Views
                 {
                     case SimEventType.Hit:
                         if (view != null) view.OnHit();
-                        if (Resisted(sim, e)) break; // It gets its own, smaller effect.
+                        if (Resisted(sim, e)) break; // It gets its own effect.
                         _effects.Hit(at, e.Value >= Effects.BigHit); Shake(e.Value >= Effects.BigHit ? 0.09f : 0.04f);
                         break;
                     case SimEventType.Blocked:
                         if (view != null) view.OnBlocked();
                         _effects.Block(at, e.Id >= 1 && e.Id <= GameSim.MaxPlayers ? _config.playerColors[e.Id - 1] : Color.white); Shake(0.05f);
                         break;
-                    case SimEventType.Resisted: if (view != null) view.OnResisted(); _effects.Clank(at); Shake(0.02f); break;
+                    case SimEventType.Resisted: if (view != null) view.OnResisted(); _effects.Clank(at); Shake(0.04f); break;
                     case SimEventType.Bonked: _effects.Bonk(at + Vector3.up * 0.4f, Ground(sim, e.Pos)); Shake(0.3f); break;
                     case SimEventType.BossEnraged: _effects.Rage(at + Vector3.up * 0.5f); Shake(0.4f); break;
                     case SimEventType.Bounced: _effects.Sparkles(at - Vector3.up * 0.7f, 8, new Color(1f, 0.9f, 0.45f)); _effects.Dust(Ground(sim, e.Pos), 0f, 4); break;

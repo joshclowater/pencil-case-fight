@@ -355,8 +355,8 @@ namespace PencilCase.Game.Hud
 
         private static void Outlined(Text t)
         {
-            var o = t.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(1f, 0.98f, 0.92f, 0.95f); o.effectDistance = new Vector2(2.5f, -2.5f);
+            var o = t.gameObject.AddComponent<RoundOutline>();
+            o.Color = new Color(1f, 0.98f, 0.92f); o.Width = 3f;
         }
 
         private void RenderTitle(bool on)
