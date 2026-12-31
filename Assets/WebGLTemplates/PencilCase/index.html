@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{{ PRODUCT_NAME }}}!</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    display: grid; place-items: center;
+    color: #3b2f2a;
+    font: 600 18px/1.4 ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+    /* The same ruled paper as the game, so any gap around it looks like more of the page. */
+    background: #faf5e8 repeating-linear-gradient(transparent 0 38px, #c3cfdd 38px 40px);
+  }
+  #game { display: block; outline: none; }
+  #game.framed { box-shadow: 0 4px 24px #3b2f2a59; }
+
+  #loading {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3vh; padding: 24px; text-align: center; background: inherit; transition: opacity .5s;
+  }
+  #loading.done { opacity: 0; pointer-events: none; }
+  #logo { width: min(680px, 84vw, 95vh); }
+  #logo img { display: block; width: 100%; }
+  #logo img + img { width: 74%; margin: -3% auto 0; }
+  #loading svg { width: min(520px, 76vw); overflow: visible; }
+  #loading p { margin: 0; padding: 2px 14px; background: #faf5e8; border-radius: 10px; }
+
+  #fullscreen {
+    position: fixed; top: 16px; right: 16px; width: 44px; height: 44px; padding: 10px;
+    border: 3px solid #3b2f2a; border-radius: 12px; background: #fbe98f; color: #3b2f2a; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .1s;
+  }
+  #fullscreen svg { display: block; width: 100%; height: 100%; }
+  #fullscreen:hover { transform: scale(1.08); }
+  .mouse #fullscreen, #fullscreen:focus-visible { opacity: 1; pointer-events: auto; }
+  body:not(.mouse) #game { cursor: none; }
+
+  @media (prefers-reduced-motion: reduce) { #loading, #fullscreen { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="{{{ PRODUCT_NAME }}}"></canvas>
+
+<div id="loading">
+  <div id="logo" role="img" aria-label="{{{ PRODUCT_NAME }}}"><img src="logo-pencil-case.png" alt=""><img src="logo-fight.png" alt=""></div>
+  <svg viewBox="0 0 520 70" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100">
+    <defs>
+      <linearGradient id="crayons" gradientUnits="userSpaceOnUse" x1="10" x2="510" y1="0" y2="0">
+        <stop offset="0" stop-color="#e8514a"/><stop offset=".25" stop-color="#f2994a"/><stop offset=".5" stop-color="#f2c94c"/>
+        <stop offset=".75" stop-color="#6fbf5f"/><stop offset="1" stop-color="#4a90e2"/>
+      </linearGradient>
+    </defs>
+    <path id="guide" d="M10 50 q12.5 -16 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0"
+      fill="none" stroke="#3b2f2a" stroke-opacity=".18" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
+    <path id="line" fill="none" stroke="url(#crayons)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="pencil" stroke="#3b2f2a" stroke-width="2.5" stroke-linejoin="round">
+      <g transform="rotate(35)">
+        <path d="M0 0 L-8 -17 H8 Z" fill="#f7ddb0"/><path d="M0 0 L-3 -6.5 H3 Z" fill="#3b2f2a"/>
+        <path d="M-8 -17 H8 V-54 H-8 Z" fill="#f7c948"/><path d="M-8 -54 H8 V-60 H-8 Z" fill="#c9ced6"/>
+        <path d="M-8 -60 V-66 Q0 -73 8 -66 V-60 Z" fill="#f08a9b"/>
+      </g>
+    </g>
+  </svg>
+  <p id="message">Loading…</p>
+</div>
+
+<button id="fullscreen" type="button" aria-label="Full screen" title="Full screen">
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg>
+</button>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const canvas = $("game");
+
+  // The game always shows the same width, so very tall or very wide windows would show blank paper or cut off
+  // the players. Between these shapes it fills the window; beyond them it is centred on the page.
+  const TALLEST = 1.45, WIDEST = 1.9;
+  function fit() {
+    const w = innerWidth, h = innerHeight, shape = Math.min(WIDEST, Math.max(TALLEST, w / h));
+    const width = Math.min(w, h * shape), height = Math.min(h, w / shape);
+    canvas.style.width = Math.round(width) + "px";
+    canvas.style.height = Math.round(height) + "px";
+    canvas.classList.toggle("framed", w - width > 1 || h - height > 1);
+  }
+  addEventListener("resize", fit);
+  fit();
+
+  // The loading line is drawn by the pencil.
+  const guide = $("guide"), line = $("line"), length = guide.getTotalLength();
+  line.setAttribute("d", guide.getAttribute("d"));
+  let target = 0, shown = 0, before = performance.now();
+  function draw() {
+    const now = performance.now();
+    shown += (target - shown) * (1 - Math.exp((before - now) / 120)); // Same speed at any frame rate.
+    before = now;
+    if (target - shown < 0.002) shown = target;
+    const at = guide.getPointAtLength(length * shown);
+    line.style.strokeDasharray = length * shown + " " + (length + 20);
+    line.style.visibility = shown > 0 ? "visible" : "hidden";
+    $("pencil").setAttribute("transform", "translate(" + at.x + " " + at.y + ")");
+    if (shown < 1) requestAnimationFrame(draw);
+  }
+  draw();
+
+  function fail(text) {
+    $("loading").classList.remove("done");
+    $("message").textContent = text;
+  }
+
+  // The button and the mouse pointer are out of the way unless the mouse moves.
+  let idle;
+  addEventListener("mousemove", () => {
+    document.body.classList.add("mouse");
+    clearTimeout(idle);
+    idle = setTimeout(() => document.body.classList.remove("mouse"), 2000);
+  });
+  if (!document.fullscreenEnabled) $("fullscreen").remove();
+  else $("fullscreen").addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
+    canvas.focus();
+  });
+
+  const script = document.createElement("script");
+  script.src = "Build/{{{ LOADER_FILENAME }}}";
+  script.onerror = () => fail("The game could not be downloaded. Please reload the page.");
+  script.onload = () => createUnityInstance(canvas, {
+    arguments: [],
+    dataUrl: "Build/{{{ DATA_FILENAME }}}",
+    frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+    codeUrl: "Build/{{{ CODE_FILENAME }}}",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+    productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+    productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+    // Sharp on Retina screens, without drawing far more pixels than the art has.
+    devicePixelRatio: Math.min(devicePixelRatio, Math.max(1, 2560 / screen.width)),
+    showBanner: (text, type) => type === "error" ? fail(text) : console.warn(text),
+  }, progress => {
+    target = Math.max(target, progress);
+    document.querySelector("#loading svg").setAttribute("aria-valuenow", Math.round(progress * 100));
+  }).then(() => {
+    target = 1;
+    setTimeout(() => $("loading").classList.add("done"), 300); // Never waits for the drawing, only lets it finish.
+    canvas.focus(); // So Space works without clicking first.
+  }).catch(error => {
+    console.error(error);
+    fail("The game could not start. It needs an up-to-date browser with WebGL 2.");
+  });
+  document.body.appendChild(script);
+</script>
+</body>
+</html>

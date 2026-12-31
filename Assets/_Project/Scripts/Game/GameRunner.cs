@@ -50,7 +50,8 @@ namespace PencilCase.Game
 
         private void Start()
         {
-            Application.targetFrameRate = 120;
+            // Browsers pace the frames themselves; asking for a rate there makes the game stutter.
+            if (Application.platform != RuntimePlatform.WebGLPlayer) Application.targetFrameRate = 120;
             Application.runInBackground = true;
             _input = GetComponent<InputHub>();
             _stats = new HeroStats[config.heroes.Length];

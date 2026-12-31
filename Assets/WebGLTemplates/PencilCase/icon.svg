@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Flat and chunky on purpose: it is mostly seen 16 pixels wide, on light and dark tabs. -->
+  <g transform="translate(16 16) rotate(45)">
+    <path d="M-5 -13 Q-5 -18 0 -18 Q5 -18 5 -13 V-11 H-5 Z" fill="#f47f92"/>
+    <path d="M-5 -11 H5 V-8 H-5 Z" fill="#b4bac6"/>
+    <path d="M-5 -8 H5 V9 H-5 Z" fill="#ffc933"/>
+    <path d="M1 -8 H5 V9 H1 Z" fill="#eda21c"/>
+    <path d="M-5 9 H5 L0 19 Z" fill="#f3cf9b"/>
+    <path d="M-2.5 14 H2.5 L0 19 Z" fill="#6d6677"/>
+  </g>
+</svg>
