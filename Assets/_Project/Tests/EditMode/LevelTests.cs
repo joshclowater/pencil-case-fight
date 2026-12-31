@@ -124,8 +124,75 @@ namespace PencilCase.Sim.Tests
             Assert.Less(near, 2.2f);
         }
 
+        /// <summary>A hero on one side of the front edge of a ledge and an enemy on the other, close enough to touch.</summary>
+        private static Rig Across(float height, bool heroUp, EnemyKind kind, out Fighter enemy)
+        {
+            var r = On(Box(-6f, 6f, 4f, 5.5f, height)); var h = r.Body(); var e = enemy = r.AddEnemy(kind, 0f);
+            h.Pos = new Vec3(0f, heroUp ? height : 0f, heroUp ? 4.2f : 3.8f); h.Ground = h.Pos.Y; h.Facing = 1;
+            e.Pos = new Vec3(1f, heroUp ? 0f : height, heroUp ? 3.8f : 4.2f); e.Ground = e.Pos.Y;
+            return r;
+        }
+
+        [TestCase(MoveId.Jab1, 1.4f, false, false)]
+        [TestCase(MoveId.Finisher, 1.4f, false, false)]
+        [TestCase(MoveId.DashAttack, 1.4f, false, false)]
+        [TestCase(MoveId.Sweep, 1.4f, false, false)]
+        [TestCase(MoveId.Launcher, 1.4f, false, true)]
+        [TestCase(MoveId.Jab1, 1.4f, true, false)]
+        [TestCase(MoveId.Jab1, 0.55f, false, true)]
+        [TestCase(MoveId.Jab1, 0.55f, true, true)]
+        [TestCase(MoveId.Sweep, 0.55f, false, true)]
+        public void OnlyWhatReachesTheBodyHitsAcrossALedge(MoveId id, float height, bool heroUp, bool lands)
+        {
+            var r = Across(height, heroUp, EnemyKind.Tosser, out var e);
+            r.Body().StartMove(r.Sim.Content.HeroMove(id)); r.Tick(12);
+            Assert.AreEqual(lands, e.Hp < e.MaxHp);
+        }
+
         [Test]
-        public void EnemiesOnLedgesCanBePunchedFromBelow()
+        public void AJumpAttackStillHitsSomeoneOnALedge()
+        {
+            var r = Across(1.4f, false, EnemyKind.Tosser, out var e);
+            r.Press(Btn.Jump); r.Tick(8); r.Press(Btn.Attack); r.Tick(10);
+            Assert.Less(e.Hp, e.MaxHp);
+        }
+
+        [Test]
+        public void APunchLinesUpWithSomeoneItCanReach()
+        {
+            var r = Across(1.4f, false, EnemyKind.Tosser, out _); var near = r.AddEnemy(EnemyKind.Dummy, 1.2f, -0.7f);
+            r.Press(Btn.Attack);
+            Assert.Less(r.Body().SlideZ, 0f); r.Tick(12);
+            Assert.Less(near.Hp, near.MaxHp);
+        }
+
+        [Test]
+        public void EnemiesDoNotSwingThroughALedgeEither([Values(EnemyKind.Grunt, EnemyKind.Brute)] EnemyKind kind, [Values(true, false)] bool heroUp)
+        {
+            var r = Across(1.4f, heroUp, kind, out var e);
+            e.Facing = -1; e.StartMove(e.Def.Moves[0]); r.Tick(60);
+            Assert.AreEqual(100f, r.Body().Hp);
+        }
+
+        /// <summary>Wherever a hero stands still, on a wide ledge or a narrow pot, every enemy finds a way to hit it.</summary>
+        [Test]
+        public void NoLedgeIsASafePlaceToStand(
+            [Values(EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Dasher, EnemyKind.Captain, EnemyKind.Boss)] EnemyKind kind,
+            [Values(0.95f, 1.4f)] float height, [Values(false, true)] bool narrow, [Values(false, true)] bool heroUp, [Values(0f, 0.5f, 1f)] float across)
+        {
+            float x0 = narrow ? -0.6f : -4f, x1 = narrow ? 0.7f : 4f, z0 = narrow ? 1.6f : 4f, z1 = narrow ? 2.8f : 5.5f;
+            var r = On(Box(x0, x1, z0, z1, height)); var h = r.Body();
+            // Up: from the front corner to the back one. Down: along the front edge.
+            h.Pos = heroUp ? new Vec3(x0 + (x1 - x0) * across, height, z0 + (z1 - z0) * across) : new Vec3(x0 + (x1 - x0) * across, 0f, z0 - 0.15f);
+            h.Ground = h.Pos.Y;
+            var e = r.AddEnemy(kind, 0f); e.Cooldown = 0;
+            e.Pos = heroUp ? new Vec3(5.5f, 0f, 1f) : new Vec3((x0 + x1) * 0.5f, height, (z0 + z1) * 0.5f); e.Ground = e.Pos.Y;
+            var t = 0; while (h.Hp >= 100f && t++ < 1200) r.Tick();
+            Assert.Less(h.Hp, 100f, "safe for 20 seconds");
+        }
+
+        [Test]
+        public void EnemiesOnLedgesStandCloseEnoughForAnUppercut()
         {
             var c = DefaultContent.Create(); var checkedAny = false;
             foreach (var a in c.Arenas) foreach (var w in a.Waves) foreach (var g in w.Groups)

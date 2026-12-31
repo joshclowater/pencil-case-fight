@@ -99,6 +99,7 @@ MonoBehaviour:
       EdgeMargin: 1.05
       StepHeight: 0.45
       LedgeHelp: 0.3
+      SameFloor: 0.6
       GlueSpeed: 0.55
       PaintGrip: 0.06
       FanPush: 3.2

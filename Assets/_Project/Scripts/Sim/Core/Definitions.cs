@@ -272,6 +272,8 @@ namespace PencilCase.Sim
         public float StepHeight = 0.45f;
         /// <summary>A jump that only just misses a ledge still makes it.</summary>
         public float LedgeHelp = 0.3f;
+        /// <summary>Floors closer in height than this count as one for hitting, so an eraser is never a safe place to stand.</summary>
+        public float SameFloor = 0.6f;
         /// <summary>Share of walking speed left in glue.</summary>
         public float GlueSpeed = 0.55f;
         /// <summary>How quickly feet get a grip on wet paint, per tick. Lower is more slippery.</summary>

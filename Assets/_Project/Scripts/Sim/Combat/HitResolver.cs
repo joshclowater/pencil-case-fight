@@ -32,7 +32,7 @@ namespace PencilCase.Sim
                         var v = list[k];
                         if (v.IsHero == a.IsHero || !v.CanBeHit || sim.IsAway(v)) continue;
                         var key = v.Id * 8 + h;
-                        if (a.AlreadyHit.Contains(key) || !box.Overlaps(v.Hurtbox)) continue;
+                        if (a.AlreadyHit.Contains(key) || !box.Overlaps(v.Hurtbox) || !Reaches(a, hit, v, sim.Tuning)) continue;
                         a.AlreadyHit.Add(key);
                         pending.Add(new Pending { From = a, To = v, Hit = hit, Move = a.Move.Id });
                     }
@@ -40,6 +40,19 @@ namespace PencilCase.Sim
             }
             foreach (var p in pending) if (p.To.Alive) Apply(p, sim);
             pending.Clear();
+        }
+
+        /// <summary>
+        /// Between two floors a hit has to get as far as the middle of the body, so nobody is punched in the shins through
+        /// the side of a ledge. Uppercuts reach that high, and jumping always gets around it.
+        /// </summary>
+        public static bool Reaches(Fighter a, HitDef hit, Fighter v, Tuning t) => a.Airborne || v.Airborne || ReachesFloor(a, hit, v, t);
+
+        /// <summary>The same with both of them standing on the floor below them, for deciding whether to climb.</summary>
+        public static bool ReachesFloor(Fighter a, HitDef hit, Fighter v, Tuning t)
+        {
+            var up = v.Ground - a.Ground;
+            return Math.Abs(up) <= t.SameFloor || Math.Abs(up + v.BodyHalf.Y - hit.Offset.Y) <= hit.Half.Y;
         }
 
         /// <summary>Crayon boxes break after a few hits, whoever they come from.</summary>
