@@ -153,7 +153,7 @@ namespace PencilCase.Game.Views
         private void OnDestroy() => Strip();
 
         public override void OnHit() { if (_resisted == Time.frameCount) return; _flash = 1f; _pop = 1f; }
-        /// <summary>Only a grey glint and a nudge, so it is plain that this hit did not stagger it. Works whichever of the two comes first.</summary>
+        /// <summary>A white flash and a shudder on the spot: the hit counts, but it did not stagger it. Works whichever of the two comes first.</summary>
         public override void OnResisted() { _resisted = Time.frameCount; _flash = _pop = 0f; _glint = 1f; }
         public override void OnBlocked() { _shieldHit = 1f; }
 
@@ -305,7 +305,7 @@ namespace PencilCase.Game.Views
             {
                 if (_foe.Body) { tilt = _foe.Tilt; push = _foe.Push; hop = _foe.Hop; sx = 1f + _foe.Wide; sy = 1f + _foe.Tall; }
                 var flat = f.State == FighterState.Attack ? 0f : _splat * 0.34f; // An attack squashes it on its own.
-                sy -= flat; sx += flat * 0.8f; push -= _glint * 0.07f;
+                sy -= flat; sx += flat * 0.8f;
             }
             // The whole body eases from pose to pose. Attacks change pose every few ticks, so a hard cut would jerk.
             if (!_posed) { _posed = true; _tilt = tilt; _sx = sx; _sy = sy; _push = push; _hop = hop; _roll = tumbling ? 1f : 0f; _face = f.Facing; }
@@ -319,7 +319,7 @@ namespace PencilCase.Game.Views
             _face = Mathf.MoveTowards(_face, f.Facing, live * 21f);
             var width = Turn(_face);
 
-            var shake = f.Freeze > 0 && (f.State == FighterState.Hitstun || f.State == FighterState.Launched) ? Mathf.Sin(Time.time * 90f) * 0.07f : 0f;
+            var shake = f.Freeze > 0 && (f.State == FighterState.Hitstun || f.State == FighterState.Launched) ? Mathf.Sin(Time.time * 90f) * 0.07f : Mathf.Sin(_glint * 14f) * _glint * 0.13f;
             // Leans swing over with the swivel. Full rolls keep their direction, or half a roll would unwind.
             var lean = Mathf.Lerp(_face, f.Facing, _roll);
             _pivot.SetPositionAndRotation(pos + new Vector3(_push * _face + shake, hop, 0f), ViewMap.Upright * Quaternion.Euler(0, 0, -_tilt * lean));
@@ -635,7 +635,6 @@ namespace PencilCase.Game.Views
 
             var flashColor = Color.white;
             var flash = Mathf.Max(safe, _flash * (f.Armored ? 0.3f : 0.6f)); // The boss is hit constantly, so it only glints.
-            if (_glint > 0f && _flash <= 0f) { flash = _glint * 0.24f; flashColor = new Color(0.72f, 0.75f, 0.82f); }
             if (f.Telegraphing)
             {
                 var near = f.MoveTime / f.Move.Hits[0].From;
@@ -651,6 +650,8 @@ namespace PencilCase.Game.Views
                 flash = Mathf.Max(flash, 0.22f + 0.22f * Mathf.Sin(f.StateTicks * 0.5f));
             }
             else if (f.Enraged && flash < 0.1f && f.State != FighterState.Tired) { flashColor = new Color(0.95f, 0.12f, 0.35f); flash = 0.1f; }
+            // Over the red of a wind-up too, or hits on somebody who swings straight through them would not show. The red is back at once.
+            if (_glint > 0f) { flash = Mathf.Max(flash, _glint * 0.8f); flashColor = Color.Lerp(flashColor, Color.white, _glint * 2f); }
 
             _blinkIn -= Time.deltaTime;
             if (_blinkIn < -0.12f) _blinkIn = Random.Range(2f, 5f);

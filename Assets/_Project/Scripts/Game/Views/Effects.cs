@@ -65,13 +65,13 @@ namespace PencilCase.Game.Views
             Spray(_art.sparkle, at, big ? 5 : 2, 0.32f, 5f, Color.white, 6f);
         }
 
-        /// <summary>A hit that did not impress anybody: small, grey and hard.</summary>
+        /// <summary>A hit that hurt but did not stagger: a star like any other, with a hard grey ring and chips flying off.</summary>
         public void Clank(Vector3 at)
         {
             var grey = new Color(0.66f, 0.70f, 0.78f);
-            Add(_art.hitStar, at, 0.25f, 0.6f, 0.12f, grey);
-            Add(_art.playerRing, at, 0.4f, 1.1f, 0.16f, grey);
-            Spray(_art.square, at, 4, 0.1f, 5.5f, grey, 12f);
+            Add(_art.playerRing, at, 0.6f, 1.7f, 0.18f, grey);
+            Add(_art.hitStar, at, 0.5f, 1.05f, 0.14f, Color.white);
+            Spray(_art.square, at, 6, 0.16f, 6f, grey, 12f);
         }
 
         /// <summary>Little bits of paper or crayon that fly apart and drop.</summary>
