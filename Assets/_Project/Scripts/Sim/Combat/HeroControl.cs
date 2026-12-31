@@ -100,8 +100,9 @@ namespace PencilCase.Sim
             var side = Side(stickX) != 0 ? Side(stickX) : Side(p.X);
             // Swapping keys too fast to mean either side: keep swinging the way it already faces.
             if (side != 0 && !f.Wiggling) f.Facing = side;
-            Assist(f, sim);
-            f.StartMove(sim.Content.HeroMove(id));
+            var move = sim.Content.HeroMove(id);
+            Assist(f, move, sim);
+            f.StartMove(move);
             f.ComboNext = f.Move.Next;
             f.ComboMemory = t.ComboMemory;
             if (id == MoveId.Dive) f.Vel = new Vec3(0f, -16f, 0f);
@@ -112,7 +113,7 @@ namespace PencilCase.Sim
         /// Lines up depth a little with the closest enemy in front, so near misses still land. Never turns the hero:
         /// attacks always go the way the player is facing.
         /// </summary>
-        private static void Assist(Fighter f, GameSim sim)
+        private static void Assist(Fighter f, MoveDef move, GameSim sim)
         {
             var t = sim.Tuning;
             f.SlideZ = 0f;
@@ -122,7 +123,7 @@ namespace PencilCase.Sim
                 if (e.IsHero || !e.CanBeHit) continue;
                 var dx = e.Pos.X - f.Pos.X; var dz = e.Pos.Z - f.Pos.Z;
                 if (Math.Abs(dx) > t.AssistRangeX || Math.Abs(dz) > t.AssistRangeZ) continue;
-                if (dx * f.Facing < -0.2f) continue;
+                if (dx * f.Facing < -0.2f || !HitResolver.Reaches(f, move.Hits[0], e, t)) continue;
                 var score = Math.Abs(dx) + Math.Abs(dz) * 1.5f;
                 if (score < bestScore) { bestScore = score; best = e; }
             }

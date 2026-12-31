@@ -106,7 +106,7 @@ namespace PencilCase.Sim
         private static SurfaceDef Puddle(SurfaceKind kind, float x, float z, float halfX, float halfZ) =>
             new SurfaceDef { Kind = kind, X = x, Z = z, HalfX = halfX, HalfZ = halfZ };
 
-        // Enemies on a ledge stand close to its front, where they can still be punched from below.
+        // Enemies on a ledge stand close to its front, where an uppercut from below still gets them.
         private static ArenaDef[] Arenas() => new[]
         {
             new ArenaDef { Name = "Desk Warm-Up", LockX = 10f, ExtraAttackers = 1, Waves = new[] {

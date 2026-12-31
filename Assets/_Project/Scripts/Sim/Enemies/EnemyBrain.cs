@@ -140,10 +140,11 @@ namespace PencilCase.Sim
             var dx = target.Pos.X - f.Pos.X; var dz = target.Pos.Z - f.Pos.Z;
             f.Wish(Side(dx), t.WiggleTicks);
             f.FaceWish(Side(dx));
-            var level = Math.Abs(target.Pos.Y - f.Pos.Y) < 1.5f; // Close enough in height to reach.
+            var near = Math.Abs(target.Pos.Y - f.Pos.Y) < 1.5f; // Close enough in height to try.
+            var level = near && HitResolver.ReachesFloor(f, f.Def.Moves[0].Hits[0], target, t);
             var settled = !f.Entering && !f.Airborne;
 
-            if (f.Armored) { BossThink(f, dx, dz, settled, t, sim); return; }
+            if (f.Armored) { BossThink(f, target, dx, dz, settled, t, sim); return; }
             if (f.Def.Kind == EnemyKind.Tosser) { TosserThink(f, dx, settled, sim); return; }
 
             var mayAttack = f.Cooldown <= 0 && Attackers(sim) < Cap(sim);
@@ -151,7 +152,7 @@ namespace PencilCase.Sim
             switch (f.Def.Kind)
             {
                 case EnemyKind.Hopper: HopperThink(f, target, dx, dz, mayAttack && settled, sim); return;
-                case EnemyKind.Dasher: DasherThink(f, target, dx, dz, mayAttack, settled && level, sim); return;
+                case EnemyKind.Dasher: DasherThink(f, target, dx, dz, mayAttack, settled && near, sim); return;
             }
 
             // Where the belt gets narrower, the hero may stand further out than this enemy can go.
@@ -161,6 +162,8 @@ namespace PencilCase.Sim
                 Begin(f, f.Def.Moves[0], dx, sim);
                 return;
             }
+
+            if (mayAttack && Math.Abs(target.Ground - f.Ground) > t.SameFloor) { ComeTo(f, target, sim); return; }
 
             // Only the ones allowed to attack come close. The rest hang back, so a child is never swarmed.
             var gap = mayAttack ? f.Def.AttackRange * 0.75f : 2.4f + (f.Id % 3) * 0.6f;
@@ -187,7 +190,13 @@ namespace PencilCase.Sim
         /// <summary>Lines up with a hero from far away, then shoots along that line.</summary>
         private static void DasherThink(Fighter f, Fighter target, float dx, float dz, bool mayAttack, bool ready, GameSim sim)
         {
-            if (mayAttack && ready && Math.Abs(dz) <= 0.25f && Math.Abs(dx) >= 1.6f && Math.Abs(dx) <= f.Def.AttackRange) { Begin(f, f.Def.Moves[0], dx, sim); return; }
+            var ground = sim.Stage.Terrain; var same = sim.Tuning.SameFloor;
+            // It can shoot down off a ledge, but not up onto one, and not past a hero standing beside it.
+            var open = target.Ground - f.Ground <= same && Math.Abs(ground.Floor(target.Pos.X, f.Pos.Z) - target.Ground) <= same;
+            // There may be no room for a run-up on top of something, so up there it dashes from wherever it is.
+            var raised = target.Ground - ground.Base(target.Pos.X) > same;
+            if (mayAttack && ready && open && Math.Abs(dz) <= 0.25f && (raised || Math.Abs(dx) >= 1.6f) && Math.Abs(dx) <= f.Def.AttackRange) { Begin(f, f.Def.Moves[0], dx, sim); return; }
+            if (mayAttack && (!open || raised)) { ComeTo(f, target, sim); return; }
             // With the edge of the screen at its back there is no run-up, so it goes past the hero to the other side.
             var side = Behind(dx);
             if (Edge(f, sim) - side * (target.Pos.X - sim.Stage.CameraX) < 2f) side = -side;
@@ -205,7 +214,7 @@ namespace PencilCase.Sim
             if (settled && ground.Floor(f.Pos.X + Math.Sign(f.Vel.X) * 0.5f, f.Pos.Z) < f.Pos.Y - 0.6f) f.Vel.X = 0f;
         }
 
-        private static void BossThink(Fighter f, float dx, float dz, bool settled, Tuning t, GameSim sim)
+        private static void BossThink(Fighter f, Fighter target, float dx, float dz, bool settled, Tuning t, GameSim sim)
         {
             if (f.Def.Kind == EnemyKind.Boss && !f.Enraged && f.Hp < f.MaxHp * t.BossRageAt && settled)
             {
@@ -219,9 +228,11 @@ namespace PencilCase.Sim
             var move = NextBossMove(f);
             var charge = move.LungeSpeed > 0f;
             var ready = f.Cooldown <= 0 && settled;
-            var lined = Math.Abs(dz) <= (charge ? 0.35f : move.Hits[0].Half.Z * 0.75f) && (charge || Math.Abs(dx) <= f.Def.AttackRange);
+            var reaches = charge || HitResolver.ReachesFloor(f, move.Hits[0], target, t); // A charge may crash into the books. That is how it is lured.
+            var lined = reaches && Math.Abs(dz) <= (charge ? 0.35f : move.Hits[0].Half.Z * 0.75f) && (charge || Math.Abs(dx) <= f.Def.AttackRange);
             // If a player keeps running, the boss stops chasing after a while and attacks anyway.
             if (ready && (lined || f.BrainTicks > 240)) { f.Pattern++; Begin(f, move, dx, sim); return; }
+            if (!reaches) { ComeTo(f, target, sim); return; }
             var gap = charge ? 5f : f.Def.AttackRange * 0.7f;
             Walk(f, f.Pos.X + dx + Behind(dx) * gap, f.Pos.Z + dz, 0.2f, 1f, sim);
         }
@@ -232,6 +243,27 @@ namespace PencilCase.Sim
             var moves = f.Def.Moves;
             if (f.Pattern % 2 == 1) return moves[Math.Min(1, moves.Length - 1)];
             return f.Enraged && moves.Length > 2 ? moves[2] : moves[0];
+        }
+
+        /// <summary>Goes right up to a hero on another floor, until the side of it is in the way and gets hopped onto, or down off the edge.</summary>
+        private static void ComeTo(Fighter f, Fighter target, GameSim sim)
+        {
+            float x = target.Pos.X, z = target.Pos.Z;
+            // Aims a little inward from the edge. Right below a hero on the very edge there would be nothing to bump into.
+            var climbing = target.Ground - f.Ground > sim.Tuning.SameFloor;
+            foreach (var b in sim.Stage.Terrain.Blocks)
+                if (climbing && !b.Broken && b.Covers(x, z) && b.Top(x) >= target.Ground - Fighter.Touching)
+                {
+                    x = Inward(x, b.Def.X0, b.Def.X1); z = Inward(z, b.Def.Z0, b.Def.Z1);
+                    break;
+                }
+            Walk(f, x, z, 0.08f, 1f, sim);
+        }
+
+        private static float Inward(float at, float from, float to)
+        {
+            var edge = Math.Min(0.25f, (to - from) * 0.5f);
+            return MathS.Clamp(at, from + edge, to - edge);
         }
 
         private static int Side(float dx) => Math.Abs(dx) > 0.1f ? Math.Sign(dx) : 0;
