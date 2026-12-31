@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e24da33eb16cb4238a0006708067d003, type: 3}
+  m_Name: Hopper
+  m_EditorClassIdentifier: PencilCase.Game::PencilCase.Game.Config.PuppetRig
+  texture: {fileID: 2800000, guid: d788c933d03ca4e75b526acd488667e4, type: 3}
+  blink: {fileID: 2800000, guid: 057a3f504d8004b268926639d65fb783, type: 3}
+  artFacesLeft: 1
+  artHeight: 1.48
+  lift: 0
+  shift: 0
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  style: 1
+  bones: []
+  limbs: []
+  parts:
+  - name: Leg A
+    texture: {fileID: 2800000, guid: 19e32dfee315c476b9e5e85cac1a212a, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Leg A
+      role: 0
+      parent: -1
+      pivot: {x: 238, y: 526}
+      area:
+      - {x: 85, y: 495}
+      - {x: 270, y: 495}
+      - {x: 270, y: 680}
+      - {x: 85, y: 680}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Leg B
+    texture: {fileID: 2800000, guid: f3c6df8d29f594db289936122a098151, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Leg B
+      role: 0
+      parent: -1
+      pivot: {x: 536, y: 526}
+      area:
+      - {x: 500, y: 495}
+      - {x: 695, y: 495}
+      - {x: 695, y: 680}
+      - {x: 500, y: 680}
+      soft: 1
+      phase: 0.5
+      gain: 1
+  attackStyle: 0
+  swing: {fileID: 0}
+  swingInFront: 0
+  swingAhead: 0.25
+  thrust: {fileID: 0}
+  sparks: []
+  headStrike: 24
+  limbStrike: 45
+  tailStrike: 40
+  legSwing: 30

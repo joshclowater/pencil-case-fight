@@ -101,6 +101,55 @@ namespace PencilCase.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator EveryNewMomentHasItsOwnSound()
+        {
+            Sim.Join(0);
+            yield return Until(() => _sound.Count(Cue.Land) > 0, 2, "the hero lands");
+            var at = Sim.Slots[0].Body.Pos;
+            var crate = Array.FindIndex(Sim.Content.Stage.Blocks, b => b.Hits > 0);
+            void Hazard(SimEventType type, HazardKind kind) => Sim.Emit(type, 999, null, (float)kind, at);
+            var moments = new (Cue, Action)[]
+            {
+                (Cue.Bonk, () => Sim.Emit(SimEventType.Bonked, 999, null, 0, at)),
+                (Cue.Roar, () => Sim.Emit(SimEventType.BossEnraged, 999, null, 0, at)),
+                (Cue.Boing, () => Sim.Emit(SimEventType.Bounced, 999, null, 0, at)),
+                (Cue.Crack, () => Sim.Emit(SimEventType.BlockHit, 0, null, crate, at)),
+                (Cue.Smash, () => Sim.Emit(SimEventType.BlockBroken, 0, null, crate, at)),
+                (Cue.Throw, () => Hazard(SimEventType.HazardSpawned, HazardKind.Chalk)),
+                (Cue.Whoosh, () => Hazard(SimEventType.HazardSpawned, HazardKind.PaperPlane)),
+                (Cue.Roll, () => Hazard(SimEventType.HazardSpawned, HazardKind.Marker)),
+                (Cue.Ink, () => Hazard(SimEventType.HazardSpawned, HazardKind.InkWave)),
+                (Cue.Splat, () => Hazard(SimEventType.HazardLanded, HazardKind.Chalk))
+            };
+            foreach (var (cue, happen) in moments)
+            {
+                happen();
+                yield return Until(() => _sound.Count(cue) == 1, 1, cue + " is heard");
+            }
+
+            Sim.Emit(SimEventType.Hit, 999, Sim.Slots[0].Body, 5f, at); Sim.Emit(SimEventType.Resisted, 999, Sim.Slots[0].Body, 5f, at);
+            yield return Until(() => _sound.Count(Cue.Clank) == 1, 1, "a hit that is shrugged off is heard");
+            Assert.AreEqual(0, _sound.Count(Cue.HitLight), "and does not sound like one that worked");
+        }
+
+        [UnityTest]
+        public IEnumerator ACrowdOfHoppersDoesNotChatter()
+        {
+            Sim.Join(0);
+            yield return Until(() => _sound.Count(Cue.Land) == 1, 2, "the hero lands");
+            var hopper = Sim.Content.Enemy(EnemyKind.Hopper); var hero = Sim.Slots[0].Body.Pos;
+            for (var i = 0; i < 6; i++)
+            {
+                var at = new Vec3(hero.X + 5f, hero.Y, 0.5f + i * 0.8f); at.Y = Sim.Stage.Terrain.Floor(at.X, at.Z);
+                Sim.Fighters.Add(new Fighter { Id = Sim.NextId(), Def = hopper, BodyHalf = hopper.BodyHalf, Hp = 35, MaxHp = 35, Pos = at, PrevPos = at, Ground = at.Y, Cooldown = 9999 });
+            }
+            yield return new WaitForSecondsRealtime(3f);
+            Assert.Greater(_sound.Count(Cue.Hop), 0, "hopping is heard");
+            Assert.Less(_sound.Count(Cue.Hop), 10, "but only now and then");
+            Assert.AreEqual(1, _sound.Count(Cue.Land), "and little hops land without a thud");
+        }
+
+        [UnityTest]
         public IEnumerator ACrowdOfSoundsStaysSmall()
         {
             var cues = new CuePlayer(new GameObject("Crowd"), _runner.Config.sound);

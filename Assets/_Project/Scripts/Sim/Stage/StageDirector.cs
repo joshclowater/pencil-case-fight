@@ -13,11 +13,20 @@ namespace PencilCase.Sim
     /// </summary>
     public sealed class StageDirector
     {
-        private sealed class GroupPlan { public EnemyKind Kind; public int Base, Target, Spawned; public float HpMul; }
+        private sealed class GroupPlan { public SpawnGroup Def; public int Base, Target, Spawned; public float HpMul; }
 
         private readonly GameSim _sim;
         private readonly List<GroupPlan> _plan = new List<GroupPlan>();
-        private int _timer, _spawnTimer, _lowTicks, _side = 1, _bossPickup;
+        private int _timer, _spawnTimer, _lowTicks, _side = 1, _waveTicks, _helpersIn, _clock;
+
+        /// <summary>The floor and everything standing on it.</summary>
+        public Terrain Terrain { get; private set; }
+        public SurfaceDef[] Surfaces { get; private set; }
+        public PadDef[] Pads { get; private set; }
+        /// <summary>True once the second half of the boss fight has begun.</summary>
+        public bool BossAngry { get; private set; }
+        public bool PadIsUp(PadDef pad) => !pad.Late || BossAngry;
+        public bool FanBlowing => _clock % Math.Max(1, _sim.Tuning.FanCycle) < _sim.Tuning.FanCycle / 2;
 
         public StagePhase Phase { get; private set; }
         public float CameraX { get; private set; }
@@ -38,12 +47,16 @@ namespace PencilCase.Sim
         {
             Phase = training ? StagePhase.Training : StagePhase.Travel;
             CameraX = PrevCameraX = 0; ArenaIndex = 0; WaveIndex = 0; WaveSerial++;
-            _plan.Clear(); Pickups.Clear(); _timer = 0; _lowTicks = 0; _bossPickup = 0;
+            _plan.Clear(); Pickups.Clear(); _timer = 0; _lowTicks = 0; _clock = 0; BossAngry = false;
+            // The training room is flat and empty.
+            var stage = training ? new StageDef() : _sim.Content.Stage ?? new StageDef();
+            Terrain = new Terrain(stage, _sim.Tuning.Depth);
+            Surfaces = stage.Surfaces; Pads = stage.Pads;
         }
 
         public void Tick()
         {
-            PrevCameraX = CameraX;
+            PrevCameraX = CameraX; _clock++;
             switch (Phase)
             {
                 case StagePhase.Travel: Travel(); break;
@@ -81,11 +94,12 @@ namespace PencilCase.Sim
             var t = _sim.Tuning;
             WaveSerial++;
             PlannedPlayers = Math.Max(1, _sim.OccupiedCount);
-            _lowTicks = 0; _spawnTimer = 0; _plan.Clear();
+            _lowTicks = 0; _spawnTimer = 0; _waveTicks = 0; _plan.Clear();
+            _helpersIn = Arena.Waves[WaveIndex].HelpersEvery / 2;
             foreach (var g in Arena.Waves[WaveIndex].Groups)
             {
                 var s = WaveScaler.Scale(g.BaseCount, PlannedPlayers, t);
-                _plan.Add(new GroupPlan { Kind = g.Kind, Base = g.BaseCount, Target = s.Count, HpMul = s.HpMultiplier });
+                _plan.Add(new GroupPlan { Def = g, Base = g.BaseCount, Target = s.Count, HpMul = s.HpMultiplier });
             }
             Phase = StagePhase.Fighting;
             _sim.Emit(SimEventType.WaveStarted, null, null, WaveIndex);
@@ -97,10 +111,11 @@ namespace PencilCase.Sim
             EaseIfSomeoneLeft();
 
             int alive = 0, pending = 0;
-            foreach (var f in _sim.Fighters) if (!f.IsHero && f.Alive) alive++;
+            foreach (var f in _sim.Fighters) if (!f.IsHero && !f.Helper && f.Alive) alive++;
             foreach (var g in _plan) pending += Math.Max(0, g.Target - g.Spawned);
 
-            if (alive == 0 && pending == 0) { WaveDone(); return; }
+            if (alive == 0 && pending == 0) { SendHelpersAway(); WaveDone(); return; }
+            RunCues(); CallHelpers();
 
             if (pending > 0 && --_spawnTimer <= 0 && alive < t.AliveCapBase + t.AliveCapPerPlayer * PlannedPlayers)
             {
@@ -108,17 +123,66 @@ namespace PencilCase.Sim
                 {
                     var g = _plan[i];
                     if (g.Spawned >= g.Target) continue;
-                    g.Spawned++;
-                    var e = Spawn(g.Kind, g.HpMul, i);
-                    if (g.Kind == EnemyKind.Boss) _sim.Emit(SimEventType.BossAppeared, e, null, 0);
+                    var e = Spawn(g.Def, g.HpMul, i, g.Spawned++);
+                    if (g.Def.Kind == EnemyKind.Boss) _sim.Emit(SimEventType.BossAppeared, e, null, 0);
                     break;
                 }
                 _spawnTimer = t.SpawnInterval;
             }
+        }
 
-            // A mid-fight snack once the boss is half beaten.
-            foreach (var f in _sim.Fighters)
-                if (_bossPickup == 0 && f.Def != null && f.Def.Kind == EnemyKind.Boss && f.Hp < f.MaxHp * 0.5f) { _bossPickup = 1; DropPickup(); break; }
+        /// <summary>Markers and paper planes that come with the place.</summary>
+        private void RunCues()
+        {
+            _waveTicks++;
+            foreach (var c in Arena.Cues)
+            {
+                var since = _waveTicks - c.Delay;
+                if (c.Wave != WaveIndex || since < 0 || since / Math.Max(1, c.Every) >= c.Times || since % Math.Max(1, c.Every) != 0) continue;
+                HazardRules.Roll(c.Kind, c.Z, _sim);
+            }
+        }
+
+        /// <summary>A few small enemies now and then, so there is always something to fill the blue bar with.</summary>
+        private void CallHelpers()
+        {
+            var wave = Arena.Waves[WaveIndex];
+            if (wave.Helpers.Length == 0) return;
+            foreach (var f in _sim.Fighters) if (f.Helper && f.Alive) return; // The break begins once the last ones are gone.
+            if (--_helpersIn > 0) return;
+            _helpersIn = wave.HelpersEvery;
+            foreach (var g in wave.Helpers)
+            {
+                var s = WaveScaler.Scale(g.BaseCount, PlannedPlayers, _sim.Tuning);
+                for (var i = 0; i < s.Count; i++) Spawn(g, s.HpMultiplier, -1, i).Helper = true;
+            }
+        }
+
+        private void SendHelpersAway()
+        {
+            foreach (var f in _sim.Fighters) if (f.Helper && f.Alive) _sim.Hurt(f, null, f.Hp);
+        }
+
+        /// <summary>The springs pop up, and so does a heart, on top of the books if there are any.</summary>
+        public void BossGotAngry()
+        {
+            BossAngry = true;
+            var x = CameraX + 1.5f; var z = Terrain.Middle(x);
+            foreach (var b in Terrain.Blocks)
+            {
+                if (b.Def.Kind != BlockKind.Dictionary || b.Def.X1 < CameraX - _sim.Tuning.HalfWidth || b.Def.X0 > CameraX) continue;
+                x = b.Def.X1 - 0.9f; z = (b.Def.Z0 + b.Def.Z1) * 0.5f;
+            }
+            DropPickup(x, z);
+        }
+
+        public void HitBlock(Block b, Fighter by)
+        {
+            b.HitsLeft--;
+            var at = Terrain.BoxOf(b).Center;
+            _sim.Emit(b.Broken ? SimEventType.BlockBroken : SimEventType.BlockHit, 0, by, b.Index, at);
+            if (!b.Broken) return;
+            if (b.Def.Heart) DropPickup(at.X, at.Z); else _sim.AddMeter(by, 40f);
         }
 
         /// <summary>
@@ -147,6 +211,7 @@ namespace PencilCase.Sim
 
         private void WaveDone()
         {
+            _sim.Hazards.Clear(); // Nothing may hurt once the fight is won.
             _sim.Emit(SimEventType.WaveCleared, null, null, WaveIndex);
             foreach (var s in _sim.Slots)
                 if (s.Occupied && s.Vital != Vital.Standing) PartyRules.StandUp(s, _sim.Tuning.ReviveHp, _sim);
@@ -161,21 +226,25 @@ namespace PencilCase.Sim
                 _sim.Emit(SimEventType.StageCleared, null, null, 0);
                 return;
             }
-            DropPickup();
+            DropPickup(CameraX + 1.5f, Terrain.Middle(CameraX + 1.5f));
             Phase = StagePhase.Travel;
             _sim.Emit(SimEventType.Go, null, null, 0);
         }
 
-        private Fighter Spawn(EnemyKind kind, float hpMul, int group)
+        private Fighter Spawn(SpawnGroup g, float hpMul, int group, int nth)
         {
-            var t = _sim.Tuning; var def = _sim.Content.Enemy(kind);
+            var t = _sim.Tuning; var def = _sim.Content.Enemy(g.Kind);
             _side = -_side;
-            var side = kind == EnemyKind.Boss ? 1 : _side;
+            var side = def.Armored ? 1 : _side;
+            // Those that drop in land next to each other: in the middle, then left and right of it.
+            var x = g.Drop ? CameraX + g.X + (nth + 1) / 2 * (nth % 2 == 0 ? 1.4f : -1.4f) : CameraX + side * (t.HalfWidth + 1.2f);
+            var z = g.Drop ? g.Z : _sim.Random.Range(Terrain.ZMin(x) + 0.4f, Terrain.ZMax(x) - 0.4f);
+            var floor = Terrain.Floor(x, z);
             var f = new Fighter
             {
                 Id = _sim.NextId(), Def = def, BodyHalf = def.BodyHalf, MaxHp = def.MaxHp * hpMul, Hp = def.MaxHp * hpMul,
-                Pos = new Vec3(CameraX + side * (t.HalfWidth + 1.2f), 0, _sim.Random.Range(0.4f, t.Depth - 0.4f)),
-                Facing = -side, EnterTicks = t.EnterTicks, GroupIndex = group,
+                Pos = new Vec3(x, floor + (g.Drop ? 6f : 0f), z), Ground = floor, Dropping = g.Drop,
+                Facing = -side, EnterTicks = g.Drop ? 0 : t.EnterTicks, GroupIndex = group,
                 Cooldown = _sim.Random.Range(20, 70)
             };
             f.PrevPos = f.Pos;
@@ -183,9 +252,9 @@ namespace PencilCase.Sim
             return f;
         }
 
-        private void DropPickup()
+        private void DropPickup(float x, float z)
         {
-            var p = new Pickup { Id = _sim.NextId(), Pos = new Vec3(CameraX + 1.5f, 0, _sim.Tuning.Depth * 0.5f) };
+            var p = new Pickup { Id = _sim.NextId(), Pos = new Vec3(x, Terrain.Floor(x, z), z) };
             Pickups.Add(p);
             _sim.Emit(SimEventType.PickupSpawned, null, null, 0, p.Pos);
         }
@@ -199,14 +268,17 @@ namespace PencilCase.Sim
                 if (p.Pos.X < CameraX - t.HalfWidth) { Pickups.RemoveAt(i); continue; }
                 foreach (var s in _sim.Slots)
                 {
-                    if (!s.Standing || s.Body.Pos.Y > 1f) continue;
+                    if (!s.Standing || Math.Abs(s.Body.Pos.Y - p.Pos.Y) > 1f) continue;
                     if (Math.Abs(s.Body.Pos.X - p.Pos.X) > t.PickupRadius || Math.Abs(s.Body.Pos.Z - p.Pos.Z) > t.PickupRadius) continue;
                     if (PartyRules.TryHealTeam(s, _sim)) { Pickups.RemoveAt(i); break; }
                 }
             }
         }
 
-        /// <summary>Three punchbags and one real grunt, for judging feel without playing the stage.</summary>
+        private static readonly EnemyKind[] Sparring = { EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Tosser, EnemyKind.Dasher, EnemyKind.Captain };
+        private int _partner;
+
+        /// <summary>Three punchbags and one real enemy, for judging feel without playing the stage.</summary>
         private void Train()
         {
             int dummies = 0, grunts = 0;
@@ -219,13 +291,14 @@ namespace PencilCase.Sim
             _timer = 90;
             if (dummies < 3)
             {
-                var d = Spawn(EnemyKind.Dummy, 1f, 0);
+                var d = Spawn(new SpawnGroup { Kind = EnemyKind.Dummy }, 1f, 0, 0);
                 d.EnterTicks = 0;
                 d.Pos = new Vec3(2f + dummies * 1.8f, 0, 1f + dummies);
                 d.PrevPos = d.Pos;
             }
-            else if (grunts < 1) Spawn(EnemyKind.Grunt, 1f, 0);
-            if (Pickups.Count == 0) DropPickup();
+            // A different one each time, so every enemy can be practised.
+            else if (grunts < 1) Spawn(new SpawnGroup { Kind = Sparring[_partner++ % Sparring.Length] }, 1f, 0, 0);
+            if (Pickups.Count == 0) DropPickup(CameraX + 1.5f, Terrain.Middle(CameraX + 1.5f));
         }
     }
 }

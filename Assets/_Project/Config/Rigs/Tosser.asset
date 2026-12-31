@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e24da33eb16cb4238a0006708067d003, type: 3}
+  m_Name: Tosser
+  m_EditorClassIdentifier: PencilCase.Game::PencilCase.Game.Config.PuppetRig
+  texture: {fileID: 2800000, guid: 5e7c3d06813a04cb384c95cf148051b7, type: 3}
+  blink: {fileID: 2800000, guid: d2762b98d38914702bdd6532d10a72df, type: 3}
+  artFacesLeft: 1
+  artHeight: 2.22
+  lift: 0
+  shift: 0.17
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  style: 1
+  bones: []
+  limbs: []
+  parts:
+  - name: Arm
+    texture: {fileID: 2800000, guid: b09db144dde4d4fb08dccbb08c4f574f, type: 3}
+    striking: {fileID: 2800000, guid: c81e227811dba4d2ab3e6a4948a740b8, type: 3}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Arm
+      role: 12
+      parent: -1
+      pivot: {x: 205, y: 456}
+      area:
+      - {x: 0, y: 200}
+      - {x: 232, y: 200}
+      - {x: 232, y: 500}
+      - {x: 0, y: 500}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Leg A
+    texture: {fileID: 2800000, guid: 39389757ea08b4084a653799cdee9d1b, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Leg A
+      role: 0
+      parent: -1
+      pivot: {x: 286, y: 655}
+      area:
+      - {x: 185, y: 625}
+      - {x: 330, y: 625}
+      - {x: 330, y: 800}
+      - {x: 185, y: 800}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Leg B
+    texture: {fileID: 2800000, guid: 6142d75e21e54475891c1ee3acbbd238, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Leg B
+      role: 0
+      parent: -1
+      pivot: {x: 452, y: 655}
+      area:
+      - {x: 410, y: 625}
+      - {x: 540, y: 625}
+      - {x: 540, y: 800}
+      - {x: 410, y: 800}
+      soft: 1
+      phase: 0.5
+      gain: 1
+  - name: Hat
+    texture: {fileID: 2800000, guid: 8a9d6b88b32d144b2b9e5168a3fcbb5f, type: 3}
+    striking: {fileID: 0}
+    behind: 0
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Hat
+      role: 9
+      parent: -1
+      pivot: {x: 398, y: 172}
+      area:
+      - {x: 288, y: 0}
+      - {x: 518, y: 0}
+      - {x: 518, y: 186}
+      - {x: 288, y: 186}
+      soft: 1
+      phase: 0
+      gain: 1
+  attackStyle: 0
+  swing: {fileID: 0}
+  swingInFront: 0
+  swingAhead: 0.25
+  thrust: {fileID: 0}
+  sparks: []
+  headStrike: 24
+  limbStrike: 45
+  tailStrike: 40
+  legSwing: 22

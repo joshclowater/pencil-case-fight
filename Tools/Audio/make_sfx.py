@@ -277,6 +277,133 @@ def BossAppear(n, rng):
                       (flourish, at(0.72), 0.9)), 2)
 
 
+# ---- Enemies that answer back, and things that fly, roll and break ----
+
+def knock(n, *modes):
+    """Struck wood that keeps its pitch, from (frequency, half life, gain). A bop falls instead, so the two never sound alike."""
+    return sum(g * sine(f, RATE, n) * decay(n, RATE, ring, 0.001) for f, ring, g in modes)
+
+
+def clatter(rng, times, low=1100, high=2600, fade=0.9):
+    """Pencils and crayons hitting the desk, each a little quieter than the last."""
+    return [(tap(rng, rng.uniform(low, high)), at(t), fade ** i) for i, t in enumerate(times)]
+
+
+@sound(0.17, top=4000)
+def Clank(n, rng):
+    # Knock and a small bounce back: the hit came off again.
+    wood = knock(n, (262, 0.028, 1), (655, 0.018, 0.9), (1130, 0.008, 0.45))
+    return squash(mix(n, (wood, 0, 1), (wood, at(0.058), 0.4), (hiss(n, rng, 250, 1200) * decay(n, RATE, 0.004), 0, 0.4)), 1.6)
+
+
+@sound(0.85, top=5000, fade_out=0.08)
+def Bonk(n, rng):
+    hit = knock(n, (208, 0.05, 1), (520, 0.04, 0.8), (930, 0.02, 0.4)) + thump(n, 330, 105, 0.04, 2.5)
+    # Then the head spins: a soft whistle that wavers wider as it runs down.
+    m = at(0.7)
+    waver = 1 + path(m, (0, 0.05), (0.7, 0.16)) * sine(glide(10, 5.5, m), RATE)
+    dizzy = sine(glide(980, 560, m) * waver, RATE) * path(m, (0, 0), (0.05, 1), (0.35, 0.7), (0.7, 0))
+    return squash(mix(n, (hit, 0, 1), (tap(rng, 1300), 0, 0.5), (dizzy, at(0.13), 0.42)), 2)
+
+
+@sound(1.05, top=4800, fade_out=0.1)
+def Roar(n, rng):
+    # Opens up, holds and closes: "rrraaowr". The scribbling over it says it is only a drawing.
+    f = path(n, (0, 88), (0.22, 165), (0.6, 150), (1.05, 84)) * wobble(n, 9, 0.05)
+    mouth = path(n, (0, 380), (0.25, 950), (0.6, 850), (1.05, 360))
+    growl = 0.62 + 0.38 * sine(glide(29, 21, n), RATE)
+    level = path(n, (0, 0.15), (0.16, 0.9), (0.3, 1), (0.65, 0.85), (1.05, 0))
+    voice = np.tanh(1.3 * sing(f, (mouth, 300, 1), (mouth * 2.1, 380, 0.5), (190, 150, 0.6)) * growl)
+    strokes = scribble(np.linspace(0, 1.05, 15), rng, 700, 1700)
+    return squash((voice + 0.55 * strokes) * level, 1.8)
+
+
+@sound(0.42, top=5000, fade_out=0.06)
+def Boing(n, rng):
+    # A spring let go: jumps up, then shivers around its note.
+    f = path(n, (0, 190), (0.05, 330), (0.42, 470)) * (1 + 0.2 * sine(glide(21, 13, n), RATE) * decay(n, RATE, 0.16))
+    twang = np.tanh(1.5 * sine(f, RATE)) + 0.3 * sine(f * 2, RATE)
+    return mix(n, (twang * decay(n, RATE, 0.085, 0.003), 0, 1), (thump(n, 260, 150, 0.015), 0, 0.6))
+
+
+@sound(0.18, top=5500)
+def Crack(n, rng):
+    # Cardboard gives way: a hollow box, then two dry snaps.
+    box = knock(n, (185, 0.018, 0.8), (430, 0.018, 1)) + 0.9 * hiss(n, rng, 300, 1600) * decay(n, RATE, 0.012)
+    snap = hiss(at(0.03), rng, 900, 3600) * decay(at(0.03), RATE, 0.004, 0.0005)
+    return squash(mix(n, (box, 0, 1), (snap, at(0.026), 2.6), (snap, at(0.055), 1.7), (tap(rng, 1650), at(0.08), 0.5)), 1.8)
+
+
+@sound(0.85, top=5500, fade_out=0.08)
+def Smash(n, rng):
+    m = at(0.25)
+    burst = thump(m, 290, 95, 0.045, 2.5) + 1.3 * breeze(glide(2100, 500, m), rng, 0.8) * decay(m, RATE, 0.04)
+    # Crayons are wax: lower and duller than pencils. They tumble out, then roll to a stop.
+    fall = 0.07 + 0.038 * np.arange(17) + rng.uniform(0, 0.03, 17)
+    wax = [(knock(at(0.05), (f, 0.009, 1), (f * 2.4, 0.005, 0.5)), at(t), 0.75 * 0.93 ** i)
+           for i, (t, f) in enumerate(zip(fall, rng.uniform(560, 1150, len(fall))))]
+    return squash(mix(n, (burst, 0, 1), *wax, *((x, a, 0.35 * g) for x, a, g in clatter(rng, fall[::2] + 0.012))), 2.2)
+
+
+@sound(0.28, top=5000)
+def Throw(n, rng):
+    # Goes up and away, where a swing comes down. A little chalk grit rides along.
+    arc = path(n, (0, 600), (0.1, 1500), (0.28, 2300))
+    grit = 0.7 + 0.8 * np.maximum(0, hiss(n, rng, 40, 180))
+    return np.tanh(1.3 * breeze(arc, rng, 0.45) * grit * hump(n, 0.3))
+
+
+@sound(0.26, top=5500, fade_out=0.05)
+def Splat(n, rng):
+    puff = breeze(glide(1500, 600, n, 0.6), rng, 0.8) * decay(n, RATE, 0.035, 0.004)
+    crumbs = clatter(rng, (0.055, 0.1, 0.135), 1900, 2700, 0.7)
+    return squash(mix(n, (tap(rng, 2100), 0, 0.9), (thump(n, 240, 130, 0.014, 1), 0, 0.7), (puff, 0, 1),
+                      *((x, a, 0.3 * g) for x, a, g in crumbs)), 1.6)
+
+
+@sound(0.75, top=5500, fade_out=0.08)
+def Whoosh(n, rng):
+    # Glides in with its paper wings fluttering.
+    air = breeze(path(n, (0, 700), (0.4, 1700), (0.75, 1000)), rng, 0.45)
+    flutter = 0.72 + 0.28 * sine(glide(24, 17, n), RATE)
+    return np.tanh(1.3 * air * flutter * hump(n, 0.5, 1.2))
+
+
+@sound(1.6, top=3200, fade_out=0.2)
+def Roll(n, rng):
+    # A marker is not quite round, so every turn knocks on the wood: "gudda gudda gudda".
+    turns = np.arange(0, 1.55, 0.098)
+    knocks = [(knock(at(0.12), (175 + 14 * (i % 2), 0.022, 1), (395, 0.014, 0.6), (820, 0.006, 0.25)), at(t + rng.uniform(0, 0.012)), 1)
+              for i, t in enumerate(turns)]
+    rumble = np.tanh(1.5 * hiss(n, rng, 90, 420)) * (0.65 + 0.35 * sine(1 / 0.098, RATE, n))
+    return squash((mix(n, *knocks) + 0.9 * rumble) * path(n, (0, 0.2), (0.45, 1), (1.0, 0.9), (1.6, 0)), 1.8)
+
+
+@sound(0.9, top=4200, fade_out=0.1)
+def Ink(n, rng):
+    # Low and round where the paper sounds are dry, with bubbles in it, which is what makes it wet.
+    sweep = breeze(path(n, (0, 260), (0.3, 850), (0.9, 380)), rng, 0.6) * hump(n, 0.35, 1.1)
+    parts = [(sweep, 0, 1)]
+    for t in np.sort(rng.uniform(0.04, 0.68, 11)):
+        m, f = at(0.07), rng.uniform(260, 620)
+        parts.append((sine(glide(f, f * 1.9, m, 1.3), RATE) * hump(m, 0.4), at(t), 0.8 * (1 - 0.6 * t)))
+    return np.tanh(1.2 * mix(n, *parts))
+
+
+@sound(0.1, top=3500)
+def Hop(n, rng):
+    flick = breeze(glide(700, 1500, n, 0.8), rng, 0.6) * hump(n, 0.2)
+    return mix(n, (flick, 0, 0.8), (thump(n, 250, 400, 0.016, 1), 0, 0.7))
+
+
+@sound(0.42, top=5500, fade_out=0.06)
+def Dash(n, rng):
+    # Wheels kick off the desk and are gone.
+    zip_up = np.tanh(1.4 * breeze(path(n, (0, 500), (0.1, 2300), (0.42, 900)), rng, 0.5) * hump(n, 0.22, 1.2))
+    wheels = hiss(n, rng, 250, 900) * (0.55 + 0.45 * sine(glide(34, 52, n), RATE)) * hump(n, 0.3)
+    return mix(n, (zip_up, 0, 0.75), (wheels, 0, 1.1), (thump(at(0.09), 280, 170, 0.016), 0, 0.7))
+
+
 # ---- Moments ----
 
 def tune(n, notes, **kind):

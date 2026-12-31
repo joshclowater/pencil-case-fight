@@ -57,7 +57,7 @@ MonoBehaviour:
       AssistRangeX: 2.5
       AssistRangeZ: 1.5
       AssistSlideZ: 0.8
-      MeterGain: 0.3
+      MeterGain: 0.2
       MeterMax: 100
       UltimateBossDamage: 120
       UltimateTicks: 70
@@ -95,7 +95,15 @@ MonoBehaviour:
       Depth: 5.5
       CameraSpeed: 8
       EdgeMargin: 1.05
-      BossTiredTicks: 90
+      StepHeight: 0.45
+      LedgeHelp: 0.3
+      GlueSpeed: 0.55
+      PaintGrip: 0.06
+      FanPush: 3.2
+      FanCycle: 150
+      BossRageAt: 0.5
+      BossRoarTicks: 70
+      StubbornDamage: 0.5
       MvpPerKo: 10
       MvpPerDamage: 0.1
       MvpPerRevive: 30
@@ -109,6 +117,10 @@ MonoBehaviour:
       LungeSpeed: 3
       LungeFrom: 0
       LungeTo: 6
+      CommitFrom: 0
+      LeapY: 0
+      Throws: 0
+      ThrowOnly: 0
       Hits:
       - From: 4
         To: 7
@@ -135,6 +147,10 @@ MonoBehaviour:
       LungeSpeed: 3
       LungeFrom: 0
       LungeTo: 6
+      CommitFrom: 0
+      LeapY: 0
+      Throws: 0
+      ThrowOnly: 0
       Hits:
       - From: 4
         To: 7
@@ -161,6 +177,10 @@ MonoBehaviour:
       LungeSpeed: 4
       LungeFrom: 0
       LungeTo: 7
+      CommitFrom: 0
+      LeapY: 0
+      Throws: 0
+      ThrowOnly: 0
       Hits:
       - From: 5
         To: 9
@@ -187,6 +207,10 @@ MonoBehaviour:
       LungeSpeed: 5
       LungeFrom: 0
       LungeTo: 9
+      CommitFrom: 0
+      LeapY: 0
+      Throws: 0
+      ThrowOnly: 0
       Hits:
       - From: 7
         To: 11
@@ -213,6 +237,10 @@ MonoBehaviour:
       LungeSpeed: 2
       LungeFrom: 0
       LungeTo: 6
+      CommitFrom: 0
+      LeapY: 0
+      Throws: 0
+      ThrowOnly: 0
       Hits:
       - From: 5
         To: 10
@@ -239,6 +267,10 @@ MonoBehaviour:
       LungeSpeed: 2
       LungeFrom: 0
       LungeTo: 6
+      CommitFrom: 0
+      LeapY: 0
+      Throws: 0
+      ThrowOnly: 0
       Hits:
       - From: 5
         To: 10
@@ -265,6 +297,10 @@ MonoBehaviour:
       LungeSpeed: 12
       LungeFrom: 0
       LungeTo: 11
+      CommitFrom: 0
+      LeapY: 0
+      Throws: 0
+      ThrowOnly: 0
       Hits:
       - From: 3
         To: 11
@@ -291,6 +327,10 @@ MonoBehaviour:
       LungeSpeed: 0
       LungeFrom: 0
       LungeTo: 0
+      CommitFrom: 0
+      LeapY: 0
+      Throws: 0
+      ThrowOnly: 0
       Hits:
       - From: 3
         To: 7
@@ -317,6 +357,10 @@ MonoBehaviour:
       LungeSpeed: 0
       LungeFrom: 0
       LungeTo: 0
+      CommitFrom: 0
+      LeapY: 0
+      Throws: 0
+      ThrowOnly: 0
       Hits:
       - From: 3
         To: 7
@@ -343,6 +387,10 @@ MonoBehaviour:
       LungeSpeed: 0
       LungeFrom: 0
       LungeTo: 0
+      CommitFrom: 0
+      LeapY: 0
+      Throws: 0
+      ThrowOnly: 0
       Hits:
       - From: 5
         To: 9
@@ -369,6 +417,10 @@ MonoBehaviour:
       LungeSpeed: 0
       LungeFrom: 0
       LungeTo: 0
+      CommitFrom: 0
+      LeapY: 0
+      Throws: 0
+      ThrowOnly: 0
       Hits:
       - From: 4
         To: 60
@@ -390,27 +442,34 @@ MonoBehaviour:
     Enemies:
     - Kind: 0
       MaxHp: 40
-      Speed: 2.6
+      Speed: 2.8
       BodyHalf:
         X: 0.4
         Y: 0.8
         Z: 0.3
       Armored: 0
+      Stubborn: 0
+      TiredTicks: 0
+      BonkTicks: 0
       AttackRange: 1.3
-      CooldownMin: 50
-      CooldownMax: 110
+      CooldownMin: 30
+      CooldownMax: 70
       Moves:
       - Id: 13
-        Duration: 54
+        Duration: 50
         ChainFrom: 0
         Next: 0
         Air: 0
         LungeSpeed: 0
         LungeFrom: 0
         LungeTo: 0
+        CommitFrom: 8
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
         Hits:
-        - From: 30
-          To: 34
+        - From: 28
+          To: 32
           Offset:
             X: 0.75
             Y: 0.9
@@ -427,37 +486,44 @@ MonoBehaviour:
           Meter: 0
           Heavy: 0
     - Kind: 1
-      MaxHp: 100
-      Speed: 1.9
+      MaxHp: 120
+      Speed: 2.1
       BodyHalf:
         X: 0.6
         Y: 1.1
         Z: 0.4
       Armored: 0
+      Stubborn: 1
+      TiredTicks: 75
+      BonkTicks: 0
       AttackRange: 1.7
-      CooldownMin: 70
-      CooldownMax: 130
+      CooldownMin: 60
+      CooldownMax: 100
       Moves:
       - Id: 14
-        Duration: 75
+        Duration: 62
         ChainFrom: 0
         Next: 0
         Air: 0
         LungeSpeed: 0
         LungeFrom: 0
         LungeTo: 0
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
         Hits:
         - From: 42
           To: 47
           Offset:
-            X: 1
+            X: 1.05
             Y: 0.9
             Z: 0
           Half:
-            X: 1
+            X: 1.05
             Y: 0.9
-            Z: 0.45
-          Damage: 15
+            Z: 0.55
+          Damage: 16
           KnockX: 5
           LaunchY: 0
           Hitstop: 4
@@ -465,13 +531,16 @@ MonoBehaviour:
           Meter: 0
           Heavy: 0
     - Kind: 2
-      MaxHp: 650
+      MaxHp: 600
       Speed: 2.6
       BodyHalf:
         X: 0.9
         Y: 1.5
         Z: 0.5
       Armored: 1
+      Stubborn: 0
+      TiredTicks: 90
+      BonkTicks: 170
       AttackRange: 2.6
       CooldownMin: 40
       CooldownMax: 60
@@ -484,6 +553,10 @@ MonoBehaviour:
         LungeSpeed: 0
         LungeFrom: 0
         LungeTo: 0
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
         Hits:
         - From: 54
           To: 60
@@ -510,6 +583,10 @@ MonoBehaviour:
         LungeSpeed: 13
         LungeFrom: 60
         LungeTo: 96
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
         Hits:
         - From: 60
           To: 96
@@ -528,6 +605,36 @@ MonoBehaviour:
           Hitstun: 14
           Meter: 0
           Heavy: 1
+      - Id: 22
+        Duration: 76
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 4
+        ThrowOnly: 0
+        Hits:
+        - From: 56
+          To: 62
+          Offset:
+            X: 1.6
+            Y: 1.9
+            Z: 0
+          Half:
+            X: 1.6
+            Y: 1.9
+            Z: 1.1
+          Damage: 20
+          KnockX: 6
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 1
     - Kind: 3
       MaxHp: 200
       Speed: 0
@@ -536,34 +643,954 @@ MonoBehaviour:
         Y: 0.8
         Z: 0.3
       Armored: 0
+      Stubborn: 0
+      TiredTicks: 0
+      BonkTicks: 0
       AttackRange: 1.4
       CooldownMin: 50
       CooldownMax: 110
       Moves: []
+    - Kind: 4
+      MaxHp: 35
+      Speed: 3.4
+      BodyHalf:
+        X: 0.42
+        Y: 0.6
+        Z: 0.32
+      Armored: 0
+      Stubborn: 0
+      TiredTicks: 0
+      BonkTicks: 0
+      AttackRange: 4.2
+      CooldownMin: 70
+      CooldownMax: 130
+      Moves:
+      - Id: 17
+        Duration: 112
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        CommitFrom: 12
+        LeapY: 9.5
+        Throws: 0
+        ThrowOnly: 0
+        Hits:
+        - From: 28
+          To: 90
+          Offset:
+            X: 0
+            Y: 0.55
+            Z: 0
+          Half:
+            X: 0.6
+            Y: 0.55
+            Z: 0.45
+          Damage: 8
+          KnockX: 3.5
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 0
+    - Kind: 5
+      MaxHp: 45
+      Speed: 2.4
+      BodyHalf:
+        X: 0.4
+        Y: 0.95
+        Z: 0.3
+      Armored: 0
+      Stubborn: 0
+      TiredTicks: 0
+      BonkTicks: 0
+      AttackRange: 8
+      CooldownMin: 110
+      CooldownMax: 170
+      Moves:
+      - Id: 18
+        Duration: 66
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 1
+        ThrowOnly: 1
+        Hits:
+        - From: 38
+          To: 40
+          Offset:
+            X: 0.3
+            Y: 0.9
+            Z: 0
+          Half:
+            X: 0.3
+            Y: 0.9
+            Z: 0.3
+          Damage: 8
+          KnockX: 2
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 0
+    - Kind: 6
+      MaxHp: 55
+      Speed: 3.6
+      BodyHalf:
+        X: 0.42
+        Y: 0.85
+        Z: 0.3
+      Armored: 0
+      Stubborn: 0
+      TiredTicks: 45
+      BonkTicks: 120
+      AttackRange: 8
+      CooldownMin: 80
+      CooldownMax: 140
+      Moves:
+      - Id: 19
+        Duration: 84
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 13
+        LungeFrom: 40
+        LungeTo: 78
+        CommitFrom: 40
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
+        Hits:
+        - From: 40
+          To: 78
+          Offset:
+            X: 0.5
+            Y: 0.9
+            Z: 0
+          Half:
+            X: 0.5
+            Y: 0.9
+            Z: 0.4
+          Damage: 10
+          KnockX: 5
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 0
+    - Kind: 7
+      MaxHp: 280
+      Speed: 2.2
+      BodyHalf:
+        X: 0.75
+        Y: 1.25
+        Z: 0.45
+      Armored: 1
+      Stubborn: 0
+      TiredTicks: 85
+      BonkTicks: 0
+      AttackRange: 2.3
+      CooldownMin: 35
+      CooldownMax: 60
+      Moves:
+      - Id: 20
+        Duration: 68
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
+        Hits:
+        - From: 50
+          To: 56
+          Offset:
+            X: 1.4
+            Y: 1.9
+            Z: 0
+          Half:
+            X: 1.4
+            Y: 1.9
+            Z: 0.6
+          Damage: 18
+          KnockX: 6
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 1
+      - Id: 21
+        Duration: 58
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
+        Hits:
+        - From: 40
+          To: 46
+          Offset:
+            X: 1.35
+            Y: 0.9
+            Z: 0
+          Half:
+            X: 1.35
+            Y: 0.9
+            Z: 1.2
+          Damage: 12
+          KnockX: 5
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 0
+    Hazards:
+    - Kind: 1
+      Half:
+        X: 0.7
+        Y: 0.7
+        Z: 0.55
+      Speed: 0
+      Life: 52
+      Height: 0
+      CanBeBatted: 1
+      Hit:
+        From: 0
+        To: 1
+        Offset:
+          X: 0
+          Y: 0
+          Z: 0
+        Half:
+          X: 0
+          Y: 0
+          Z: 0
+        Damage: 7
+        KnockX: 2.5
+        LaunchY: 0
+        Hitstop: 4
+        Hitstun: 14
+        Meter: 0
+        Heavy: 0
+    - Kind: 2
+      Half:
+        X: 0.45
+        Y: 0.2
+        Z: 0.35
+      Speed: 6.5
+      Life: 240
+      Height: 0.8
+      CanBeBatted: 1
+      Hit:
+        From: 0
+        To: 1
+        Offset:
+          X: 0
+          Y: 0
+          Z: 0
+        Half:
+          X: 0
+          Y: 0
+          Z: 0
+        Damage: 6
+        KnockX: 2.5
+        LaunchY: 0
+        Hitstop: 4
+        Hitstun: 14
+        Meter: 0
+        Heavy: 0
+    - Kind: 3
+      Half:
+        X: 0.35
+        Y: 0.35
+        Z: 1.5
+      Speed: 4.5
+      Life: 300
+      Height: 0.35
+      CanBeBatted: 0
+      Hit:
+        From: 0
+        To: 1
+        Offset:
+          X: 0
+          Y: 0
+          Z: 0
+        Half:
+          X: 0
+          Y: 0
+          Z: 0
+        Damage: 8
+        KnockX: 4
+        LaunchY: 0
+        Hitstop: 4
+        Hitstun: 14
+        Meter: 0
+        Heavy: 0
+    - Kind: 4
+      Half:
+        X: 0.4
+        Y: 0.8
+        Z: 0
+      Speed: 6.5
+      Life: 95
+      Height: 0
+      CanBeBatted: 0
+      Hit:
+        From: 0
+        To: 1
+        Offset:
+          X: 0
+          Y: 0
+          Z: 0
+        Half:
+          X: 0
+          Y: 0
+          Z: 0
+        Damage: 12
+        KnockX: 3
+        LaunchY: 0
+        Hitstop: 4
+        Hitstun: 14
+        Meter: 0
+        Heavy: 0
     Arenas:
-    - LockX: 12
+    - Name: Desk Warm-Up
+      LockX: 10
+      ExtraAttackers: 1
       Waves:
       - Groups:
         - Kind: 0
           BaseCount: 3
+          Drop: 0
+          X: 0
+          Z: 0
+        Helpers: []
+        HelpersEvery: 900
       - Groups:
         - Kind: 0
-          BaseCount: 5
-    - LockX: 30
+          BaseCount: 2
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 4
+          BaseCount: 2
+          Drop: 0
+          X: 0
+          Z: 0
+        Helpers: []
+        HelpersEvery: 900
+      Cues: []
+    - Name: Textbook Terrace
+      LockX: 31
+      ExtraAttackers: 2
       Waves:
       - Groups:
         - Kind: 0
-          BaseCount: 5
+          BaseCount: 3
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 4
+          BaseCount: 2
+          Drop: 0
+          X: 0
+          Z: 0
+        Helpers: []
+        HelpersEvery: 900
+      - Groups:
+        - Kind: 4
+          BaseCount: 3
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 0
+          BaseCount: 2
+          Drop: 0
+          X: 0
+          Z: 0
+        Helpers: []
+        HelpersEvery: 900
+      Cues: []
+    - Name: Cubby Ambush
+      LockX: 54
+      ExtraAttackers: 2
+      Waves:
+      - Groups:
+        - Kind: 0
+          BaseCount: 4
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 5
+          BaseCount: 1
+          Drop: 1
+          X: 1.5
+          Z: 4.9
+        Helpers: []
+        HelpersEvery: 900
+      - Groups:
+        - Kind: 0
+          BaseCount: 3
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 5
+          BaseCount: 2
+          Drop: 1
+          X: 0
+          Z: 4.9
+        - Kind: 4
+          BaseCount: 1
+          Drop: 0
+          X: 0
+          Z: 0
+        Helpers: []
+        HelpersEvery: 900
+      Cues: []
+    - Name: Bin Choke Point
+      LockX: 68
+      ExtraAttackers: 1
+      Waves:
       - Groups:
         - Kind: 1
           BaseCount: 1
+          Drop: 0
+          X: 0
+          Z: 0
         - Kind: 0
-          BaseCount: 4
-    - LockX: 48
+          BaseCount: 2
+          Drop: 0
+          X: 0
+          Z: 0
+        Helpers: []
+        HelpersEvery: 900
+      - Groups:
+        - Kind: 1
+          BaseCount: 1
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 0
+          BaseCount: 2
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 5
+          BaseCount: 1
+          Drop: 0
+          X: 0
+          Z: 0
+        Helpers: []
+        HelpersEvery: 900
+      Cues:
+      - Kind: 3
+        Wave: 0
+        Delay: 240
+        Every: 540
+        Times: 2
+        Z: 3
+      - Kind: 3
+        Wave: 1
+        Delay: 300
+        Every: 540
+        Times: 3
+        Z: 3
+    - Name: Captain Scribble
+      LockX: 100
+      ExtraAttackers: 1
+      Waves:
+      - Groups:
+        - Kind: 6
+          BaseCount: 2
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 5
+          BaseCount: 1
+          Drop: 1
+          X: 2.5
+          Z: 4.3
+        - Kind: 0
+          BaseCount: 1
+          Drop: 0
+          X: 0
+          Z: 0
+        Helpers: []
+        HelpersEvery: 900
+      - Groups:
+        - Kind: 7
+          BaseCount: 1
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 5
+          BaseCount: 1
+          Drop: 1
+          X: 2.5
+          Z: 4.3
+        - Kind: 6
+          BaseCount: 1
+          Drop: 0
+          X: 0
+          Z: 0
+        Helpers: []
+        HelpersEvery: 900
+      Cues: []
+    - Name: Art Table Siege
+      LockX: 138
+      ExtraAttackers: 1
+      Waves:
+      - Groups:
+        - Kind: 4
+          BaseCount: 2
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 6
+          BaseCount: 2
+          Drop: 0
+          X: 0
+          Z: 0
+        Helpers: []
+        HelpersEvery: 900
+      - Groups:
+        - Kind: 1
+          BaseCount: 1
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 0
+          BaseCount: 2
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 5
+          BaseCount: 2
+          Drop: 1
+          X: 0
+          Z: 4.7
+        Helpers: []
+        HelpersEvery: 900
+      - Groups:
+        - Kind: 6
+          BaseCount: 2
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 0
+          BaseCount: 3
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 5
+          BaseCount: 1
+          Drop: 1
+          X: 0
+          Z: 4.7
+        Helpers: []
+        HelpersEvery: 900
+      Cues:
+      - Kind: 2
+        Wave: 0
+        Delay: 200
+        Every: 420
+        Times: 2
+        Z: 1.7
+      - Kind: 2
+        Wave: 2
+        Delay: 200
+        Every: 360
+        Times: 4
+        Z: 1.7
+    - Name: The Scribbler
+      LockX: 162
+      ExtraAttackers: 0
       Waves:
       - Groups:
         - Kind: 2
           BaseCount: 1
+          Drop: 0
+          X: 0
+          Z: 0
+        Helpers:
+        - Kind: 0
+          BaseCount: 1
+          Drop: 0
+          X: 0
+          Z: 0
+        - Kind: 4
+          BaseCount: 1
+          Drop: 0
+          X: 0
+          Z: 0
+        HelpersEvery: 1080
+      Cues: []
+    Stage:
+      Ground:
+      - X: -20
+        Y: 2
+        ZMin: 0
+        ZMax: 5.5
+        Kind: 0
+      - X: 18
+        Y: 2
+        ZMin: 0
+        ZMax: 5.5
+        Kind: 1
+      - X: 23
+        Y: 3.2
+        ZMin: 0
+        ZMax: 5.5
+        Kind: 2
+      - X: 39
+        Y: 3.2
+        ZMin: 0
+        ZMax: 5.5
+        Kind: 3
+      - X: 46
+        Y: 0
+        ZMin: 0
+        ZMax: 6.2
+        Kind: 4
+      - X: 62
+        Y: 0
+        ZMin: 0
+        ZMax: 6.2
+        Kind: 4
+      - X: 65
+        Y: 0
+        ZMin: 1.2
+        ZMax: 4.8
+        Kind: 4
+      - X: 74
+        Y: 0
+        ZMin: 1.2
+        ZMax: 4.8
+        Kind: 4
+      - X: 77
+        Y: 0
+        ZMin: 0
+        ZMax: 5.5
+        Kind: 4
+      - X: 77
+        Y: 1.3
+        ZMin: 0
+        ZMax: 5.5
+        Kind: 5
+      - X: 81
+        Y: 1.3
+        ZMin: 0
+        ZMax: 5.5
+        Kind: 5
+      - X: 81
+        Y: 2.6
+        ZMin: 0
+        ZMax: 5.5
+        Kind: 5
+      - X: 85
+        Y: 2.6
+        ZMin: 0
+        ZMax: 5.5
+        Kind: 5
+      - X: 85
+        Y: 4
+        ZMin: 0
+        ZMax: 5.5
+        Kind: 6
+      - X: 113
+        Y: 4
+        ZMin: 0
+        ZMax: 5.5
+        Kind: 7
+      - X: 121
+        Y: 0.8
+        ZMin: 0
+        ZMax: 6
+        Kind: 8
+      - X: 149
+        Y: 0.8
+        ZMin: 0
+        ZMax: 6
+        Kind: 8
+      - X: 149
+        Y: 1.3
+        ZMin: 0
+        ZMax: 6
+        Kind: 9
+      - X: 151
+        Y: 1.3
+        ZMin: 0
+        ZMax: 6
+        Kind: 9
+      - X: 151
+        Y: 1.8
+        ZMin: 0
+        ZMax: 6
+        Kind: 10
+      - X: 185
+        Y: 1.8
+        ZMin: 0
+        ZMax: 6
+        Kind: 10
+      Zones:
+      - Name: Notebook Desk
+        FromX: -20
+      - Name: Art Supply Cubby
+        FromX: 46
+      - Name: Window Sill
+        FromX: 85
+      - Name: Art Table
+        FromX: 121
+      - Name: Pencil Case Throne
+        FromX: 151
+      Blocks:
+      - Kind: 0
+        X0: 2.6
+        X1: 4.4
+        Z0: 2
+        Z1: 3.1
+        Top0: 3.1
+        Top1: 3.1
+        Hits: 0
+        Heart: 0
+      - Kind: 1
+        X0: 7.4
+        X1: 7.9
+        Z0: 0
+        Z1: 3.4
+        Top0: 2.6
+        Top1: 2.6
+        Hits: 0
+        Heart: 0
+      - Kind: 0
+        X0: 13.2
+        X1: 15
+        Z0: 3.6
+        Z1: 4.7
+        Top0: 3.1
+        Top1: 3.1
+        Hits: 0
+        Heart: 0
+      - Kind: 2
+        X0: 35
+        X1: 36.4
+        Z0: 0.9
+        Z1: 2.1
+        Top0: 4.4
+        Top1: 4.4
+        Hits: 3
+        Heart: 1
+      - Kind: 4
+        X0: 47
+        X1: 50
+        Z0: 4.5
+        Z1: 6.2
+        Top0: 0
+        Top1: 1.4
+        Hits: 0
+        Heart: 0
+      - Kind: 3
+        X0: 50
+        X1: 59.5
+        Z0: 4.5
+        Z1: 6.2
+        Top0: 1.4
+        Top1: 1.4
+        Hits: 0
+        Heart: 0
+      - Kind: 5
+        X0: 59.4
+        X1: 60.6
+        Z0: 0.6
+        Z1: 1.8
+        Top0: 1.2
+        Top1: 1.2
+        Hits: 0
+        Heart: 0
+      - Kind: 6
+        X0: 89.5
+        X1: 90.8
+        Z0: 1.6
+        Z1: 2.8
+        Top0: 5.35
+        Top1: 5.35
+        Hits: 0
+        Heart: 0
+      - Kind: 8
+        X0: 98
+        X1: 106.4
+        Z0: 3.9
+        Z1: 5.5
+        Top0: 5.4
+        Top1: 5.4
+        Hits: 0
+        Heart: 0
+      - Kind: 6
+        X0: 97.2
+        X1: 98.4
+        Z0: 0.7
+        Z1: 1.8
+        Top0: 5.35
+        Top1: 5.35
+        Hits: 0
+        Heart: 0
+      - Kind: 6
+        X0: 103.4
+        X1: 104.6
+        Z0: 1.9
+        Z1: 3
+        Top0: 5.35
+        Top1: 5.35
+        Hits: 0
+        Heart: 0
+      - Kind: 7
+        X0: 100.6
+        X1: 100.95
+        Z0: 0
+        Z1: 1.8
+        Top0: 4.9
+        Top1: 4.9
+        Hits: 0
+        Heart: 0
+      - Kind: 7
+        X0: 109.4
+        X1: 109.75
+        Z0: 1.9
+        Z1: 5.5
+        Top0: 4.9
+        Top1: 4.9
+        Hits: 0
+        Heart: 0
+      - Kind: 9
+        X0: 123.5
+        X1: 129
+        Z0: 0.8
+        Z1: 4.6
+        Top0: 1.2
+        Top1: 1.2
+        Hits: 0
+        Heart: 0
+      - Kind: 4
+        X0: 131
+        X1: 133.8
+        Z0: 4.3
+        Z1: 6
+        Top0: 0.8
+        Top1: 2.2
+        Hits: 0
+        Heart: 0
+      - Kind: 10
+        X0: 133.8
+        X1: 142.2
+        Z0: 4.3
+        Z1: 6
+        Top0: 2.2
+        Top1: 2.2
+        Hits: 0
+        Heart: 0
+      - Kind: 4
+        X0: 142.2
+        X1: 145
+        Z0: 4.3
+        Z1: 6
+        Top0: 2.2
+        Top1: 0.8
+        Hits: 0
+        Heart: 0
+      - Kind: 2
+        X0: 132.4
+        X1: 133.7
+        Z0: 0.3
+        Z1: 1.4
+        Top0: 2
+        Top1: 2
+        Hits: 3
+        Heart: 0
+      - Kind: 2
+        X0: 143
+        X1: 144.3
+        Z0: 2.2
+        Z1: 3.3
+        Top0: 2
+        Top1: 2
+        Hits: 3
+        Heart: 1
+      - Kind: 11
+        X0: 153.8
+        X1: 157.4
+        Z0: 2.7
+        Z1: 5.4
+        Top0: 3.1
+        Top1: 3.1
+        Hits: 0
+        Heart: 0
+      - Kind: 11
+        X0: 166.6
+        X1: 170.2
+        Z0: 2.7
+        Z1: 5.4
+        Top0: 3.1
+        Top1: 3.1
+        Hits: 0
+        Heart: 0
+      Surfaces:
+      - Kind: 0
+        X: 52.6
+        Z: 1.9
+        HalfX: 1.7
+        HalfZ: 0.85
+      - Kind: 0
+        X: 57
+        Z: 3.3
+        HalfX: 1.2
+        HalfZ: 0.7
+      - Kind: 2
+        X: 109.5
+        Z: 2.75
+        HalfX: 3.5
+        HalfZ: 2.75
+      - Kind: 1
+        X: 135.6
+        Z: 2.4
+        HalfX: 1.8
+        HalfZ: 0.95
+      - Kind: 1
+        X: 140.6
+        Z: 1.3
+        HalfX: 1.8
+        HalfZ: 0.95
+      Pads:
+      - X: 95.4
+        Z: 4.5
+        Half: 0.75
+        Speed: 12.5
+        Late: 0
+      - X: 159
+        Z: 0.9
+        Half: 0.75
+        Speed: 12.5
+        Late: 1
+      - X: 165
+        Z: 0.9
+        Half: 0.75
+        Speed: 12.5
+        Late: 1
   enemies:
   - kind: 0
     rig: {fileID: 11400000, guid: 135e8f9a2900d45d8adeb5c0043961f9, type: 2}
@@ -577,12 +1604,84 @@ MonoBehaviour:
   - kind: 3
     rig: {fileID: 11400000, guid: 2313b3f4f760241478dfac3fad7818c7, type: 2}
     viewPrefab: {fileID: 0}
+  - kind: 4
+    rig: {fileID: 11400000, guid: 53a33d9c3b6144007960c5519487bdb1, type: 2}
+    viewPrefab: {fileID: 0}
+  - kind: 5
+    rig: {fileID: 11400000, guid: 7bd82bdcee952433ab1a1246af6fc91f, type: 2}
+    viewPrefab: {fileID: 0}
+  - kind: 6
+    rig: {fileID: 11400000, guid: fff2b4e9d1c604c5eb4969b27b35aaa9, type: 2}
+    viewPrefab: {fileID: 0}
+  - kind: 7
+    rig: {fileID: 11400000, guid: 933dfb57bb5394339bae944a4671e866, type: 2}
+    viewPrefab: {fileID: 0}
   art:
     cutout: {fileID: 2100000, guid: 36c48319ed372424e928b00a7ec18b31, type: 2}
     puppet: {fileID: 2100000, guid: 3905c6dbcb16c465780c70fd90817f3a, type: 2}
     page: {fileID: 21300000, guid: 06cc3419ba85f466aaf8f25dfa87eb5e, type: 3}
     floor: {fileID: 21300000, guid: 08971663105a2471bb5f442d5fea8024, type: 3}
     square: {fileID: 21300000, guid: 275f7eca2a0a3486f9f412f3efe7de86, type: 3}
+    backs:
+    - {fileID: 2800000, guid: c6764e509d97c4cf3a47cb511f698534, type: 3}
+    - {fileID: 2800000, guid: 0a56df7fa930d4f3e8b7b4c372a74092, type: 3}
+    - {fileID: 2800000, guid: 9a8ef3d2736e143538e8d5bb530bd91d, type: 3}
+    - {fileID: 2800000, guid: 3a1ff713d453b4f9cb701d13f30c1dee, type: 3}
+    - {fileID: 2800000, guid: 68b57f62acd45413ca81923704b3a670, type: 3}
+    floors:
+    - {fileID: 2800000, guid: b6d43de3acf8e4c5f8ada37fa8c43a65, type: 3}
+    - {fileID: 2800000, guid: 0699a2f343aa74f88a1976305b3a2510, type: 3}
+    - {fileID: 2800000, guid: 8936ee77e113f44fa83de1dd82bfb61c, type: 3}
+    - {fileID: 2800000, guid: 8fc8fad4b00834cf3a78c3b7eefc9b60, type: 3}
+    - {fileID: 2800000, guid: 374d2aa5115424e279f3b2ec5ce19a07, type: 3}
+    - {fileID: 2800000, guid: ceb36fcd558df4e1ab766955a598c314, type: 3}
+    - {fileID: 2800000, guid: 51260c23aa6534bb99587a38442d6adc, type: 3}
+    - {fileID: 2800000, guid: 92a964d4777c84bec95b7217032e25c5, type: 3}
+    - {fileID: 2800000, guid: 69b8204ffa4ee4a468dd7b291f832856, type: 3}
+    - {fileID: 2800000, guid: 43318378656e14125b0165dab94c7766, type: 3}
+    - {fileID: 2800000, guid: cd2e2c78b8ebe472c9492b465df4bb36, type: 3}
+    fronts:
+    - {fileID: 2800000, guid: 41c8f8ab526524ba5bfb5b994185d674, type: 3}
+    - {fileID: 2800000, guid: 7699b0a8fa77a4f88b0cba9c0589a42b, type: 3}
+    - {fileID: 2800000, guid: 9939185e5ca1b49538c9c206fea1734c, type: 3}
+    - {fileID: 2800000, guid: 249e2b2aa262c49d887d50edd3547e1c, type: 3}
+    - {fileID: 2800000, guid: 92c8e8ceb19ff4fe7a0ca5166dcd3f04, type: 3}
+    - {fileID: 2800000, guid: 00fc45e54bf3f4ca685c35a9200c5b37, type: 3}
+    - {fileID: 2800000, guid: fad436a205e7c4104b33d72eeb2b3969, type: 3}
+    - {fileID: 2800000, guid: d6b7afc5144be4202aed6881943f453e, type: 3}
+    - {fileID: 2800000, guid: 293795156d84f406fa154cd744be1841, type: 3}
+    - {fileID: 2800000, guid: 6bf0103526fb748d584243adecc7eac2, type: 3}
+    - {fileID: 2800000, guid: 3de382b9191bd4008b227976953c2365, type: 3}
+    blocks:
+    - {fileID: 21300000, guid: f9cb55fa377034a5d92cc8a13eb8d6ec, type: 3}
+    - {fileID: 21300000, guid: 9efd73aa78a6a43f4b9fbe634aa30932, type: 3}
+    - {fileID: 21300000, guid: 577e4eb1e1d8d4c9c8af185dafcc54bd, type: 3}
+    - {fileID: 21300000, guid: 7f6c6baa28dc143cda08b6201eeeb4de, type: 3}
+    - {fileID: 21300000, guid: c58f804c169694b56a96e41c9b9cf65e, type: 3}
+    - {fileID: 21300000, guid: c8e437e73a77e43ecb7866f6579ef9d8, type: 3}
+    - {fileID: 21300000, guid: 1207b72b6e19a4a329dc3d1f5feec010, type: 3}
+    - {fileID: 21300000, guid: aeaf8ec11dc4c459aa118cc67ada9234, type: 3}
+    - {fileID: 21300000, guid: 1de644bc7530241748405442a17d294e, type: 3}
+    - {fileID: 21300000, guid: c8bedc7ab22b64e839b0e525da9df725, type: 3}
+    - {fileID: 21300000, guid: 62885b49d719e4aaeb36d2a91b91a6a5, type: 3}
+    - {fileID: 21300000, guid: 2ff84aec3795a463cbf5dc4ec89adf75, type: 3}
+    crayonBoxBroken: {fileID: 21300000, guid: 3eb4629f0067947c0b3d7e3b8dce600f, type: 3}
+    paperclipLong: {fileID: 21300000, guid: 4902bf2a1f0f0417b8435c07d7d63576, type: 3}
+    springPad: {fileID: 21300000, guid: 1352a86a04c8e42dfbff5b27b2bdb59e, type: 3}
+    gluePuddle: {fileID: 21300000, guid: f58944a08abc043c58a3d10a541186a9, type: 3}
+    paintBlue: {fileID: 21300000, guid: f8d833165f190465c9404efda30e523d, type: 3}
+    paintPink: {fileID: 21300000, guid: d3786aa54f570495ca4426dec22e40c3, type: 3}
+    binsBack: {fileID: 21300000, guid: 48ef80a46e67144a0a2424b7b9613a3c, type: 3}
+    binsFront: {fileID: 21300000, guid: 7707221d30d0d4c64b4581d299ce0095, type: 3}
+    bossArch: {fileID: 21300000, guid: c7a3b396cfcba4a3f8cee4ba9aef8e1a, type: 3}
+    bookStand: {fileID: 21300000, guid: cab3bb366ef394a89a3ac9dc09d646c9, type: 3}
+    deskFan: {fileID: 21300000, guid: 5d5a6c6f643d14ebfa38fd19ad4f2a31, type: 3}
+    deskFanBlades: {fileID: 21300000, guid: e6d22221202744d1ab215a68279d5aa2, type: 3}
+    chalk: {fileID: 21300000, guid: 85d6116f82d3b486cacc600a5181f018, type: 3}
+    paperPlane: {fileID: 21300000, guid: 080a30fa6f5634c40869af968eb7ad4e, type: 3}
+    marker: {fileID: 21300000, guid: 50d73d3a3caa948558bcdde6067c809d, type: 3}
+    landingRing: {fileID: 21300000, guid: 218b476a5312c4c059deb523fd70bebd, type: 3}
+    inkRing: {fileID: 21300000, guid: c516cdb3366e04ae48592d223a8e18b1, type: 3}
     limb: {fileID: 2800000, guid: e9247a535830b422f9053154c5776b59, type: 3}
     foot: {fileID: 21300000, guid: 6e64b47764bc44c1b959309abbea02df, type: 3}
     fist: {fileID: 21300000, guid: 01a5f73bd17be4c13a583acbcc3132cf, type: 3}
@@ -843,3 +1942,81 @@ MonoBehaviour:
       - {fileID: 8300000, guid: 21ae3ef70c6a14f85b32129ebd9ed2e0, type: 3}
       volume: 0.9
       wobble: 0
+    - name: Clank
+      cue: 35
+      clips:
+      - {fileID: 8300000, guid: 0ad4a15aadc4642b0a916310524bdb2a, type: 3}
+      volume: 0.72
+      wobble: 0.06
+    - name: Hop
+      cue: 46
+      clips:
+      - {fileID: 8300000, guid: e6b33426fe0eb4ff3975d0fe9f175b2a, type: 3}
+      volume: 0.24
+      wobble: 0.1
+    - name: Dash
+      cue: 47
+      clips:
+      - {fileID: 8300000, guid: ae4065862ffbf48959b68ab5fd65ffd6, type: 3}
+      volume: 0.45
+      wobble: 0.05
+    - name: Bonk
+      cue: 36
+      clips:
+      - {fileID: 8300000, guid: e0ccc438a3c7d45fe8c2bb9daa954695, type: 3}
+      volume: 0.78
+      wobble: 0.03
+    - name: Throw
+      cue: 41
+      clips:
+      - {fileID: 8300000, guid: 7337eb4b7899043178a50a6f6236b677, type: 3}
+      volume: 0.34
+      wobble: 0.06
+    - name: Splat
+      cue: 42
+      clips:
+      - {fileID: 8300000, guid: 94b8ba267096f47d997db7cb23111a70, type: 3}
+      volume: 0.62
+      wobble: 0.08
+    - name: Roar
+      cue: 37
+      clips:
+      - {fileID: 8300000, guid: 3fa153483a79d49b9a19e3d8b40ad693, type: 3}
+      volume: 0.95
+      wobble: 0
+    - name: Ink
+      cue: 45
+      clips:
+      - {fileID: 8300000, guid: 91027967d2fa34209bf69bc3cdeb4ca8, type: 3}
+      volume: 0.4
+      wobble: 0.04
+    - name: Boing
+      cue: 38
+      clips:
+      - {fileID: 8300000, guid: cf9a22d4e40fc4eebb80a4b37427c77c, type: 3}
+      volume: 0.48
+      wobble: 0.04
+    - name: Crack
+      cue: 39
+      clips:
+      - {fileID: 8300000, guid: 9eaf68030b1134b6e9ab10e22fd87697, type: 3}
+      volume: 0.65
+      wobble: 0.08
+    - name: Smash
+      cue: 40
+      clips:
+      - {fileID: 8300000, guid: 93cb74b1ee9094037a9b33f5840ebd46, type: 3}
+      volume: 0.68
+      wobble: 0.04
+    - name: Whoosh
+      cue: 43
+      clips:
+      - {fileID: 8300000, guid: 16f64cc1e6ea447139418a66967e272b, type: 3}
+      volume: 0.34
+      wobble: 0.05
+    - name: Roll
+      cue: 44
+      clips:
+      - {fileID: 8300000, guid: bc201a67e2ceb486c9dde6a8fb64b79a, type: 3}
+      volume: 0.6
+      wobble: 0.04

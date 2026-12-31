@@ -10,6 +10,8 @@ namespace PencilCase.Game.Views
     /// </summary>
     public abstract class FighterView : MonoBehaviour
     {
+        /// <summary>The game this fighter is in, for looking at the stage around it. Null on the title screen.</summary>
+        public GameSim Sim { get; set; }
         public abstract void Setup(GameConfig config, Fighter fighter, PlayerSlot slot, Effects effects);
         /// <summary>
         /// Called every rendered frame. Alpha is how far we are between the last two game ticks. DeltaTime is 0
@@ -18,6 +20,8 @@ namespace PencilCase.Game.Views
         public abstract void Render(Fighter fighter, PlayerSlot slot, float alpha, float deltaTime);
         public virtual void OnHit() { }
         public virtual void OnBlocked() { }
+        /// <summary>The hit hurt but did not stagger it. Comes together with OnHit.</summary>
+        public virtual void OnResisted() { }
     }
 
     public static class Draw

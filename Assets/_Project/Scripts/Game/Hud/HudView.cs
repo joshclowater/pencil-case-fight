@@ -31,11 +31,19 @@ namespace PencilCase.Game.Hud
         private readonly Image[] _ringBacks = new Image[GameSim.MaxPlayers];
         private Text _debug;
         private RectTransform _go;
-        private GameObject _boss, _card, _table;
+        private GameObject _card, _table;
+        private RectTransform _boss, _captain, _notch, _zone;
         private RectTransform _title, _logoTop, _logoBig, _start, _helpTip, _playersTip;
         private const float StampFrom = 0.75f, StampedAt = 0.97f;
         private float _titleAge, _titleOut = 1f;
-        private Image _bossHp;
+        private const float BossWindow = 1552f * 860f / 1724f, BossDown = 6f;
+        private Image _bossHp, _bossGlow, _captainHp;
+        private bool _bossAngry;
+        private float _bossJolt;
+        private const float ZoneSlide = 0.35f, ZoneStay = 2f;
+        private string _zoneName;
+        private float _zoneAge;
+        private Text _zoneText;
         private Text _cardTitle, _cardBody, _cardHint;
         private readonly StringBuilder _sb = new StringBuilder();
 
@@ -72,15 +80,11 @@ namespace PencilCase.Game.Hud
             Img(_go, "Arrow", _art.goArrow, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(300, 170));
             Txt(_go, "Text", "GO!", 54, new Vector2(-42, 6), new Vector2(0.5f, 0.5f), new Vector2(220, 90), TextAnchor.MiddleCenter, Ink);
 
-            // The frame picture is 1724 x 252 with a window cut out for the bar.
-            const float k = 860f / 1724f;
-            var boss = Rect(_root, "Boss", new Vector2(0, 6), new Vector2(0.5f, 0), new Vector2(860, 252 * k));
-            _boss = boss.gameObject;
-            var window = new Vector2(1552 * k, 74 * k); var at = new Vector2(4 * k, -31 * k);
-            Img(boss, "Empty", _art.bossEmpty, Color.white, at, new Vector2(0.5f, 0.5f), window);
-            _bossHp = Img(boss, "Bar", _art.bossFill, Color.white, at, new Vector2(0.5f, 0.5f), window);
-            _bossHp.type = Image.Type.Filled; _bossHp.fillMethod = Image.FillMethod.Horizontal;
-            Img(boss, "Frame", _art.bossFrame, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(860, 252 * k));
+            BuildBossBars();
+            _zone = Rect(_root, "Zone", new Vector2(-460, -172), new Vector2(0, 1), new Vector2(400, 84));
+            _zone.localRotation = Quaternion.Euler(0, 0, -1.2f);
+            Img(_zone, "Card", _art.card, new Color(1f, 0.95f, 0.78f), Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(400, 84));
+            _zoneText = Txt(_zone, "Name", "", 30, new Vector2(0, 4), new Vector2(0.5f, 0.5f), new Vector2(370, 50), TextAnchor.MiddleCenter, Ink);
 
             BuildTitle();
             BuildCard();
@@ -101,13 +105,92 @@ namespace PencilCase.Game.Hud
             _go.gameObject.SetActive(sim.Phase == GamePhase.Playing && sim.Stage.ShowGo && Mathf.Repeat(Time.unscaledTime, 0.9f) < 0.66f);
             _go.anchoredPosition = new Vector2(-60 + Mathf.Sin(Time.unscaledTime * 9f) * 14f, 225);
 
-            Fighter boss = null;
-            foreach (var f in sim.Fighters) if (f.Def != null && f.Def.Kind == EnemyKind.Boss) boss = f;
-            _boss.SetActive(boss != null && sim.Phase != GamePhase.Results);
-            if (boss != null) Fill(_bossHp, boss.Hp / boss.MaxHp);
-
+            RenderBossBars(sim);
+            RenderZone(sim);
             RenderCard(sim);
             RenderDebug(sim);
+        }
+
+        // ---- Boss bars and zone names ----
+
+        private void BuildBossBars()
+        {
+            // The frame picture is 1724 x 252 with a window cut out for the bar. The name is part of it.
+            const float k = 860f / 1724f;
+            var middle = new Vector2(0.5f, 0.5f);
+            _boss = Rect(_root, "Boss", new Vector2(0, BossDown), new Vector2(0.5f, 0), new Vector2(860, 252 * k));
+            var window = new Vector2(BossWindow, 74 * k); var at = new Vector2(4 * k, -31 * k);
+            // Paper behind the painted name, or the dark front edge of the floor runs right through it.
+            Img(_boss, "Name Plate", _art.rounded, new Color(1f, 0.95f, 0.80f), new Vector2(0, 32), middle, new Vector2(330, 42));
+            Img(_boss, "Empty", _art.bossEmpty, Color.white, at, middle, window);
+            _bossHp = Img(_boss, "Bar", _art.bossFill, Color.white, at, middle, window);
+            _bossGlow = Img(_boss, "Glow", _art.square, Color.clear, at, middle, window);
+            _bossHp.type = _bossGlow.type = Image.Type.Filled; _bossHp.fillMethod = _bossGlow.fillMethod = Image.FillMethod.Horizontal;
+            // A nick in the top and bottom edge, pale so that it shows on the full bar as well as on the empty one.
+            _notch = Rect(_boss, "Notch", at, middle, window);
+            var pale = new Color(1f, 0.93f, 0.72f);
+            Img(_notch, "Top", _art.square, pale, Vector2.zero, new Vector2(0.5f, 1f), new Vector2(6, 11));
+            Img(_notch, "Bottom", _art.square, pale, Vector2.zero, new Vector2(0.5f, 0f), new Vector2(6, 11));
+            Img(_boss, "Frame", _art.bossFrame, Color.white, Vector2.zero, middle, new Vector2(860, 252 * k));
+
+            // The Captain gets a paper card like the players', so the big frame stays special.
+            _captain = Rect(_root, "Captain", new Vector2(0, 4), new Vector2(0.5f, 0), new Vector2(620, 122));
+            Img(_captain, "Card", _art.card, new Color(1f, 0.95f, 0.80f), Vector2.zero, middle, new Vector2(620, 122));
+            Txt(_captain, "Name", "CAPTAIN SCRIBBLE", 30, new Vector2(0, -12), new Vector2(0.5f, 1), new Vector2(560, 38), TextAnchor.MiddleCenter, Ink);
+            _captainHp = Meter(_captain, new Vector2(34, -54), new Vector2(552, 40), out _);
+            _captainHp.color = new Color(0.93f, 0.33f, 0.27f);
+        }
+
+        /// <summary>One bar at a time, and the boss comes first.</summary>
+        private void RenderBossBars(GameSim sim)
+        {
+            Fighter boss = null, captain = null;
+            if (sim.Phase != GamePhase.Results)
+                foreach (var f in sim.Fighters)
+                {
+                    if (f.Def == null) continue;
+                    if (f.Def.Kind == EnemyKind.Boss) boss = f; else if (f.Def.Kind == EnemyKind.Captain) captain = f;
+                }
+            _boss.gameObject.SetActive(boss != null);
+            _captain.gameObject.SetActive(boss == null && captain != null);
+            if (boss == null)
+            {
+                _bossAngry = false; _bossJolt = 0f;
+                if (captain != null) Fill(_captainHp, captain.Hp / captain.MaxHp);
+                return;
+            }
+            Fill(_bossHp, boss.Hp / boss.MaxHp);
+            if (boss.Enraged && !_bossAngry) _bossJolt = 1f;
+            _bossAngry = boss.Enraged;
+            _bossJolt = Mathf.MoveTowards(_bossJolt, 0f, Time.unscaledDeltaTime * 1.5f);
+            _boss.anchoredPosition = new Vector2(Mathf.Sin(Time.unscaledTime * 60f) * 16f * _bossJolt, BossDown);
+            // Past the notch it is angry and the bar glows instead.
+            _notch.gameObject.SetActive(!_bossAngry);
+            _notch.anchoredPosition = new Vector2(_bossHp.rectTransform.anchoredPosition.x + BossWindow * (sim.Tuning.BossRageAt - 0.5f), _notch.anchoredPosition.y);
+            _bossGlow.fillAmount = _bossHp.fillAmount;
+            _bossGlow.color = new Color(1f, 0.85f, 0.35f, _bossAngry ? 0.22f + 0.22f * Mathf.Sin(Time.unscaledTime * 6f) : 0f);
+        }
+
+        /// <summary>A paper card with the name of the place slides in under the first player's panel, then leaves again.</summary>
+        private void RenderZone(GameSim sim)
+        {
+            var on = !sim.Training && (sim.Phase == GamePhase.Playing || sim.Phase == GamePhase.Continue);
+            string name = null;
+            if (on && sim.Content.Stage != null)
+                foreach (var z in sim.Content.Stage.Zones) if (sim.Stage.CameraX + 2f >= z.FromX) name = z.Name;
+            if (name != _zoneName)
+            {
+                _zoneAge = _zoneName == null ? -0.6f : 0f; // At the start of a run the logo flies off first.
+                _zoneName = name;
+                if (name != null) _zoneText.text = name;
+            }
+            else if (sim.Paused == PauseReason.None) _zoneAge += Time.unscaledDeltaTime;
+            var leaving = _zoneAge - ZoneSlide - ZoneStay;
+            var show = !string.IsNullOrEmpty(name) && _zoneAge > 0f && leaving < ZoneSlide;
+            _zone.gameObject.SetActive(show);
+            if (!show) return;
+            var out01 = leaving > 0f ? leaving / ZoneSlide : 1f - Mathf.Min(1f, _zoneAge / ZoneSlide);
+            _zone.anchoredPosition = new Vector2(14f - 440f * out01 * out01, -172f);
         }
 
         // ---- Player panels ----
@@ -222,7 +305,7 @@ namespace PencilCase.Game.Hud
         /// <summary>Every control for every device, in columns. Shown on How to Play and while paused.</summary>
         private void BuildTable(RectTransform card)
         {
-            var table = Rect(card, "Controls", new Vector2(34, -12), new Vector2(0.5f, 0.5f), new Vector2(1110, 380));
+            var table = Rect(card, "Controls", new Vector2(34, -2), new Vector2(0.5f, 0.5f), new Vector2(1110, 380));
             _table = table.gameObject;
             var columns = new[]
             {
@@ -319,12 +402,13 @@ namespace PencilCase.Game.Hud
             _card.SetActive(true);
             _table.SetActive(table);
             _cardTitle.text = title; _cardHint.text = hint; _cardBody.text = body;
-            _cardBody.rectTransform.anchoredPosition = new Vector2(30, table ? -212 : -10);
+            _cardBody.rectTransform.anchoredPosition = new Vector2(30, table ? -206 : -10);
         }
 
         private void RenderCard(GameSim sim)
         {
             const string tips = "<size=22>Point the stick to dodge, or keep it still to block. Flick up or down and attack for special hits.\n" +
+                                "Big enemies shrug off hits. Block or dodge first, then hit them while they are tired!\n" +
                                 "Friend knocked over? Stand next to them to help them up!</size>";
             switch (sim.Phase)
             {

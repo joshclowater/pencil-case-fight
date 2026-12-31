@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using PencilCase.Game.Config;
 using PencilCase.Sim;
 using UnityEngine;
@@ -111,37 +112,71 @@ namespace PencilCase.EditorTools
             };
         }
 
-        public static PuppetRig Enemy(EnemyKind kind, Texture2D body)
+        /// <summary>Whose pictures an enemy uses. The training dummy is a grunt in another colour.</summary>
+        private static string EnemyArt(EnemyKind kind) => "Characters/" + (kind == EnemyKind.Dummy ? EnemyKind.Grunt : kind);
+
+        /// <summary>
+        /// Cut out of the drawings by Tools/Art/cut_enemies.py. Heights follow the bodies in DefaultContent. They look straight
+        /// at the viewer, so which way they "face" is the side they attack on: chalk to the left, ruler to the right.
+        /// </summary>
+        public static PuppetRig Enemy(EnemyKind kind, Func<string, Texture2D> picture)
         {
-            var r = ScriptableObject.CreateInstance<PuppetRig>();
-            r.texture = body;
+            var r = ScriptableObject.CreateInstance<PuppetRig>(); var art = EnemyArt(kind);
+            r.texture = picture(art + "Body"); r.blink = picture(art + "Blink"); r.artFacesLeft = true; r.legSwing = 30f;
+            Texture2D Pic(string part) => picture(art + part);
+            Part[] Legs(string a, string b, float ax, float bx, float hip, float top, float x0, float x1, float x2, float x3, float floor) => new[]
+            {
+                Behind("Leg A", Pic(a), Box("Leg A", BoneRole.Leg, ax, hip, x0, top, x1, floor)),
+                Behind("Leg B", Pic(b), Box("Leg B", BoneRole.Leg, bx, hip, x2, top, x3, floor).At(0.5f))
+            };
             switch (kind)
             {
                 case EnemyKind.Grunt:
                 case EnemyKind.Dummy:
-                    r.artFacesLeft = false; r.artHeight = 1.4f; r.lift = 0.4f; r.style = MoveStyle.Runner;
-                    r.limbs = new[]
-                    {
-                        Leg(0.24f, 0.62f, 0.3f, 0.62f, 0.09f, 0.24f, 0f, false), Leg(-0.2f, 0.62f, -0.2f, 0.62f, 0.09f, 0.24f, 0.5f, true),
-                        Arm(-0.56f, 1.05f, -0.8f, 0.75f, 0.68f, 0.085f, 0.32f, 0.5f, false, LimbEnd.Fist), Arm(0.52f, 1.0f, 0.95f, 0.98f, 0.6f, 0.085f, 0.3f, 0f, true, LimbEnd.Fist)
-                    };
-                    if (kind == EnemyKind.Dummy)
-                    {
-                        r.tint = new Color(0.86f, 0.95f, 0.78f);
-                        r.limbs = new[] { r.limbs[0], r.limbs[1] };
-                    }
+                    r.artHeight = 1.72f; r.style = MoveStyle.Runner;
+                    r.parts = Legs("LegA", "LegB", 256, 448, 556, 536, 185, 290, 420, 525, 680);
+                    if (kind == EnemyKind.Dummy) r.tint = new Color(0.86f, 0.95f, 0.78f);
                     break;
                 case EnemyKind.Brute:
-                    r.artFacesLeft = true; r.artHeight = 2.15f; r.lift = 0.45f; r.style = MoveStyle.Hopper;
-                    r.limbs = new[] { Leg(0.4f, 0.75f, 0.5f, 0.78f, 0.17f, 0.4f, 0f, false), Leg(-0.4f, 0.75f, -0.35f, 0.78f, 0.17f, 0.4f, 0.5f, true) };
+                    r.artFacesLeft = false; r.artHeight = 2.53f; r.style = MoveStyle.Hopper; r.legSwing = 26f;
+                    r.parts = Legs("LegA", "LegB", 281, 538, 650, 620, 160, 345, 480, 655, 800);
+                    break;
+                case EnemyKind.Hopper:
+                    r.artHeight = 1.48f; r.style = MoveStyle.Runner;
+                    r.parts = Legs("LegA", "LegB", 238, 536, 526, 495, 85, 270, 500, 695, 680);
+                    break;
+                case EnemyKind.Tosser:
+                    // The arm comes from behind the body, so its shoulder can slide up when it winds up over the hat.
+                    r.artHeight = 2.22f; r.shift = 0.17f; r.style = MoveStyle.Runner; r.legSwing = 22f;
+                    var arm = Behind("Arm", Pic("Arm"), Box("Arm", BoneRole.Reach, 205, 456, 0, 200, 232, 500));
+                    arm.striking = Pic("ArmEmpty");
+                    r.parts = new[] { arm }.Concat(Legs("LegA", "LegB", 286, 452, 655, 625, 185, 330, 410, 540, 800))
+                        .Append(Front("Hat", Pic("Hat"), Box("Hat", BoneRole.Hat, 398, 172, 288, 0, 518, 186))).ToArray();
+                    break;
+                case EnemyKind.Dasher:
+                    // Legs, board and wheels are one piece that turns at the hips, so it stays under the body however far that leans.
+                    r.artHeight = 2.03f; r.style = MoveStyle.Skater;
+                    r.parts = new[] { Behind("Board", Pic("Board"), Box("Board", BoneRole.Board, 352, 592, 90, 530, 610, 780)) };
+                    break;
+                case EnemyKind.Captain:
+                    r.artFacesLeft = false; r.artHeight = 3.02f; r.shift = 0.13f; r.style = MoveStyle.Brawler; r.legSwing = 24f;
+                    var ruler = Front("Ruler", Pic("Ruler"), Box("Ruler", BoneRole.Held, 858, 520, 690, 180, 984, 710));
+                    ruler.hub = new Vector2(640, 520);
+                    r.parts = new[]
+                        {
+                            Behind("Hand", Pic("Hand"), Box("Hand", BoneRole.Hand, 190, 508, 0, 395, 250, 640)),
+                            Behind("Arm", Pic("Arm"), Box("Arm", BoneRole.Reach, 640, 520, 535, 455, 885, 585))
+                        }.Concat(Legs("FootA", "FootB", 310, 600, 690, 655, 180, 400, 510, 740, 840))
+                        .Append(Front("Crown", Pic("Crown"), Box("Crown", BoneRole.Hat, 412, 205, 190, 0, 605, 260))).Append(ruler).ToArray();
                     break;
                 default:
-                    r.artFacesLeft = true; r.artHeight = 2.9f; r.lift = 0.6f; r.style = MoveStyle.Brawler;
-                    r.limbs = new[]
+                    r.artHeight = 3.54f; r.style = MoveStyle.Brawler; r.legSwing = 24f;
+                    r.bones = new[]
                     {
-                        Leg(0.5f, 0.95f, 0.8f, 1.05f, 0.15f, 0.36f, 0f, false), Leg(-0.5f, 0.95f, -0.75f, 1.05f, 0.15f, 0.36f, 0.5f, true),
-                        Arm(1.12f, 1.8f, 1.85f, 1.3f, 1.15f, 0.15f, 0.72f, 0f, true, LimbEnd.Claw), Arm(-1.12f, 1.8f, -1.85f, 1.3f, 1.15f, 0.15f, 0.72f, 0.5f, false, LimbEnd.Claw)
+                        B("Left ear", BoneRole.Ear, 218, 168, 70, 134, 200, 134, 90, 146, 30, 170, 0, 205, 0, 262, 44, 304, 82, 272, 128, 222, 190, 168, 226),
+                        B("Right ear", BoneRole.Ear, 682, 160, 70, 762, 200, 764, 90, 756, 30, 736, 0, 700, 0, 640, 44, 596, 82, 630, 122, 682, 180, 736, 222)
                     };
+                    r.parts = Legs("LegA", "LegB", 310, 597, 729, 688, 178, 390, 528, 738, 900);
                     break;
             }
             return r;
@@ -172,11 +207,5 @@ namespace PencilCase.EditorTools
         private static Bone Gain(this Bone b, float gain) { b.gain = gain; return b; }
         private static Bone On(this Bone b, int parent) { b.parent = parent; return b; }
         private static Bone At(this Bone b, float phase) { b.phase = phase; return b; }
-
-        private static Limb Leg(float x, float y, float footX, float length, float width, float foot, float phase, bool far) => new Limb
-        { leg = true, far = far, anchor = new Vector2(x, y), rest = new Vector2(footX, foot * 0.94f), length = length, width = width, endSize = foot, phase = phase, end = LimbEnd.Foot };
-
-        private static Limb Arm(float x, float y, float handX, float handY, float length, float width, float hand, float phase, bool far, LimbEnd end) => new Limb
-        { far = far, anchor = new Vector2(x, y), rest = new Vector2(handX, handY), length = length, width = width, endSize = hand, phase = phase, end = end };
     }
 }

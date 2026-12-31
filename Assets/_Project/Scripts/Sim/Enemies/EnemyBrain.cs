@@ -4,6 +4,10 @@ namespace PencilCase.Sim
 {
     public static class EnemyBrain
     {
+        /// <summary>How long an enemy looks at an obstacle before hopping over it.</summary>
+        private const int HopAfter = 6;
+        private const float LittleHop = 5.5f;
+
         public static void Tick(Fighter f, GameSim sim)
         {
             var t = sim.Tuning;
@@ -14,7 +18,7 @@ namespace PencilCase.Sim
             switch (f.State)
             {
                 case FighterState.Free: Think(f, sim); break;
-                case FighterState.Attack: Swing(f, t); break;
+                case FighterState.Attack: Swing(f, sim); break;
                 case FighterState.Hitstun:
                     f.Vel.X *= 0.88f; f.Vel.Z = 0;
                     if (--f.StunTicks <= 0) { f.ComboHits = 0; f.Set(FighterState.Free); }
@@ -24,13 +28,19 @@ namespace PencilCase.Sim
                     if (f.StateTicks >= t.EnemyKnockdownTicks)
                     {
                         f.ComboHits = 0; f.JuggleDone = false; f.Invuln = t.EnemyWakeInvuln;
-                        f.Cooldown = Math.Max(f.Cooldown, 30);
+                        // Gets up swinging while it still cannot be hit, or one combo after another would hold it down for ever.
+                        // A stubborn one does not need the help.
+                        f.Cooldown = f.Def.Stubborn ? Math.Max(f.Cooldown, 30) : Math.Min(f.Cooldown, 6);
                         f.Set(FighterState.Free);
                     }
                     break;
                 case FighterState.Tired:
                     f.Vel = new Vec3(0, f.Vel.Y, 0);
-                    if (f.StateTicks >= t.BossTiredTicks) f.Set(FighterState.Free);
+                    if (f.StateTicks >= f.TiredFor) { f.Dizzy = false; f.Set(FighterState.Free); }
+                    break;
+                case FighterState.Roar:
+                    f.Vel = new Vec3(0, f.Vel.Y, 0);
+                    if (f.StateTicks >= t.BossRoarTicks) f.Set(FighterState.Free);
                     break;
                 case FighterState.Dead:
                     if (!f.Airborne) f.Vel.X *= 0.85f;
@@ -38,18 +48,90 @@ namespace PencilCase.Sim
             }
         }
 
-        private static void Swing(Fighter f, Tuning t)
+        // ---- Attacks ----
+
+        private static void Swing(Fighter f, GameSim sim)
         {
+            var m = f.Move; var from = m.Hits[0].From;
             f.PrevMoveTime = f.MoveTime;
             f.MoveTime += 1f;
-            var lunging = f.MoveTime > f.Move.LungeFrom && f.PrevMoveTime < f.Move.LungeTo;
-            f.Vel = new Vec3(lunging ? f.Facing * f.Move.LungeSpeed : 0f, f.Vel.Y, 0f);
-            if (f.MoveTime >= f.Move.Duration) f.Set(f.Def.Kind == EnemyKind.Boss ? FighterState.Tired : FighterState.Free);
+            var now = f.PrevMoveTime < from && f.MoveTime >= from;
+            if (now && m.Throws != HazardKind.None)
+            {
+                if (m.ThrowOnly) f.Aim = AimAt(f, sim); // Thrown at where the hero is now. The ring on the floor gives time to leave.
+                HazardRules.Throw(f, sim);
+            }
+            if (m.LeapY > 0f) Leap(f, now, sim);
+            else
+            {
+                var lunging = f.MoveTime > m.LungeFrom && f.PrevMoveTime < m.LungeTo;
+                if (lunging && f.Bumped && f.PrevMoveTime > m.LungeFrom && f.Def.BonkTicks > 0) { Bonk(f, sim); return; }
+                f.Vel = new Vec3(lunging ? f.Facing * m.LungeSpeed : 0f, f.Vel.Y, 0f);
+            }
+            if (f.MoveTime < m.Duration) return;
+            if (f.Def.TiredTicks > 0) Rest(f, f.Def.TiredTicks, false); else f.Set(FighterState.Free);
         }
+
+        /// <summary>Takes off for the marked spot and stays dangerous until it lands there.</summary>
+        private static void Leap(Fighter f, bool now, GameSim sim)
+        {
+            var last = f.Move.Hits[f.Move.Hits.Length - 1];
+            if (now)
+            {
+                var g = sim.Tuning.Gravity; var up = f.Move.LeapY;
+                var air = (up + (float)Math.Sqrt(Math.Max(0f, up * up - 2f * g * (f.Aim.Y - f.Pos.Y)))) / g;
+                f.Vel = new Vec3(MathS.Clamp((f.Aim.X - f.Pos.X) / air, -8f, 8f), up, MathS.Clamp((f.Aim.Z - f.Pos.Z) / air, -5f, 5f));
+            }
+            else if (f.MoveTime < f.Move.Hits[0].From) f.Vel = new Vec3(0f, f.Vel.Y, 0f);
+            else if (!f.Airborne)
+            {
+                f.Vel = new Vec3(0f, 0f, 0f);
+                f.MoveTime = Math.Max(f.MoveTime, last.To); // The landing itself still hits.
+            }
+        }
+
+        private static void Rest(Fighter f, int ticks, bool dizzy)
+        {
+            f.Set(FighterState.Tired);
+            f.TiredFor = ticks; f.Dizzy = dizzy;
+        }
+
+        /// <summary>Ran into something solid. The longest opening there is, for whoever lured it there.</summary>
+        private static void Bonk(Fighter f, GameSim sim)
+        {
+            Rest(f, f.Def.BonkTicks, true);
+            f.Vel = new Vec3(0f, f.Vel.Y, 0f);
+            sim.Emit(SimEventType.Bonked, f, null, 0);
+        }
+
+        private static void Begin(Fighter f, MoveDef move, float dx, GameSim sim)
+        {
+            if (Side(dx) != 0) f.Facing = Side(dx); // Always swings at the hero, even one dancing around it.
+            f.Vel = new Vec3(0, f.Vel.Y, 0);
+            f.BrainTicks = 0;
+            f.Aim = AimAt(f, sim);
+            f.StartMove(move);
+            f.Cooldown = sim.Random.Range(f.Def.CooldownMin, f.Def.CooldownMax);
+        }
+
+        private static Vec3 AimAt(Fighter f, GameSim sim)
+        {
+            var hero = sim.HeroById(f.TargetId)?.Body;
+            var x = hero != null ? hero.Pos.X : f.Pos.X + f.Facing * 3f;
+            var z = hero != null ? hero.Pos.Z : f.Pos.Z;
+            return new Vec3(x, sim.Stage.Terrain.Floor(x, z), z);
+        }
+
+        // ---- Deciding what to do ----
 
         private static void Think(Fighter f, GameSim sim)
         {
             var t = sim.Tuning;
+            if (f.Dropping)
+            {
+                if (f.Airborne) { f.Vel = new Vec3(0, f.Vel.Y, 0); return; }
+                f.Dropping = false;
+            }
             if (f.Cooldown > 0) f.Cooldown--;
             f.BrainTicks++;
             var target = Target(f, sim);
@@ -58,66 +140,159 @@ namespace PencilCase.Sim
             var dx = target.Pos.X - f.Pos.X; var dz = target.Pos.Z - f.Pos.Z;
             f.Wish(Side(dx), t.WiggleTicks);
             f.FaceWish(Side(dx));
+            var level = Math.Abs(target.Pos.Y - f.Pos.Y) < 1.5f; // Close enough in height to reach.
+            var settled = !f.Entering && !f.Airborne;
 
-            if (f.Def.Kind == EnemyKind.Boss) { BossThink(f, dx, dz, t, sim); return; }
+            if (f.Armored) { BossThink(f, dx, dz, settled, t, sim); return; }
+            if (f.Def.Kind == EnemyKind.Tosser) { TosserThink(f, dx, settled, sim); return; }
 
             var mayAttack = f.Cooldown <= 0 && Attackers(sim) < Cap(sim);
-            if (mayAttack && !f.Entering && Math.Abs(dx) <= f.Def.AttackRange && Math.Abs(dz) <= 0.35f)
+            if (f.BrainTicks % 90 == 1) f.WanderZ = sim.Random.Range(-1.2f, 1.2f);
+            switch (f.Def.Kind)
+            {
+                case EnemyKind.Hopper: HopperThink(f, target, dx, dz, mayAttack && settled, sim); return;
+                case EnemyKind.Dasher: DasherThink(f, target, dx, dz, mayAttack, settled && level, sim); return;
+            }
+
+            // Where the belt gets narrower, the hero may stand further out than this enemy can go.
+            var reachZ = OnBelt(f, target.Pos.Z, sim) - f.Pos.Z;
+            if (mayAttack && settled && level && Math.Abs(dx) <= f.Def.AttackRange && Math.Abs(reachZ) <= 0.35f)
             {
                 Begin(f, f.Def.Moves[0], dx, sim);
                 return;
             }
 
             // Only the ones allowed to attack come close. The rest hang back, so a child is never swarmed.
-            var gap = mayAttack ? f.Def.AttackRange * 0.75f : 3f + (f.Id % 3) * 0.6f;
-            if (f.BrainTicks % 90 == 1) f.WanderZ = sim.Random.Range(-1.2f, 1.2f);
-            var side = dx > 0 ? -1f : 1f;
-            var goalX = target.Pos.X + side * gap;
-            var goalZ = MathS.Clamp(target.Pos.Z + (mayAttack ? 0f : f.WanderZ), 0f, t.Depth);
-            Walk(f, goalX, goalZ, 0.15f, mayAttack || f.Entering ? 1f : 0.7f);
+            var gap = mayAttack ? f.Def.AttackRange * 0.75f : 2.4f + (f.Id % 3) * 0.6f;
+            Walk(f, target.Pos.X + Behind(dx) * gap, target.Pos.Z + (mayAttack ? 0f : f.WanderZ), 0.15f, mayAttack || f.Entering ? 1f : 0.7f, sim);
         }
 
-        private static void BossThink(Fighter f, float dx, float dz, Tuning t, GameSim sim)
+        /// <summary>Gets around in little hops, then crouches and leaps at the spot where a hero is standing.</summary>
+        private static void HopperThink(Fighter f, Fighter target, float dx, float dz, bool mayAttack, GameSim sim)
         {
-            var charge = f.Pattern % 2 == 1;
-            var move = f.Def.Moves[charge ? 1 : 0];
-            var ready = f.Cooldown <= 0 && !f.Entering;
-            var lined = Math.Abs(dz) <= (charge ? 0.35f : 0.8f) && (charge || Math.Abs(dx) <= f.Def.AttackRange);
+            if (f.Airborne) { if (f.Bumped) f.StuckTicks = HopAfter; return; }
+            f.Vel = new Vec3(0f, f.Vel.Y, 0f);
+            if (mayAttack && Math.Abs(dx) <= f.Def.AttackRange && Math.Abs(dz) <= 2.2f) { Begin(f, f.Def.Moves[0], dx, sim); return; }
+            if (--f.HopRest > 0) return;
+            f.HopRest = 12;
+            var gap = f.Cooldown <= 0 ? 2.4f : 3.6f;
+            float toX = OnScreen(f, target.Pos.X + Behind(dx) * gap, sim) - f.Pos.X, toZ = dz + f.WanderZ;
+            var far = Math.Max(Math.Abs(toX), Math.Abs(toZ));
+            if (far < 0.4f && !f.Entering) return;
+            // A bigger hop when the last one ran into something.
+            f.Vel = new Vec3(toX / far * f.Def.Speed, f.StuckTicks > 0 ? 10f : LittleHop, toZ / far * f.Def.Speed * 0.8f);
+            f.StuckTicks = 0;
+        }
+
+        /// <summary>Lines up with a hero from far away, then shoots along that line.</summary>
+        private static void DasherThink(Fighter f, Fighter target, float dx, float dz, bool mayAttack, bool ready, GameSim sim)
+        {
+            if (mayAttack && ready && Math.Abs(dz) <= 0.25f && Math.Abs(dx) >= 1.6f && Math.Abs(dx) <= f.Def.AttackRange) { Begin(f, f.Def.Moves[0], dx, sim); return; }
+            // With the edge of the screen at its back there is no run-up, so it goes past the hero to the other side.
+            var side = Behind(dx);
+            if (Edge(f, sim) - side * (target.Pos.X - sim.Stage.CameraX) < 2f) side = -side;
+            Walk(f, target.Pos.X + side * 5f, target.Pos.Z + (mayAttack ? 0f : f.WanderZ), 0.15f, 1f, sim);
+        }
+
+        /// <summary>Keeps its distance and stays up high if it started there, so someone has to go and get it.</summary>
+        private static void TosserThink(Fighter f, float dx, bool settled, GameSim sim)
+        {
+            if (settled && f.Cooldown <= 0 && Math.Abs(dx) <= f.Def.AttackRange) { Begin(f, f.Def.Moves[0], dx, sim); return; }
+            var away = Math.Abs(dx);
+            var x = away < 3.2f || away > 6.5f ? f.Pos.X + dx + Behind(dx) * 5f : f.Pos.X;
+            Walk(f, x, f.Pos.Z, 0.3f, away < 3.2f ? 1f : 0.7f, sim);
+            var ground = sim.Stage.Terrain;
+            if (settled && ground.Floor(f.Pos.X + Math.Sign(f.Vel.X) * 0.5f, f.Pos.Z) < f.Pos.Y - 0.6f) f.Vel.X = 0f;
+        }
+
+        private static void BossThink(Fighter f, float dx, float dz, bool settled, Tuning t, GameSim sim)
+        {
+            if (f.Def.Kind == EnemyKind.Boss && !f.Enraged && f.Hp < f.MaxHp * t.BossRageAt && settled)
+            {
+                f.Enraged = true; f.Pattern = 0; f.Cooldown = 0;
+                f.Vel = new Vec3(0f, f.Vel.Y, 0f);
+                f.Set(FighterState.Roar);
+                sim.Stage.BossGotAngry();
+                sim.Emit(SimEventType.BossEnraged, f, null, 0);
+                return;
+            }
+            var move = NextBossMove(f);
+            var charge = move.LungeSpeed > 0f;
+            var ready = f.Cooldown <= 0 && settled;
+            var lined = Math.Abs(dz) <= (charge ? 0.35f : move.Hits[0].Half.Z * 0.75f) && (charge || Math.Abs(dx) <= f.Def.AttackRange);
             // If a player keeps running, the boss stops chasing after a while and attacks anyway.
             if (ready && (lined || f.BrainTicks > 240)) { f.Pattern++; Begin(f, move, dx, sim); return; }
             var gap = charge ? 5f : f.Def.AttackRange * 0.7f;
-            var side = dx > 0 ? -1f : 1f;
-            Walk(f, f.Pos.X + dx + side * gap, f.Pos.Z + dz, 0.2f, 1f);
+            Walk(f, f.Pos.X + dx + Behind(dx) * gap, f.Pos.Z + dz, 0.2f, 1f, sim);
+        }
+
+        /// <summary>Takes turns between two moves, so its rhythm can be learned.</summary>
+        private static MoveDef NextBossMove(Fighter f)
+        {
+            var moves = f.Def.Moves;
+            if (f.Pattern % 2 == 1) return moves[Math.Min(1, moves.Length - 1)];
+            return f.Enraged && moves.Length > 2 ? moves[2] : moves[0];
         }
 
         private static int Side(float dx) => Math.Abs(dx) > 0.1f ? Math.Sign(dx) : 0;
 
-        private static void Begin(Fighter f, MoveDef move, float dx, GameSim sim)
-        {
-            if (Side(dx) != 0) f.Facing = Side(dx); // Always swings at the hero, even one dancing around it.
-            f.Vel = new Vec3(0, f.Vel.Y, 0);
-            f.BrainTicks = 0;
-            f.StartMove(move);
-            f.Cooldown = sim.Random.Range(f.Def.CooldownMin, f.Def.CooldownMax);
-        }
+        /// <summary>Which side of the target this enemy is on.</summary>
+        private static float Behind(float dx) => dx > 0 ? -1f : 1f;
 
-        private static void Walk(Fighter f, float x, float z, float slack, float pace)
+        private static void Walk(Fighter f, float x, float z, float slack, float pace, GameSim sim)
         {
+            x = OnScreen(f, x, sim); z = OnBelt(f, z, sim);
             var dx = x - f.Pos.X; var dz = z - f.Pos.Z;
             var s = f.Def.Speed * pace;
             f.Vel.X = Math.Abs(dx) > slack ? Math.Sign(dx) * s : 0f;
             f.Vel.Z = Math.Abs(dz) > slack ? Math.Sign(dz) * s * 0.8f : 0f;
+            HopOver(f, sim);
+        }
+
+        /// <summary>How far from the middle of the screen a body can get.</summary>
+        private static float Edge(Fighter f, GameSim sim) => sim.Tuning.HalfWidth - f.BodyHalf.X - sim.Tuning.EdgeMargin;
+
+        /// <summary>While walking on, everyone heads for a spot inside the screen. Those who keep their distance would wait outside it.</summary>
+        private static float OnScreen(Fighter f, float x, GameSim sim)
+        {
+            var edge = Edge(f, sim) - 0.5f;
+            return f.Entering ? MathS.Clamp(x, sim.Stage.CameraX - edge, sim.Stage.CameraX + edge) : x;
+        }
+
+        private static float OnBelt(Fighter f, float z, GameSim sim) => MathS.Clamp(z, sim.Stage.Terrain.ZMin(f.Pos.X), sim.Stage.Terrain.ZMax(f.Pos.X));
+
+        /// <summary>Whatever stopped it, it hops high enough to get over. So nothing on the stage can ever trap an enemy.</summary>
+        private static void HopOver(Fighter f, GameSim sim)
+        {
+            if (f.Airborne) return;
+            if (!f.Bumped) { f.StuckTicks = 0; return; }
+            if (++f.StuckTicks < HopAfter) return;
+            f.StuckTicks = 0;
+            var ground = sim.Stage.Terrain;
+            var ahead = f.Pos.Y;
+            for (var i = 1; i <= 2; i++) // Near and far, or something as thin as a paperclip would be missed.
+            {
+                ahead = Math.Max(ahead, ground.Floor(f.Pos.X + Math.Sign(f.Vel.X) * 0.38f * i, f.Pos.Z));
+                ahead = Math.Max(ahead, ground.Floor(f.Pos.X, f.Pos.Z + Math.Sign(f.Vel.Z) * 0.25f * i));
+            }
+            var reach = f.Girth + 0.15f;
+            ahead = Math.Max(ahead, ground.Wall(f.Pos.X, Math.Sign(f.Vel.X) * reach, f.Pos.Z, out _));
+            ahead = Math.Max(ahead, ground.Wall(f.Pos.X, reach, f.Pos.Z + Math.Sign(f.Vel.Z) * 0.25f, out _));
+            ahead = Math.Max(ahead, ground.Wall(f.Pos.X, -reach, f.Pos.Z + Math.Sign(f.Vel.Z) * 0.25f, out _));
+            // Wide, slow bodies need longer in the air to get all the way over.
+            var g = sim.Tuning.Gravity; var half = (reach / f.Def.Speed + 0.1f) * 0.5f;
+            f.Vel.Y = (float)Math.Sqrt(2f * g * (ahead - f.Pos.Y + Math.Max(0.35f, g * half * half * 0.5f)));
         }
 
         /// <summary>Counted fresh from who is swinging right now. Nothing is handed out, so nothing can leak.</summary>
         private static int Attackers(GameSim sim)
         {
             var n = 0;
-            foreach (var e in sim.Fighters) if (!e.IsHero && e.State == FighterState.Attack) n++;
+            foreach (var e in sim.Fighters) if (!e.IsHero && e.State == FighterState.Attack && !e.Move.ThrowOnly) n++;
             return n;
         }
 
-        private static int Cap(GameSim sim) =>
+        private static int Cap(GameSim sim) => sim.Stage.Arena.ExtraAttackers +
             sim.Tuning.AttackersAtOnce[MathS.Clamp(sim.StandingCount, 1, sim.Tuning.AttackersAtOnce.Length) - 1];
 
         private static Fighter Target(Fighter f, GameSim sim)

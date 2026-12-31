@@ -13,6 +13,7 @@ namespace PencilCase.Sim.Tests
         public Rig(int players = 1, bool training = false, uint seed = 1, Action<GameContent> edit = null)
         {
             var content = DefaultContent.Create();
+            content.Stage = new StageDef(); // Flat and empty, unless a test brings its own.
             edit?.Invoke(content);
             Sim = new GameSim(content, DefaultContent.Heroes(), seed, training);
             for (var i = 0; i < players; i++) Sim.Join(i, i);
@@ -47,7 +48,7 @@ namespace PencilCase.Sim.Tests
             var e = new Fighter
             {
                 Id = Sim.NextId(), Def = def, BodyHalf = def.BodyHalf, MaxHp = hp > 0 ? hp : def.MaxHp, Hp = hp > 0 ? hp : def.MaxHp,
-                Pos = new Vec3(p.X + dx, 0, p.Z + dz), Facing = -1, Cooldown = 100000, GroupIndex = -1
+                Pos = new Vec3(p.X + dx, Body().Ground, p.Z + dz), Ground = Body().Ground, Facing = -1, Cooldown = 100000, GroupIndex = -1
             };
             Sim.Fighters.Add(e);
             return e;

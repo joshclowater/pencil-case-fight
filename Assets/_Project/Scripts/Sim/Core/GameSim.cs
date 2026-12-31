@@ -19,6 +19,8 @@ namespace PencilCase.Sim
         public readonly PlayerSlot[] Slots = new PlayerSlot[MaxPlayers];
         /// <summary>Heroes on the field plus every enemy. Players who are Out are not in here.</summary>
         public readonly List<Fighter> Fighters = new List<Fighter>();
+        /// <summary>Chalk, paper planes, markers and ink on their way right now.</summary>
+        public readonly List<Hazard> Hazards = new List<Hazard>();
         /// <summary>What happened during the latest tick. Read it before ticking again.</summary>
         public readonly List<SimEvent> Events = new List<SimEvent>();
         public readonly StageDirector Stage;
@@ -208,6 +210,7 @@ namespace PencilCase.Sim
             for (var i = 0; i < Fighters.Count; i++) Motor.Move(Fighters[i], this);
             Motor.Separate(this);
             HitResolver.Resolve(this);
+            HazardRules.Tick(this);
             Fighters.RemoveAll(f => !f.IsHero && f.State == FighterState.Dead && f.StateTicks > 45);
             PartyRules.Tick(this);
 
@@ -237,7 +240,7 @@ namespace PencilCase.Sim
 
         private void StartRun()
         {
-            Fighters.Clear();
+            Fighters.Clear(); Hazards.Clear();
             Stage.Restart(Training);
             Results = null; _userPaused = false; _victoryTicks = 0;
             SetPhase(GamePhase.Playing);
@@ -252,6 +255,7 @@ namespace PencilCase.Sim
         private void ContinueRun()
         {
             SetPhase(GamePhase.Playing);
+            Hazards.Clear();
             foreach (var s in Slots)
                 if (s.Occupied) { s.Vital = Vital.Out; PartyRules.DropIn(s, 1f, this); }
             foreach (var f in Fighters)
@@ -265,7 +269,7 @@ namespace PencilCase.Sim
 
         private void ToTitle()
         {
-            Fighters.Clear(); Stage.Restart(Training); Results = null; _idleTicks = 0;
+            Fighters.Clear(); Hazards.Clear(); Stage.Restart(Training); Results = null; _idleTicks = 0;
             foreach (var s in Slots) s.Stats = default;
             SetPhase(GamePhase.Title);
         }
@@ -279,6 +283,13 @@ namespace PencilCase.Sim
         public void Emit(SimEventType type, Fighter to, Fighter from, float value, Vec3? at = null)
         {
             var e = new SimEvent { Type = type, Id = to?.Id ?? 0, SourceId = from?.Id ?? 0, Pos = at ?? to?.Pos ?? default, Value = value };
+            if (_ticking) Events.Add(e); else _betweenTicks.Add(e);
+        }
+
+        /// <summary>For things that are not fighters.</summary>
+        public void Emit(SimEventType type, int id, Fighter from, float value, Vec3 at)
+        {
+            var e = new SimEvent { Type = type, Id = id, SourceId = from?.Id ?? 0, Pos = at, Value = value };
             if (_ticking) Events.Add(e); else _betweenTicks.Add(e);
         }
 
@@ -315,6 +326,7 @@ namespace PencilCase.Sim
         public void FireUltimate(PlayerSlot s)
         {
             Emit(SimEventType.UltimateFired, s.Body, s.Body, 0);
+            Hazards.Clear();
             foreach (var f in Fighters)
             {
                 if (f.IsHero || !f.Alive) continue;

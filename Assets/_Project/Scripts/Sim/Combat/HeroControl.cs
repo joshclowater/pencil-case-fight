@@ -247,7 +247,7 @@ namespace PencilCase.Sim
                         if (f.SlideZ != 0f)
                         {
                             var step = MathS.Clamp(f.SlideZ, -0.12f, 0.12f);
-                            f.Pos.Z += step; f.SlideZ -= step;
+                            Motor.Slide(f, 0f, step, sim); f.SlideZ -= step;
                         }
                     }
                     if (f.MoveTime >= f.Move.Duration) f.Set(FighterState.Free);

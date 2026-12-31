@@ -38,7 +38,19 @@ namespace PencilCase.Sim
     public enum SimEventType
     {
         Joined, Left, HeroChanged, Hit, Blocked, Ko, Downed, Revived, DroppedIn, Healed, PickupSpawned,
-        UltimateStarted, UltimateFired, UltimateNotReady, ArenaLocked, WaveStarted, WaveCleared, Go, BossAppeared, Continued, StageCleared
+        UltimateStarted, UltimateFired, UltimateNotReady, ArenaLocked, WaveStarted, WaveCleared, Go, BossAppeared, Continued, StageCleared,
+        /// <summary>A hit that hurt but did not make the enemy flinch. Comes together with Hit.</summary>
+        Resisted,
+        /// <summary>Charged into something solid.</summary>
+        Bonked,
+        /// <summary>The boss is half beaten and gets angry.</summary>
+        BossEnraged,
+        /// <summary>Thrown up by a springy eraser.</summary>
+        Bounced,
+        /// <summary>Value is the index of the block.</summary>
+        BlockHit, BlockBroken,
+        /// <summary>Id is the hazard, Value its HazardKind. Landed is chalk hitting the floor.</summary>
+        HazardSpawned, HazardLanded, HazardBatted
     }
 
     public struct SimEvent

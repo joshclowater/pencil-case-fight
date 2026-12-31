@@ -86,6 +86,31 @@ namespace PencilCase.EditorTools
             Debug.Log("Hero rigs reset to defaults.\n" + string.Join("\n", Notes));
         }
 
+        /// <summary>The same for every enemy. Needed once after new enemy drawings, because rigs that exist already are never touched otherwise.</summary>
+        [MenuItem("Pencil Case/Reset Enemy Rigs To Defaults", priority = 52)]
+        public static void ResetEnemyRigs()
+        {
+            if (!Application.isBatchMode && !EditorUtility.DisplayDialog("Reset enemy rigs?",
+                "Replaces the joints and parts of every enemy with the defaults from code. Changes made to them in the Inspector are lost.", "Reset", "Cancel")) return;
+            Notes.Clear();
+            AssetDatabase.Refresh();
+            ImportArt();
+            Directory.CreateDirectory(Root + "Config/Rigs");
+            foreach (EnemyKind kind in Enum.GetValues(typeof(EnemyKind)))
+            {
+                var rig = Make(EnemyRigPath(kind), () => RigDefaults.Enemy(kind, Picture)); var fresh = RigDefaults.Enemy(kind, Picture);
+                fresh.name = rig.name;
+                Undo.RecordObject(rig, "Reset Enemy Rigs");
+                EditorUtility.CopySerialized(fresh, rig);
+                UnityEngine.Object.DestroyImmediate(fresh);
+                EditorUtility.SetDirty(rig);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("Enemy rigs reset to defaults.\n" + string.Join("\n", Notes));
+        }
+
+        private static string EnemyRigPath(EnemyKind kind) => Root + "Config/Rigs/" + kind + ".asset";
+
         private static readonly string[] Files = { "SunflowerDragon", "Unicorny", "Potato", "FireIceKiwi" };
         private static PuppetRig HeroRig(int i) => RigDefaults.Hero(i, Picture("Heroes/" + Files[i]), Picture("Characters/" + Files[i] + "Blink"), Picture, Art);
 
@@ -122,12 +147,19 @@ namespace PencilCase.EditorTools
                 var align = path.Contains("/Heroes/") ? SpriteAlignment.BottomCenter : file == "Foot" || file == "Claw" ? SpriteAlignment.Custom : SpriteAlignment.Center;
                 var pivot = file == "Foot" ? new Vector2(0.79f, 0.94f) : file == "Claw" ? new Vector2(0.78f, 0.97f) : new Vector2(0.5f, 0.5f);
                 var border = file == "Danger" ? new Vector4(40, 40, 40, 40) : Vector4.zero;
+                // Stage pictures repeat: floors both ways, walls and front faces only sideways.
+                bool Is(string start) => path.Contains("/Stage/" + start) && file != start;
+                var floor = Is("Floor");
+                var across = floor || Is("Back") || Is("Front") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                var along = floor ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                var sharp = floor ? 4 : 1; // Floors are seen at an angle, which would blur them.
                 var done = imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Single && s.spriteAlignment == (int)align &&
-                           s.spriteBorder == border && (align != SpriteAlignment.Custom || s.spritePivot == pivot);
+                           s.spriteBorder == border && (align != SpriteAlignment.Custom || s.spritePivot == pivot) &&
+                           s.wrapModeU == across && s.wrapModeV == along && s.aniso == sharp;
                 if (done) continue;
                 s.textureType = TextureImporterType.Sprite; s.spriteMode = (int)SpriteImportMode.Single;
                 s.spritePixelsPerUnit = 100; s.mipmapEnabled = true; s.alphaIsTransparency = true;
-                s.spriteMeshType = SpriteMeshType.FullRect; s.wrapMode = TextureWrapMode.Clamp;
+                s.spriteMeshType = SpriteMeshType.FullRect; s.wrapModeU = across; s.wrapModeV = along; s.aniso = sharp;
                 s.spriteAlignment = (int)align; s.spritePivot = pivot; s.spriteBorder = border;
                 imp.SetTextureSettings(s);
                 imp.SaveAndReimport();
@@ -252,13 +284,15 @@ namespace PencilCase.EditorTools
                 EditorUtility.SetDirty(hero);
             }
 
-            if (c.enemies == null || c.enemies.Length == 0)
-                c.enemies = new[] { EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Boss, EnemyKind.Dummy }.Select(k => new EnemyLook { kind = k }).ToArray();
+            // Older configs only know the first few kinds, so whichever are missing are added.
+            var looks = (c.enemies ?? new EnemyLook[0]).ToList();
+            foreach (EnemyKind k in Enum.GetValues(typeof(EnemyKind)))
+                if (!looks.Exists(e => e.kind == k)) looks.Add(new EnemyLook { kind = k });
+            c.enemies = looks.ToArray();
             foreach (var e in c.enemies)
             {
-                if (e.rig != null) continue;
-                var kind = e.kind; var picture = kind == EnemyKind.Dummy ? "Grunt" : kind.ToString();
-                e.rig = Make(Root + "Config/Rigs/" + kind + ".asset", () => RigDefaults.Enemy(kind, Picture("Characters/" + picture + "Body")));
+                var kind = e.kind;
+                if (e.rig == null) e.rig = Make(EnemyRigPath(kind), () => RigDefaults.Enemy(kind, Picture));
             }
 
             foreach (var hero in c.heroes)
@@ -271,6 +305,16 @@ namespace PencilCase.EditorTools
             a.puppet = a.puppet != null ? a.puppet : AssetDatabase.LoadAssetAtPath<Material>(Root + "Materials/Puppet.mat");
             a.limb = a.limb != null ? a.limb : Picture("Characters/Limb");
             Fill(ref a.page, "Stage/Page"); Fill(ref a.floor, "Stage/Floor"); Fill(ref a.square, "Effects/Square");
+            FillAll(ref a.backs, Picture, "Stage/Back", "Desk", "Cubby", "Sill", "ArtTable", "Throne"); // One per zone.
+            FillAll(ref a.floors, Picture, "Stage/Floor", Enum.GetNames(typeof(GroundKind)));
+            FillAll(ref a.fronts, Picture, "Stage/Front", Enum.GetNames(typeof(GroundKind)));
+            FillAll(ref a.blocks, Art, "Props/", Enum.GetNames(typeof(BlockKind)));
+            Fill(ref a.crayonBoxBroken, "Props/CrayonBoxBroken"); Fill(ref a.paperclipLong, "Props/PaperclipLong"); Fill(ref a.springPad, "Props/SpringPad");
+            Fill(ref a.gluePuddle, "Props/GluePuddle"); Fill(ref a.paintBlue, "Props/PaintBlue"); Fill(ref a.paintPink, "Props/PaintPink");
+            Fill(ref a.binsBack, "Props/BinsBack"); Fill(ref a.binsFront, "Props/BinsFront"); Fill(ref a.bossArch, "Props/BossArch");
+            Fill(ref a.bookStand, "Props/BookStand"); Fill(ref a.deskFan, "Props/DeskFan"); Fill(ref a.deskFanBlades, "Props/DeskFanBlades");
+            Fill(ref a.chalk, "Props/Chalk"); Fill(ref a.paperPlane, "Props/PaperPlane"); Fill(ref a.marker, "Props/Marker");
+            Fill(ref a.landingRing, "Props/LandingRing"); Fill(ref a.inkRing, "Props/InkRing");
             Fill(ref a.foot, "Characters/Foot"); Fill(ref a.fist, "Characters/Fist"); Fill(ref a.claw, "Characters/Claw");
             Fill(ref a.shadow, "Effects/Shadow"); Fill(ref a.playerRing, "Effects/PlayerRing"); Fill(ref a.swing, "Effects/Swing");
             Fill(ref a.danger, "Effects/Danger"); Fill(ref a.hitStar, "Effects/HitStar"); Fill(ref a.sparkle, "Effects/Sparkle");
@@ -320,6 +364,13 @@ namespace PencilCase.EditorTools
         }
 
         private static void Fill(ref Sprite slot, string art) { if (slot == null) slot = Art(art); }
+
+        /// <summary>The same for a whole list. A list that is too short grows and keeps what is in it.</summary>
+        private static void FillAll<T>(ref T[] slots, Func<string, T> load, string start, params string[] names) where T : UnityEngine.Object
+        {
+            if (slots == null || slots.Length < names.Length) Array.Resize(ref slots, names.Length);
+            for (var i = 0; i < names.Length; i++) if (slots[i] == null) slots[i] = load(start + names[i]);
+        }
 
         private static Texture2D Picture(string name)
         {

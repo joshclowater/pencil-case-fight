@@ -53,6 +53,51 @@ namespace PencilCase.Game.Views
             Spray(_art.sparkle, at, big ? 5 : 2, 0.32f, 5f, Color.white, 6f);
         }
 
+        /// <summary>A hit that did not impress anybody: small, grey and hard.</summary>
+        public void Clank(Vector3 at)
+        {
+            var grey = new Color(0.66f, 0.70f, 0.78f);
+            Add(_art.hitStar, at, 0.25f, 0.6f, 0.12f, grey);
+            Add(_art.playerRing, at, 0.4f, 1.1f, 0.16f, grey);
+            Spray(_art.square, at, 4, 0.1f, 5.5f, grey, 12f);
+        }
+
+        /// <summary>Little bits of paper or crayon that fly apart and drop.</summary>
+        public void Bits(Vector3 at, Color[] colors, int count, float speed)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var b = Add(_art.square, at + new Vector3(Random.Range(-0.2f, 0.2f), Random.Range(-0.1f, 0.2f), 0), Random.Range(0.1f, 0.2f), 0.07f, Random.Range(0.45f, 0.8f), colors[i % colors.Length]);
+                b.Velocity = new Vector3(Random.Range(-1f, 1f) * speed, Random.Range(0.25f, 1.1f) * speed, 0);
+                b.Spin = Random.Range(-700f, 700f); b.Fall = 14f;
+            }
+        }
+
+        /// <summary>Head first into something solid: stars all round, dust and confetti.</summary>
+        public void Bonk(Vector3 at, Vector3 ground)
+        {
+            Add(_art.hitStar, at, 1.4f, 2.8f, 0.28f, Color.white);
+            Spray(_art.hitStar, at, 6, 0.7f, 6f, Color.white);
+            Bits(at, StageView.Crayons, 16, 6f);
+            Dust(ground, 0f, 8);
+        }
+
+        /// <summary>The boss loses its temper: dark rings spread behind everybody.</summary>
+        public void Rage(Vector3 at)
+        {
+            var dark = new Color(0.30f, 0.14f, 0.42f);
+            for (var i = 0; i < 3; i++) Add(_art.playerRing, at, 1f + i, 11f + i * 4f, 0.5f + i * 0.14f, dark, ViewMap.ShadowOrder + 6);
+            Spray(_art.sparkle, at, 18, 0.9f, 10f, new Color(0.80f, 0.62f, 1f));
+            Spray(_art.puff, at, 8, 0.9f, 5f, dark);
+        }
+
+        /// <summary>A soft burst in one colour, for chalk dust and ink.</summary>
+        public void Splat(Vector3 at, Color color, int count)
+        {
+            Add(_art.puff, at, 0.4f, 1.1f, 0.3f, color);
+            Spray(_art.puff, at, count, 0.4f, 3f, color, 5f);
+        }
+
         public void Block(Vector3 at, Color color)
         {
             Add(_art.playerRing, at, 1.6f, 3.4f, 0.25f, color);

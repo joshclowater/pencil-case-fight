@@ -3,7 +3,11 @@ using UnityEngine;
 
 namespace PencilCase.Game.Config
 {
-    public enum BoneRole { Leg, Head, Tail, TailTip, Wing, Arm, Front, Horn }
+    /// <summary>
+    /// Saved by number, so add new ones at the end. From Ear on they are for enemies: Reach is the arm that throws or strikes,
+    /// Held is the thing in its hand, Hand is the other one, and Board is what it rides on.
+    /// </summary>
+    public enum BoneRole { Leg, Head, Tail, TailTip, Wing, Arm, Front, Horn, Ear, Hat, Board, Hand, Reach, Held }
 
     /// <summary>A joint inside a single drawing. The area around it bends; the crayon texture is never cut.</summary>
     [Serializable]
@@ -52,10 +56,12 @@ namespace PencilCase.Game.Config
         [Tooltip("Optional, for tails and arms: a line down the middle, from the body to where the tip begins. The piece bends along " +
                  "it and stretches only in length, and everything past the end stays stiff. The first bone turns it, the second curls it.")]
         public Vector2[] line = new Vector2[0];
+        [Tooltip("Only for something held: the shoulder of the arm that holds it. It hangs from that arm by its first joint.")] public Vector2 hub;
         public Bone[] bones = new Bone[0];
     }
 
-    public enum MoveStyle { Hero, Runner, Hopper, Brawler }
+    /// <summary>Saved by number, so add new ones at the end. A Skater rolls along instead of taking steps.</summary>
+    public enum MoveStyle { Hero, Runner, Hopper, Brawler, Skater }
 
     /// <summary>How one character is drawn and moves. Pure looks: nothing in here changes the rules.</summary>
     [CreateAssetMenu(menuName = "Pencil Case/Puppet Rig")]
@@ -66,6 +72,7 @@ namespace PencilCase.Game.Config
         public bool artFacesLeft = true;
         [Tooltip("Height of the picture in world units.")] public float artHeight = 2f;
         [Tooltip("Height of the picture's bottom edge above the ground.")] public float lift;
+        [Tooltip("Moves the picture forward, for drawings that hold something out to one side.")] public float shift;
         public Color tint = Color.white;
         public MoveStyle style;
         public Bone[] bones = new Bone[0];

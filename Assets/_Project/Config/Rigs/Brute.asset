@@ -13,34 +13,65 @@ MonoBehaviour:
   m_Name: Brute
   m_EditorClassIdentifier: PencilCase.Game::PencilCase.Game.Config.PuppetRig
   texture: {fileID: 2800000, guid: 360ffa53578c845498af8e1d80ac8a52, type: 3}
-  blink: {fileID: 0}
-  artFacesLeft: 1
-  artHeight: 2.15
-  lift: 0.45
+  blink: {fileID: 2800000, guid: ca294db23f3b04e6287a93a119bdafa4, type: 3}
+  artFacesLeft: 0
+  artHeight: 2.53
+  lift: 0
+  shift: 0
   tint: {r: 1, g: 1, b: 1, a: 1}
   style: 2
   bones: []
-  limbs:
-  - leg: 1
-    far: 0
-    anchor: {x: 0.4, y: 0.75}
-    rest: {x: 0.5, y: 0.37600002}
-    length: 0.78
-    width: 0.17
-    endSize: 0.4
-    phase: 0
-    end: 0
-  - leg: 1
-    far: 1
-    anchor: {x: -0.4, y: 0.75}
-    rest: {x: -0.35, y: 0.37600002}
-    length: 0.78
-    width: 0.17
-    endSize: 0.4
-    phase: 0.5
-    end: 0
+  limbs: []
+  parts:
+  - name: Leg A
+    texture: {fileID: 2800000, guid: 5745184d7cd604a5d9fa67604a61bedd, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Leg A
+      role: 0
+      parent: -1
+      pivot: {x: 281, y: 650}
+      area:
+      - {x: 160, y: 620}
+      - {x: 345, y: 620}
+      - {x: 345, y: 800}
+      - {x: 160, y: 800}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Leg B
+    texture: {fileID: 2800000, guid: 4a5c3daeabcb34f50aff7e64b3009a21, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Leg B
+      role: 0
+      parent: -1
+      pivot: {x: 538, y: 650}
+      area:
+      - {x: 480, y: 620}
+      - {x: 655, y: 620}
+      - {x: 655, y: 800}
+      - {x: 480, y: 800}
+      soft: 1
+      phase: 0.5
+      gain: 1
+  attackStyle: 0
+  swing: {fileID: 0}
+  swingInFront: 0
+  swingAhead: 0.25
+  thrust: {fileID: 0}
+  sparks: []
   headStrike: 24
   limbStrike: 45
   tailStrike: 40
-  legSwing: 28
-  fightsWithTail: 0
+  legSwing: 26

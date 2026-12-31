@@ -8,10 +8,15 @@ namespace PencilCase.Sim
     public enum MoveId
     {
         None, Jab1, Jab2, Hook, Finisher, Launcher, Sweep, DashAttack, Air1, Air2, Air3, Dive,
-        GruntSwing = 13, BruteSmash, BossSlam, BossCharge
+        GruntSwing = 13, BruteSmash, BossSlam, BossCharge,
+        HopperLeap, TosserThrow, DasherDash, CaptainSlam, CaptainSweep, BossInkSlam
     }
 
-    public enum EnemyKind { Grunt, Brute, Boss, Dummy }
+    /// <summary>Saved by number in GameConfig, so add new ones at the end.</summary>
+    public enum EnemyKind { Grunt, Brute, Boss, Dummy, Hopper, Tosser, Dasher, Captain }
+
+    /// <summary>Things that fly, roll or spread across the stage and hurt heroes. Saved by number, so add new ones at the end.</summary>
+    public enum HazardKind { None, Chalk, PaperPlane, Marker, InkWave }
 
     /// <summary>The only things that differ between heroes. All are multipliers around 1.</summary>
     [Serializable]
@@ -53,6 +58,17 @@ namespace PencilCase.Sim
         /// <summary>Air moves end on landing.</summary>
         public bool Air;
         public float LungeSpeed, LungeFrom, LungeTo;
+        /// <summary>
+        /// Enemies only. From here until its last hit is over, light hits hurt but no longer interrupt the move, so mashing
+        /// is not a shield. Launchers, sweeps and finishers still knock it out of it. 0 means anything interrupts it.
+        /// </summary>
+        public float CommitFrom;
+        /// <summary>Above 0 this move is a leap at the target: it takes off at Hits[0].From and hits until it lands.</summary>
+        public float LeapY;
+        /// <summary>Let go at Hits[0].From.</summary>
+        public HazardKind Throws;
+        /// <summary>Only what it throws can hurt. The hit itself is just for timing.</summary>
+        public bool ThrowOnly;
         public HitDef[] Hits;
     }
 
@@ -62,16 +78,129 @@ namespace PencilCase.Sim
         public EnemyKind Kind;
         public float MaxHp = 40f, Speed = 2.5f;
         public Vec3 BodyHalf;
-        /// <summary>Takes damage but never flinches, is never launched and never freezes in hitstop.</summary>
+        /// <summary>For bosses. Takes damage but never flinches, is never launched, never freezes in hitstop and survives an Ultimate.</summary>
         public bool Armored;
+        /// <summary>
+        /// Shrugs hits off and swings straight through them, until it has worn itself out and stands there Tired. Then it
+        /// can be stunned, launched and juggled like anyone else. So the answer is to block or dodge first and hit after.
+        /// </summary>
+        public bool Stubborn;
+        /// <summary>How long it stands there catching its breath after an attack. 0 carries straight on.</summary>
+        public int TiredTicks;
+        /// <summary>The same after charging into something solid.</summary>
+        public int BonkTicks;
         public float AttackRange = 1.4f;
         public int CooldownMin = 50, CooldownMax = 110;
         public MoveDef[] Moves;
     }
 
-    [Serializable] public class SpawnGroup { public EnemyKind Kind; public int BaseCount; }
-    [Serializable] public class WaveDef { public SpawnGroup[] Groups; }
-    [Serializable] public class ArenaDef { public float LockX; public WaveDef[] Waves; }
+    [Serializable]
+    public class HazardDef
+    {
+        public HazardKind Kind;
+        /// <summary>Half its size. For chalk, how far the splash reaches where it lands. For ink, X is half the width of the ring and Y its height.</summary>
+        public Vec3 Half;
+        public float Speed;
+        /// <summary>How long it lasts at most. For chalk, exactly how long it is in the air.</summary>
+        public int Life;
+        /// <summary>Height above the floor it travels at.</summary>
+        public float Height;
+        /// <summary>A hero's attack knocks it out of the air.</summary>
+        public bool CanBeBatted;
+        public HitDef Hit;
+    }
+
+    [Serializable]
+    public class SpawnGroup
+    {
+        public EnemyKind Kind;
+        public int BaseCount;
+        /// <summary>Drops in from above at a chosen spot instead of walking on from the side. X counts from the middle of the arena.</summary>
+        public bool Drop;
+        public float X, Z;
+    }
+
+    [Serializable]
+    public class WaveDef
+    {
+        public SpawnGroup[] Groups;
+        /// <summary>Extra enemies that keep coming back while anyone from Groups is alive. They give up when Groups is beaten.</summary>
+        public SpawnGroup[] Helpers = new SpawnGroup[0];
+        public int HelpersEvery = 900;
+    }
+
+    /// <summary>A hazard that belongs to the place instead of an enemy, such as a marker rolling by. Always comes from the right.</summary>
+    [Serializable] public class HazardCue { public HazardKind Kind; public int Wave, Delay, Every, Times; public float Z; }
+
+    [Serializable]
+    public class ArenaDef
+    {
+        public string Name = "";
+        public float LockX;
+        /// <summary>Added to AttackersAtOnce, so later fights can press harder than the first.</summary>
+        public int ExtraAttackers;
+        public WaveDef[] Waves;
+        public HazardCue[] Cues = new HazardCue[0];
+    }
+
+    // ---- The shape of the stage. The floor is one height everywhere, so there is always something to land on. ----
+
+    /// <summary>
+    /// The floor is a line through these points, from left to right. Two points at the same X make a step. ZMin is the
+    /// front edge of the belt and ZMax the back, so the path can get wider and narrower.
+    /// </summary>
+    [Serializable]
+    public class GroundPoint
+    {
+        public float X, Y, ZMin, ZMax;
+        /// <summary>What the stretch from here to the next point is made of. Only for looks.</summary>
+        public GroundKind Kind;
+        public GroundPoint() { }
+        public GroundPoint(GroundKind kind, float x, float y, float zMin, float zMax) { Kind = kind; X = x; Y = y; ZMin = zMin; ZMax = zMax; }
+    }
+
+    /// <summary>Saved by number, so add new ones at the end.</summary>
+    public enum GroundKind { Desk, Notebook, Textbook, Ruler, Rug, Backpack, Sill, Easel, ArtTable, BookStair, Sketchbook }
+
+    [Serializable] public class ZoneDef { public string Name; public float FromX; }
+
+    /// <summary>What a block looks like. Saved by number, so add new ones at the end.</summary>
+    public enum BlockKind { Eraser, Pencil, CrayonBox, Lunchbox, RulerRamp, ToyBlock, PlantPot, Paperclip, BookBridge, Palette, SketchbookTerrace, Dictionary }
+
+    /// <summary>
+    /// Something solid standing on the floor: heroes walk around it, jump over it or stand on it. Low ones are simply
+    /// stepped onto. Its top may slope from Top0 at X0 to Top1 at X1, which makes a ramp.
+    /// </summary>
+    [Serializable]
+    public class BlockDef
+    {
+        public BlockKind Kind;
+        public float X0, X1, Z0, Z1;
+        /// <summary>Height of the top in the world, not above the floor.</summary>
+        public float Top0, Top1;
+        /// <summary>Above 0 it breaks after this many hits.</summary>
+        public int Hits;
+        /// <summary>A heart is hidden inside.</summary>
+        public bool Heart;
+    }
+
+    /// <summary>Glue slows walking down, Paint is slippery, Fan blows to the left in gusts. None of them hurt. Saved by number.</summary>
+    public enum SurfaceKind { Glue, Paint, Fan }
+    [Serializable] public class SurfaceDef { public SurfaceKind Kind; public float X, Z, HalfX, HalfZ; }
+
+    /// <summary>A springy eraser that throws heroes into the air. Late ones only pop up once the boss gets angry.</summary>
+    [Serializable] public class PadDef { public float X, Z, Half = 0.75f, Speed = 12.5f; public bool Late; }
+
+    [Serializable]
+    public class StageDef
+    {
+        /// <summary>Empty means a flat floor as deep as Tuning.Depth, like in the training room.</summary>
+        public GroundPoint[] Ground = new GroundPoint[0];
+        public ZoneDef[] Zones = new ZoneDef[0];
+        public BlockDef[] Blocks = new BlockDef[0];
+        public SurfaceDef[] Surfaces = new SurfaceDef[0];
+        public PadDef[] Pads = new PadDef[0];
+    }
 
     [Serializable]
     public class Tuning
@@ -111,8 +240,8 @@ namespace PencilCase.Sim
 
         public float AssistRangeX = 2.5f, AssistRangeZ = 1.5f, AssistSlideZ = 0.8f;
 
-        /// <summary>Scales all meter earned. At 0.3 a solo player gets about two Ultimates in a run.</summary>
-        public float MeterGain = 0.3f;
+        /// <summary>Scales all meter earned. At 0.2 a solo player gets about four Ultimates in a run.</summary>
+        public float MeterGain = 0.2f;
         public float MeterMax = 100f, UltimateBossDamage = 120f;
         public int UltimateTicks = 70, UltimateFireTick = 40, UltimateAfterInvuln = 30;
 
@@ -135,7 +264,22 @@ namespace PencilCase.Sim
         public float HalfWidth = 8f, Depth = 5.5f, CameraSpeed = 8f;
         /// <summary>Space kept between a fighter's body and the screen edge, so the art is not cut off.</summary>
         public float EdgeMargin = 1.05f;
-        public int BossTiredTicks = 90;
+        /// <summary>The highest edge a fighter simply walks up or down. Anything more has to be jumped.</summary>
+        public float StepHeight = 0.45f;
+        /// <summary>A jump that only just misses a ledge still makes it.</summary>
+        public float LedgeHelp = 0.3f;
+        /// <summary>Share of walking speed left in glue.</summary>
+        public float GlueSpeed = 0.55f;
+        /// <summary>How quickly feet get a grip on wet paint, per tick. Lower is more slippery.</summary>
+        public float PaintGrip = 0.06f;
+        public float FanPush = 3.2f;
+        /// <summary>A gust blows for the first half of this.</summary>
+        public int FanCycle = 150;
+        /// <summary>The boss gets angry at this share of its health.</summary>
+        public float BossRageAt = 0.5f;
+        public int BossRoarTicks = 70;
+        /// <summary>Share of the damage a stubborn enemy takes while it shrugs hits off. Waiting for it to tire is worth it.</summary>
+        public float StubbornDamage = 0.5f;
 
         public float MvpPerKo = 10f, MvpPerDamage = 0.1f, MvpPerRevive = 30f, MvpPerHeal = 0.5f;
     }
@@ -146,7 +290,9 @@ namespace PencilCase.Sim
         public Tuning Tuning = new Tuning();
         public MoveDef[] HeroMoves;
         public EnemyDef[] Enemies;
+        public HazardDef[] Hazards = new HazardDef[0];
         public ArenaDef[] Arenas;
+        public StageDef Stage = new StageDef();
 
         public MoveDef HeroMove(MoveId id)
         {
@@ -158,6 +304,12 @@ namespace PencilCase.Sim
         {
             foreach (var e in Enemies) if (e.Kind == kind) return e;
             throw new InvalidOperationException("Missing enemy " + kind);
+        }
+
+        public HazardDef Hazard(HazardKind kind)
+        {
+            foreach (var h in Hazards) if (h.Kind == kind) return h;
+            throw new InvalidOperationException("Missing hazard " + kind);
         }
 
         /// <summary>Returns a readable problem, or null when the content is playable.</summary>
@@ -178,6 +330,15 @@ namespace PencilCase.Sim
             if (Tuning.WaveMultiplier == null || Tuning.WaveMultiplier.Length < 4) return "WaveMultiplier needs 4 entries.";
             if (Tuning.AttackersAtOnce == null || Tuning.AttackersAtOnce.Length < 4) return "AttackersAtOnce needs 4 entries.";
             if (Tuning.GuardBuffer <= Tuning.MaxHeroHitstun) return "GuardBuffer must be longer than MaxHeroHitstun, or panic blocks get lost.";
+            foreach (var e in Enemies)
+            {
+                if (e.Moves == null) return e.Kind + " has no moves.";
+                foreach (var m in e.Moves)
+                {
+                    if (m.Hits == null || m.Hits.Length == 0 || m.Duration <= 0) return m.Id + " has no hits or no duration.";
+                    if (m.Throws != HazardKind.None && !Has(m.Throws)) return "Hazard " + m.Throws + " is not defined.";
+                }
+            }
             if (Arenas.Length == 0) return "The stage has no arenas.";
             var x = -1f;
             foreach (var a in Arenas)
@@ -188,15 +349,63 @@ namespace PencilCase.Sim
                 foreach (var w in a.Waves)
                 {
                     if (w.Groups == null || w.Groups.Length == 0) return "A wave has no spawn groups.";
-                    foreach (var g in w.Groups)
-                    {
-                        if (g.BaseCount < 1) return "A spawn group is empty.";
-                        var known = false;
-                        foreach (var e in Enemies) known |= e.Kind == g.Kind;
-                        if (!known) return "Enemy " + g.Kind + " is not defined.";
-                    }
+                    var problem = Check(w.Groups) ?? (w.Helpers == null ? "A wave has no list of helpers." : Check(w.Helpers));
+                    if (problem != null) return problem;
+                    if (w.Helpers.Length > 0 && w.HelpersEvery < 1) return "A wave with helpers needs HelpersEvery.";
                 }
+                if (a.Cues == null) return "An arena has no list of cues.";
+                foreach (var c in a.Cues)
+                    if (!Has(c.Kind)) return "Hazard " + c.Kind + " is not defined.";
+                    else if (c.Times > 1 && c.Every < 1) return "A cue that repeats needs Every.";
             }
+            return Stage == null ? null : CheckStage(x);
+        }
+
+        private bool Has(HazardKind kind)
+        {
+            if (Hazards != null) foreach (var h in Hazards) if (h.Kind == kind) return h.Hit != null && h.Life > 0;
+            return false;
+        }
+
+        private string Check(SpawnGroup[] groups)
+        {
+            foreach (var g in groups)
+            {
+                if (g.BaseCount < 1) return "A spawn group is empty.";
+                var known = false;
+                foreach (var e in Enemies) known |= e.Kind == g.Kind;
+                if (!known) return "Enemy " + g.Kind + " is not defined.";
+            }
+            return null;
+        }
+
+        /// <summary>Makes sure nobody can get stuck: the floor has no gaps, and every step can be made with a single jump.</summary>
+        private string CheckStage(float lastLock)
+        {
+            if (Stage.Ground == null || Stage.Zones == null || Stage.Blocks == null || Stage.Surfaces == null || Stage.Pads == null) return "The stage has empty sections.";
+            var g = Stage.Ground;
+            if (g.Length == 0) return Stage.Blocks.Length + Stage.Surfaces.Length + Stage.Pads.Length == 0 ? null : "The stage has things on it but no Ground.";
+            var jump = Tuning.JumpVelocity * Tuning.JumpVelocity / (2f * Tuning.Gravity) - 0.2f; // A little less than a perfect jump.
+            for (var i = 0; i < g.Length; i++)
+            {
+                if (g[i].ZMax - g[i].ZMin < 2f) return "Ground point " + i + " leaves no room to walk.";
+                if (i == 0) continue;
+                float run = g[i].X - g[i - 1].X, rise = Math.Abs(g[i].Y - g[i - 1].Y);
+                if (run < 0f) return "Ground points must go from left to right.";
+                if (run == 0f && g[i].Y - g[i - 1].Y > jump) return "The step at X " + g[i].X + " is too high to jump.";
+                if (run > 0f && rise / run > 0.6f) return "The slope before X " + g[i].X + " is too steep to walk.";
+                if (run == 0f && (g[i].ZMin != g[i - 1].ZMin || g[i].ZMax != g[i - 1].ZMax)) return "The belt changes width suddenly at X " + g[i].X + ".";
+            }
+            if (g[0].X > -Tuning.HalfWidth - 4f || g[g.Length - 1].X < lastLock + Tuning.HalfWidth + 4f) return "The Ground must reach past both ends of the stage.";
+            var terrain = new Terrain(Stage, Tuning.Depth);
+            for (var i = 0; i < Stage.Blocks.Length; i++)
+            {
+                var b = Stage.Blocks[i];
+                if (b.X1 <= b.X0 || b.Z1 <= b.Z0) return "Block " + i + " (" + b.Kind + ") has no size.";
+                if (Math.Min(b.Top0 - terrain.Base(b.X0), b.Top1 - terrain.Base(b.X1)) > jump) return "Block " + i + " (" + b.Kind + ") is too high to jump onto.";
+                if (Math.Max(b.Top0 - terrain.Base(b.X0), b.Top1 - terrain.Base(b.X1)) <= 0f) return "Block " + i + " (" + b.Kind + ") is under the floor.";
+            }
+            foreach (var s in Stage.Surfaces) if (s.HalfX <= 0f || s.HalfZ <= 0f) return "A " + s.Kind + " has no size.";
             return null;
         }
     }
