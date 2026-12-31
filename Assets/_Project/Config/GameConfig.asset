@@ -1329,25 +1329,45 @@ MonoBehaviour:
         ZMax: 6
         Kind: 8
       - X: 149
-        Y: 1.3
+        Y: 1.1
         ZMin: 0
         ZMax: 6
         Kind: 9
       - X: 151
-        Y: 1.3
+        Y: 1.1
         ZMin: 0
         ZMax: 6
         Kind: 9
       - X: 151
+        Y: 1.45
+        ZMin: 0
+        ZMax: 6
+        Kind: 0
+      - X: 156.5
+        Y: 1.45
+        ZMin: 0
+        ZMax: 6
+        Kind: 0
+      - X: 156.5
         Y: 1.8
         ZMin: 0
         ZMax: 6
         Kind: 10
+      - X: 167.5
+        Y: 1.8
+        ZMin: 0
+        ZMax: 6
+        Kind: 10
+      - X: 167.5
+        Y: 1.45
+        ZMin: 0
+        ZMax: 6
+        Kind: 0
       - X: 185
-        Y: 1.8
+        Y: 1.45
         ZMin: 0
         ZMax: 6
-        Kind: 10
+        Kind: 0
       Zones:
       - Name: Notebook Desk
         FromX: -20
@@ -1361,39 +1381,30 @@ MonoBehaviour:
         FromX: 151
       Blocks:
       - Kind: 0
-        X0: 2.6
-        X1: 4.4
-        Z0: 2
-        Z1: 3.1
-        Top0: 3.1
-        Top1: 3.1
-        Hits: 0
-        Heart: 0
-      - Kind: 1
-        X0: 7.4
-        X1: 7.9
-        Z0: 0
-        Z1: 3.4
-        Top0: 2.6
-        Top1: 2.6
+        X0: 2.7
+        X1: 4.3
+        Z0: 2.1
+        Z1: 2.9
+        Top0: 2.5
+        Top1: 2.5
         Hits: 0
         Heart: 0
       - Kind: 0
-        X0: 13.2
-        X1: 15
-        Z0: 3.6
-        Z1: 4.7
-        Top0: 3.1
-        Top1: 3.1
+        X0: 13.3
+        X1: 14.9
+        Z0: 3.7
+        Z1: 4.5
+        Top0: 2.5
+        Top1: 2.5
         Hits: 0
         Heart: 0
       - Kind: 2
         X0: 35
-        X1: 36.4
+        X1: 37.1
         Z0: 0.9
-        Z1: 2.1
-        Top0: 4.4
-        Top1: 4.4
+        Z1: 2.4
+        Top0: 3.75
+        Top1: 3.75
         Hits: 3
         Heart: 1
       - Kind: 4
@@ -1415,12 +1426,12 @@ MonoBehaviour:
         Hits: 0
         Heart: 0
       - Kind: 5
-        X0: 59.4
-        X1: 60.6
-        Z0: 0.6
-        Z1: 1.8
-        Top0: 1.2
-        Top1: 1.2
+        X0: 59.8
+        X1: 60.8
+        Z0: 0.7
+        Z1: 1.7
+        Top0: 1
+        Top1: 1
         Hits: 0
         Heart: 0
       - Kind: 6
@@ -1460,30 +1471,30 @@ MonoBehaviour:
         Hits: 0
         Heart: 0
       - Kind: 7
-        X0: 100.6
-        X1: 100.95
-        Z0: 0
-        Z1: 1.8
-        Top0: 4.9
-        Top1: 4.9
+        X0: 99.95
+        X1: 101.6
+        Z0: 0.1
+        Z1: 1.7
+        Top0: 4.45
+        Top1: 4.45
         Hits: 0
         Heart: 0
       - Kind: 7
-        X0: 109.4
-        X1: 109.75
-        Z0: 1.9
-        Z1: 5.5
-        Top0: 4.9
-        Top1: 4.9
+        X0: 108.75
+        X1: 110.4
+        Z0: 2.3
+        Z1: 4.5
+        Top0: 4.45
+        Top1: 4.45
         Hits: 0
         Heart: 0
       - Kind: 9
-        X0: 123.5
-        X1: 129
-        Z0: 0.8
-        Z1: 4.6
-        Top0: 1.2
-        Top1: 1.2
+        X0: 123.8
+        X1: 128.6
+        Z0: 1.2
+        Z1: 3.6
+        Top0: 1.1
+        Top1: 1.1
         Hits: 0
         Heart: 0
       - Kind: 4
@@ -1514,39 +1525,39 @@ MonoBehaviour:
         Hits: 0
         Heart: 0
       - Kind: 2
-        X0: 132.4
-        X1: 133.7
+        X0: 131.4
+        X1: 133.5
         Z0: 0.3
-        Z1: 1.4
-        Top0: 2
-        Top1: 2
+        Z1: 1.8
+        Top0: 1.35
+        Top1: 1.35
         Hits: 3
         Heart: 0
       - Kind: 2
-        X0: 143
-        X1: 144.3
-        Z0: 2.2
-        Z1: 3.3
-        Top0: 2
-        Top1: 2
+        X0: 142.8
+        X1: 144.9
+        Z0: 2
+        Z1: 3.5
+        Top0: 1.35
+        Top1: 1.35
         Hits: 3
         Heart: 1
       - Kind: 11
-        X0: 153.8
-        X1: 157.4
-        Z0: 2.7
-        Z1: 5.4
-        Top0: 3.1
-        Top1: 3.1
+        X0: 151.9
+        X1: 156.3
+        Z0: 2.9
+        Z1: 6
+        Top0: 2.75
+        Top1: 2.75
         Hits: 0
         Heart: 0
       - Kind: 11
-        X0: 166.6
-        X1: 170.2
-        Z0: 2.7
-        Z1: 5.4
-        Top0: 3.1
-        Top1: 3.1
+        X0: 167.7
+        X1: 172.1
+        Z0: 2.9
+        Z1: 6
+        Top0: 2.75
+        Top1: 2.75
         Hits: 0
         Heart: 0
       Surfaces:
@@ -1619,67 +1630,918 @@ MonoBehaviour:
   art:
     cutout: {fileID: 2100000, guid: 36c48319ed372424e928b00a7ec18b31, type: 2}
     puppet: {fileID: 2100000, guid: 3905c6dbcb16c465780c70fd90817f3a, type: 2}
-    page: {fileID: 21300000, guid: 06cc3419ba85f466aaf8f25dfa87eb5e, type: 3}
-    floor: {fileID: 21300000, guid: 08971663105a2471bb5f442d5fea8024, type: 3}
+    diorama:
+      level:
+      - name: DeskA
+        order: 0
+        model: {fileID: 919132149155446097, guid: cf57d4a4e36e044408e02b16c8efb999, type: 3}
+        photo: {fileID: 2800000, guid: c421972fe32d24de2b1cb86187b64090, type: 3}
+        clear: 0
+        block: -1
+        x0: -20
+        x1: -4
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: DeskB
+        order: 0
+        model: {fileID: 919132149155446097, guid: 177793c613d5d4d409735dcc18beb7f1, type: 3}
+        photo: {fileID: 2800000, guid: e7fa6d1efdf0441ff8c3d03677e9696a, type: 3}
+        clear: 0
+        block: -1
+        x0: -4
+        x1: 10
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: DeskC
+        order: 0
+        model: {fileID: 919132149155446097, guid: d4ee94a56c4bb4815890a640d0313103, type: 3}
+        photo: {fileID: 2800000, guid: a9ac28c5d9ade40869c4654388b2d0cd, type: 3}
+        clear: 0
+        block: -1
+        x0: 10
+        x1: 23
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: DeskD
+        order: 0
+        model: {fileID: 919132149155446097, guid: 3da6e5356e82f4b148d848d07c9fb2e9, type: 3}
+        photo: {fileID: 2800000, guid: 18f72e5c5cafc4f90aea2e54a834ca13, type: 3}
+        clear: 0
+        block: -1
+        x0: 23
+        x1: 39
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: Pencil
+        order: 0
+        model: {fileID: 919132149155446097, guid: e96a42f0047a24d64b0e5591c9509246, type: 3}
+        photo: {fileID: 2800000, guid: 5ff61c5a1f14e427c96f0172ffe505a3, type: 3}
+        clear: 0
+        block: -1
+        x0: 6.6
+        x1: 10.6
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: Pads
+        order: 0
+        model: {fileID: 919132149155446097, guid: 4d79df36e3b2842f399f5b0d639fa1aa, type: 3}
+        photo: {fileID: 2800000, guid: 6eaba3b23c4ac4f0ab31a5f44ac488d7, type: 3}
+        clear: 0
+        block: -1
+        x0: 18
+        x1: 23
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: Textbooks
+        order: 0
+        model: {fileID: 919132149155446097, guid: 3157a5d06621340a78645dbcd588381b, type: 3}
+        photo: {fileID: 2800000, guid: d53d6121158944de2998731453d26ce0, type: 3}
+        clear: 0
+        block: -1
+        x0: 23
+        x1: 39
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: Slide
+        order: 0
+        model: {fileID: 919132149155446097, guid: 6032a00892f134cb994a6a5f468a7b6d, type: 3}
+        photo: {fileID: 2800000, guid: 886cca29cf3134aea8cfc31ed3b14d40, type: 3}
+        clear: 0
+        block: -1
+        x0: 39
+        x1: 46
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: RugA
+        order: 0
+        model: {fileID: 919132149155446097, guid: 037d2d2f17b0148279aaf15797769e88, type: 3}
+        photo: {fileID: 2800000, guid: c14ebf3fb3cd74044a5e07f55ca9f1ce, type: 3}
+        clear: 0
+        block: -1
+        x0: 35
+        x1: 54
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: RugB
+        order: 0
+        model: {fileID: 919132149155446097, guid: cf95dd2d6dd03447084a803748256f3e, type: 3}
+        photo: {fileID: 2800000, guid: f406338462b2947a9aae00c1c910bee8, type: 3}
+        clear: 0
+        block: -1
+        x0: 54
+        x1: 69.5
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: RugC
+        order: 0
+        model: {fileID: 919132149155446097, guid: 2dde1f79580284f20b90819d12411e27, type: 3}
+        photo: {fileID: 2800000, guid: 4736a91ec8aa545378412b3b4eb1a5f8, type: 3}
+        clear: 0
+        block: -1
+        x0: 69.5
+        x1: 85
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: BoxesA
+        order: 0
+        model: {fileID: 919132149155446097, guid: d814f18cd9acf48bcba7c432ca99cda3, type: 3}
+        photo: {fileID: 2800000, guid: c9bc160b4d9d84f58a4f6e3e23e1a355, type: 3}
+        clear: 0
+        block: -1
+        x0: 77
+        x1: 81
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: BoxesB
+        order: 0
+        model: {fileID: 919132149155446097, guid: 6bfeee70104be4cfb8eb6491b7a7d30b, type: 3}
+        photo: {fileID: 2800000, guid: 0a13f5ffb39e04dbf9c2756402979b20, type: 3}
+        clear: 0
+        block: -1
+        x0: 81
+        x1: 85
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: SillA
+        order: 0
+        model: {fileID: 919132149155446097, guid: 55b32c7f01c8548dd9283ddb31dbc9de, type: 3}
+        photo: {fileID: 2800000, guid: a8bc4b8fa469e45d490fee2173c9b693, type: 3}
+        clear: 0
+        block: -1
+        x0: 85
+        x1: 99
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: SillB
+        order: 0
+        model: {fileID: 919132149155446097, guid: 91f79a0d2f34842259693eda303383f5, type: 3}
+        photo: {fileID: 2800000, guid: f316e4537d3c34803b634a878c593a2e, type: 3}
+        clear: 0
+        block: -1
+        x0: 99
+        x1: 113
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: Easel
+        order: 0
+        model: {fileID: 919132149155446097, guid: eb1a799c763704a9195366db062b8f55, type: 3}
+        photo: {fileID: 2800000, guid: ebba974990fbe4b41ad0553245294872, type: 3}
+        clear: 0
+        block: -1
+        x0: 113
+        x1: 121
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: PaperOak
+        order: 0
+        model: {fileID: 919132149155446097, guid: efce60fc0a8a441a8a0b1ac8e43f47f9, type: 3}
+        photo: {fileID: 2800000, guid: a131992e7c8f84a03bccfbf0c23beebe, type: 3}
+        clear: 0
+        block: -1
+        x0: 111
+        x1: 122
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: PaperA
+        order: 0
+        model: {fileID: 919132149155446097, guid: 318f5aa3fa2124c0c9e21d60be86db88, type: 3}
+        photo: {fileID: 2800000, guid: 507eb8b12689e41a689ac2dddf186719, type: 3}
+        clear: 0
+        block: -1
+        x0: 121
+        x1: 137
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: PaperB
+        order: 0
+        model: {fileID: 919132149155446097, guid: 5d984c3320a0c47b89471f27a05f8cc2, type: 3}
+        photo: {fileID: 2800000, guid: 1d0dea7525e034fda91aaa892751d631, type: 3}
+        clear: 0
+        block: -1
+        x0: 137
+        x1: 152.2
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: Step
+        order: 0
+        model: {fileID: 919132149155446097, guid: b26016acc5d3b46658df398ad3d223a9, type: 3}
+        photo: {fileID: 2800000, guid: 4afe7408b4d8a4ba58db4bdc1d04f722, type: 3}
+        clear: 0
+        block: -1
+        x0: 149
+        x1: 151
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: OakA
+        order: 0
+        model: {fileID: 919132149155446097, guid: 839cbed2be41841029f7caadd28b92bb, type: 3}
+        photo: {fileID: 2800000, guid: 3cec49d3943a749b0b9d1079d9f9417e, type: 3}
+        clear: 0
+        block: -1
+        x0: 151
+        x1: 168
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: OakB
+        order: 0
+        model: {fileID: 919132149155446097, guid: 0d7ddaa1730754791a244b2ef8817b7e, type: 3}
+        photo: {fileID: 2800000, guid: a6e733184afdc446fa490dec18e18a03, type: 3}
+        clear: 0
+        block: -1
+        x0: 168
+        x1: 185
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: Sketchbook
+        order: 0
+        model: {fileID: 919132149155446097, guid: decf8e67fa9b84a2bb5c0fba83d02d5f, type: 3}
+        photo: {fileID: 2800000, guid: 19ca6e74b055444118bb1d4d1b957a7f, type: 3}
+        clear: 0
+        block: -1
+        x0: 156.5
+        x1: 167.5
+        z: 0
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: Block00
+        order: 1
+        model: {fileID: 919132149155446097, guid: 5397e923a58b84084a8f2bf70e8774d8, type: 3}
+        photo: {fileID: 2800000, guid: e8a1ed9492fed49f582b286e08ec3047, type: 3}
+        clear: 0
+        block: 0
+        x0: 2.7
+        x1: 4.3
+        z: 2.5
+        foot: {x: 3.5, y: 2, z: 2.5}
+        size: {x: 1.6000001, y: 0.5, z: 0.8000002}
+      - name: Block01
+        order: 1
+        model: {fileID: 919132149155446097, guid: bf04cac9a1d2e4181928bbd8a94456da, type: 3}
+        photo: {fileID: 2800000, guid: 96d0348310df94d4a92ada8a566b04f9, type: 3}
+        clear: 0
+        block: 1
+        x0: 13.3
+        x1: 14.9
+        z: 4.1
+        foot: {x: 14.1, y: 2, z: 4.1}
+        size: {x: 1.5999994, y: 0.5, z: 0.79999995}
+      - name: Block02
+        order: 3
+        model: {fileID: 919132149155446097, guid: 1e85e289e06d64e31a88b510977649db, type: 3}
+        photo: {fileID: 2800000, guid: ad5b56e7ff67b451d8f861d45ffa5d26, type: 3}
+        clear: 0
+        block: 2
+        x0: 35
+        x1: 37.1
+        z: 1.6500001
+        foot: {x: 36.05, y: 3.2, z: 1.6500001}
+        size: {x: 2.0999985, y: 0.54999995, z: 1.5000001}
+      - name: Block03
+        order: 1
+        model: {fileID: 919132149155446097, guid: cf4c732f9fe214a439b38180df7f9880, type: 3}
+        photo: {fileID: 2800000, guid: 3568d38a84a68451a88e96901354c658, type: 3}
+        clear: 0
+        block: 3
+        x0: 47
+        x1: 50
+        z: 5.35
+        foot: {x: 48.5, y: 0, z: 5.35}
+        size: {x: 3, y: 1.4, z: 1.6999998}
+      - name: Block04
+        order: 1
+        model: {fileID: 919132149155446097, guid: 1f0fff7b04d894e288b93ebc1cec51e4, type: 3}
+        photo: {fileID: 2800000, guid: 1764e64ae8e2e483b9e6ccc204f57084, type: 3}
+        clear: 0
+        block: 4
+        x0: 50
+        x1: 59.5
+        z: 5.35
+        foot: {x: 54.75, y: 0, z: 5.35}
+        size: {x: 9.5, y: 1.4, z: 1.6999998}
+      - name: Block05
+        order: 1
+        model: {fileID: 919132149155446097, guid: 8890a9517713b42599c1cd128e06e05a, type: 3}
+        photo: {fileID: 2800000, guid: 14318d18a8d3e4496962574117d4e347, type: 3}
+        clear: 0
+        block: 5
+        x0: 59.8
+        x1: 60.8
+        z: 1.2
+        foot: {x: 60.3, y: 0, z: 1.2}
+        size: {x: 1, y: 1, z: 1}
+      - name: Block06
+        order: 1
+        model: {fileID: 919132149155446097, guid: 31b3eafef7e4c4c02853ec5ef0b56449, type: 3}
+        photo: {fileID: 2800000, guid: c5988c75d53f043bdb627dadae20a4d2, type: 3}
+        clear: 0
+        block: 6
+        x0: 89.5
+        x1: 90.8
+        z: 2.2
+        foot: {x: 90.15, y: 4, z: 2.2}
+        size: {x: 1.300003, y: 1.3499999, z: 1.1999999}
+      - name: Block07
+        order: 1
+        model: {fileID: 919132149155446097, guid: 9434cdd0a752a46bc96b52ab30c31989, type: 3}
+        photo: {fileID: 2800000, guid: 95e242a6df8eb45629301dcd414e9fce, type: 3}
+        clear: 0
+        block: 7
+        x0: 98
+        x1: 106.4
+        z: 4.7
+        foot: {x: 102.2, y: 4, z: 4.7}
+        size: {x: 8.400002, y: 1.4000001, z: 1.5999999}
+      - name: Block08
+        order: 1
+        model: {fileID: 919132149155446097, guid: ef3097cdb51c0473bac04777c0fdb4c6, type: 3}
+        photo: {fileID: 2800000, guid: 9807b5ec0f3164382a933c9881707cab, type: 3}
+        clear: 0
+        block: 8
+        x0: 97.2
+        x1: 98.4
+        z: 1.25
+        foot: {x: 97.8, y: 4, z: 1.25}
+        size: {x: 1.2000046, y: 1.3499999, z: 1.0999999}
+      - name: Block09
+        order: 1
+        model: {fileID: 919132149155446097, guid: b263166b643d8421ba4911bd388ab351, type: 3}
+        photo: {fileID: 2800000, guid: 7c7363f1965a940ac93cc414b1f7a96c, type: 3}
+        clear: 0
+        block: 9
+        x0: 103.4
+        x1: 104.6
+        z: 2.45
+        foot: {x: 104, y: 4, z: 2.45}
+        size: {x: 1.199997, y: 1.3499999, z: 1.1}
+      - name: Block10
+        order: 1
+        model: {fileID: 919132149155446097, guid: 88b650921ca184843a5e0f328137c5c8, type: 3}
+        photo: {fileID: 2800000, guid: 6e03784ae06f942f7a47c2985807197a, type: 3}
+        clear: 0
+        block: 10
+        x0: 99.95
+        x1: 101.6
+        z: 0.90000004
+        foot: {x: 100.774994, y: 4, z: 0.90000004}
+        size: {x: 1.6500015, y: 0.4499998, z: 1.6}
+      - name: Block11
+        order: 1
+        model: {fileID: 919132149155446097, guid: 3ec189330a5d94ee189fcf2760218ba8, type: 3}
+        photo: {fileID: 2800000, guid: 0d72563234dac417e96145812aadc518, type: 3}
+        clear: 0
+        block: 11
+        x0: 108.75
+        x1: 110.4
+        z: 3.4
+        foot: {x: 109.575, y: 4, z: 3.4}
+        size: {x: 1.6500015, y: 0.4499998, z: 2.2}
+      - name: Block12
+        order: 1
+        model: {fileID: 919132149155446097, guid: 9a503b3b4de1448e392049b9c9a2d26e, type: 3}
+        photo: {fileID: 2800000, guid: 475df1d44c6244e14b7773c6ececaf13, type: 3}
+        clear: 0
+        block: 12
+        x0: 123.8
+        x1: 128.6
+        z: 2.4
+        foot: {x: 126.200005, y: 0.8, z: 2.4}
+        size: {x: 4.800003, y: 0.3, z: 2.3999999}
+      - name: Block13
+        order: 1
+        model: {fileID: 919132149155446097, guid: 36cfca2a9cc644da2b89bd1c1d3ccb21, type: 3}
+        photo: {fileID: 2800000, guid: cac550845fcb64a52885da7fe85368bc, type: 3}
+        clear: 0
+        block: 13
+        x0: 131
+        x1: 133.8
+        z: 5.15
+        foot: {x: 132.4, y: 0.8, z: 5.15}
+        size: {x: 2.800003, y: 1.4000001, z: 1.6999998}
+      - name: Block14
+        order: 1
+        model: {fileID: 919132149155446097, guid: fcf9aa73dc65e4bf1b38305eda7a954d, type: 3}
+        photo: {fileID: 2800000, guid: 0790a79ff329d4cdc849eb9de823299b, type: 3}
+        clear: 0
+        block: 14
+        x0: 133.8
+        x1: 142.2
+        z: 5.15
+        foot: {x: 138, y: 0.8, z: 5.15}
+        size: {x: 8.399994, y: 1.4000001, z: 1.6999998}
+      - name: Block15
+        order: 1
+        model: {fileID: 919132149155446097, guid: ae235ea6cafad4a18a8e21f47135e404, type: 3}
+        photo: {fileID: 2800000, guid: b0afcbb28b2b84a8ea94a2ae212964fc, type: 3}
+        clear: 0
+        block: 15
+        x0: 142.2
+        x1: 145
+        z: 5.15
+        foot: {x: 143.6, y: 0.8, z: 5.15}
+        size: {x: 2.800003, y: 1.4000001, z: 1.6999998}
+      - name: Block16
+        order: 3
+        model: {fileID: 919132149155446097, guid: 3da6e5a085bd84228b75f4a69a4821a3, type: 3}
+        photo: {fileID: 2800000, guid: 10097de5b336243cd8188ec15206ce0c, type: 3}
+        clear: 0
+        block: 16
+        x0: 131.4
+        x1: 133.5
+        z: 1.05
+        foot: {x: 132.45, y: 0.8, z: 1.05}
+        size: {x: 2.100006, y: 0.55, z: 1.5}
+      - name: Block17
+        order: 3
+        model: {fileID: 919132149155446097, guid: 3d0822efd149e4a1387fb67abb688266, type: 3}
+        photo: {fileID: 2800000, guid: 2da446854b4cc4057985318ed939e145, type: 3}
+        clear: 0
+        block: 17
+        x0: 142.8
+        x1: 144.9
+        z: 2.75
+        foot: {x: 143.85, y: 0.8, z: 2.75}
+        size: {x: 2.0999908, y: 0.55, z: 1.5}
+      - name: Block18
+        order: 1
+        model: {fileID: 919132149155446097, guid: b66e13d39dd604590bc73c63fc050175, type: 3}
+        photo: {fileID: 2800000, guid: 31dbbdf5a242c4641a86672885d66d90, type: 3}
+        clear: 0
+        block: 18
+        x0: 151.9
+        x1: 156.3
+        z: 4.45
+        foot: {x: 154.1, y: 1.45, z: 4.45}
+        size: {x: 4.400009, y: 1.3, z: 3.1}
+      - name: Block19
+        order: 1
+        model: {fileID: 919132149155446097, guid: 2479a73eb46d54afcab5848218b4adec, type: 3}
+        photo: {fileID: 2800000, guid: 1774cad88e29e4d019c12a4ee2b51ce1, type: 3}
+        clear: 0
+        block: 19
+        x0: 167.7
+        x1: 172.1
+        z: 4.45
+        foot: {x: 169.9, y: 1.45, z: 4.45}
+        size: {x: 4.400009, y: 1.3, z: 3.1}
+      - name: NotebookA
+        order: 2
+        model: {fileID: 919132149155446097, guid: 585b2b89a8b87491e9fd16170b305072, type: 3}
+        photo: {fileID: 2800000, guid: acac6e9fca451490ba8867a6f0a61359, type: 3}
+        clear: 0
+        block: -1
+        x0: -3.4
+        x1: 17
+        z: 8.2
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: NotebookB
+        order: 2
+        model: {fileID: 919132149155446097, guid: f1cd34264697d435dba9da0d3713d8c1, type: 3}
+        photo: {fileID: 2800000, guid: c6e659cb3b2564ac68cc85c7c651bfea, type: 3}
+        clear: 0
+        block: -1
+        x0: 18.2
+        x1: 38.6
+        z: 8.2
+        foot: {x: 0, y: 0, z: 0}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set00
+        order: 2
+        model: {fileID: 919132149155446097, guid: 1edfa63452d1843d3a1471c14a00fed8, type: 3}
+        photo: {fileID: 2800000, guid: a5ee3a6b5bde94ba8800f0d81bd96ef0, type: 3}
+        clear: 0
+        block: -1
+        x0: -9.95
+        x1: -3.55
+        z: 7.75
+        foot: {x: -6.75, y: 2, z: 7.75}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set01
+        order: 2
+        model: {fileID: 919132149155446097, guid: e7aa6fe0a582647fda2cd3a2192140e0, type: 3}
+        photo: {fileID: 2800000, guid: 0a4824283708d4798840eec1a4410a83, type: 3}
+        clear: 1
+        block: -1
+        x0: 4.3
+        x1: 6.9
+        z: 6.35
+        foot: {x: 5.6, y: 2, z: 6.35}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set02
+        order: 2
+        model: {fileID: 919132149155446097, guid: b66b77f08fca646e79ebb27f04006355, type: 3}
+        photo: {fileID: 2800000, guid: 6e88031baeaab4127be33a7b5d4a6beb, type: 3}
+        clear: 0
+        block: -1
+        x0: 7.2
+        x1: 12
+        z: 6.5
+        foot: {x: 9.6, y: 2, z: 6.5}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set03
+        order: 2
+        model: {fileID: 919132149155446097, guid: 00dbda027c1e9416d8e02fffb2d90843, type: 3}
+        photo: {fileID: 2800000, guid: a1279d2f64367477f91ffee4a6f82ca9, type: 3}
+        clear: 0
+        block: -1
+        x0: -4
+        x1: 0.8
+        z: -1.9
+        foot: {x: -1.6, y: 2, z: -1.9}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set04
+        order: 2
+        model: {fileID: 919132149155446097, guid: 05da7e8dcdc834cef85b4378cd2b6332, type: 3}
+        photo: {fileID: 2800000, guid: 3b9516c5b7c52488687d3db73c760f8c, type: 3}
+        clear: 0
+        block: -1
+        x0: 9
+        x1: 13.8
+        z: -2
+        foot: {x: 11.4, y: 2, z: -2}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set05
+        order: 2
+        model: {fileID: 919132149155446097, guid: 6f2b545503e7e4e99a997753440491a9, type: 3}
+        photo: {fileID: 2800000, guid: 5443a8a110de24060beb1d855ee4a45f, type: 3}
+        clear: 1
+        block: -1
+        x0: 15.3
+        x1: 17.9
+        z: 6.35
+        foot: {x: 16.6, y: 2, z: 6.35}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set06
+        order: 2
+        model: {fileID: 919132149155446097, guid: b4ef0b6102b094d688bd33ba169177c4, type: 3}
+        photo: {fileID: 2800000, guid: 80c33ea09d54b4fd39209294494552b3, type: 3}
+        clear: 0
+        block: -1
+        x0: 14.6
+        x1: 19.4
+        z: -2.2
+        foot: {x: 17, y: 2, z: -2.2}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set07
+        order: 2
+        model: {fileID: 919132149155446097, guid: 8c6e669a21ad747afaaed6f397b2bb57, type: 3}
+        photo: {fileID: 2800000, guid: 2fba7d4a7838d4a81845dc4c6f65decf, type: 3}
+        clear: 1
+        block: -1
+        x0: 23.7
+        x1: 26.3
+        z: 6.4
+        foot: {x: 25, y: 3.2, z: 6.4}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set08
+        order: 2
+        model: {fileID: 919132149155446097, guid: 8e22f807b46fa4822abe8c3baceab615, type: 3}
+        photo: {fileID: 2800000, guid: 26a8c216c01644b5ab9d76f7b0e7434d, type: 3}
+        clear: 0
+        block: -1
+        x0: 30.2
+        x1: 35
+        z: 6.5
+        foot: {x: 32.6, y: 3.2, z: 6.5}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set09
+        order: 2
+        model: {fileID: 919132149155446097, guid: 77bcf7d9c7a474a3a950f116e6ad86ff, type: 3}
+        photo: {fileID: 2800000, guid: ff95ebe9cd67f49b7aa19ce70cf72a37, type: 3}
+        clear: 1
+        block: -1
+        x0: 60.6
+        x1: 62.6
+        z: 6.2
+        foot: {x: 61.6, y: 0, z: 6.2}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set10
+        order: 2
+        model: {fileID: 919132149155446097, guid: f2b2df395476f4697bcbf79c9629d1f4, type: 3}
+        photo: {fileID: 2800000, guid: e06a016ef02b14a89acaeb5ca43dae83, type: 3}
+        clear: 1
+        block: -1
+        x0: 63.9
+        x1: 67.9
+        z: 6.7
+        foot: {x: 65.9, y: 0, z: 6.7}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set11
+        order: 2
+        model: {fileID: 919132149155446097, guid: e33ed1c13663a45c5be74e002a424a11, type: 3}
+        photo: {fileID: 2800000, guid: 61174e6afd5be4a4d820e067b789cf10, type: 3}
+        clear: 1
+        block: -1
+        x0: 67.5
+        x1: 71.5
+        z: 6.7
+        foot: {x: 69.5, y: 0, z: 6.7}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set12
+        order: 2
+        model: {fileID: 919132149155446097, guid: e76c65ed4bee745f4a78e02cfc78c278, type: 3}
+        photo: {fileID: 2800000, guid: 86641a3687b2a41aeb7fa72321173682, type: 3}
+        clear: 1
+        block: -1
+        x0: 71.1
+        x1: 75.1
+        z: 6.7
+        foot: {x: 73.1, y: 0, z: 6.7}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set13
+        order: 2
+        model: {fileID: 919132149155446097, guid: 0d33fba74eaaf4bcf8ff18e243a4c1f6, type: 3}
+        photo: {fileID: 2800000, guid: 0e48b021af10c49ee848e14f5dc2402a, type: 3}
+        clear: 0
+        block: -1
+        x0: 64.3
+        x1: 74.7
+        z: 0.72
+        foot: {x: 69.5, y: 0, z: 0.72}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set14
+        order: 2
+        model: {fileID: 919132149155446097, guid: 09300b3113bc3402e8b634f7450f1507, type: 3}
+        photo: {fileID: 2800000, guid: 0de38a5311d5947eaa6d5bd5a3a295b3, type: 3}
+        clear: 1
+        block: -1
+        x0: 76.8
+        x1: 80.4
+        z: 6.3
+        foot: {x: 78.6, y: 1.3, z: 6.3}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set15
+        order: 2
+        model: {fileID: 919132149155446097, guid: b77a46418c6f64dcbbb80fe0c2e4fa3d, type: 3}
+        photo: {fileID: 2800000, guid: de02b90efd33241768ad1e3501ac8714, type: 3}
+        clear: 0
+        block: -1
+        x0: 53.6
+        x1: 58.4
+        z: -2.2
+        foot: {x: 56, y: -0.08, z: -2.2}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set16
+        order: 2
+        model: {fileID: 919132149155446097, guid: f80a59d7cc46b47f2b63ba2c28b96ce5, type: 3}
+        photo: {fileID: 2800000, guid: 345d3b166f3eb4495b70cc8725385e0f, type: 3}
+        clear: 0
+        block: -1
+        x0: 85.8
+        x1: 91.4
+        z: 7.4
+        foot: {x: 88.6, y: 4, z: 7.4}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set17
+        order: 2
+        model: {fileID: 919132149155446097, guid: 9720fc376a02c41baab9a5241bd17073, type: 3}
+        photo: {fileID: 2800000, guid: 5448a1d40776e4da38586f3269378ce9, type: 3}
+        clear: 1
+        block: -1
+        x0: 91.6
+        x1: 93.6
+        z: 6.2
+        foot: {x: 92.6, y: 4, z: 6.2}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set18
+        order: 2
+        model: {fileID: 919132149155446097, guid: 03c2d0cf5fcf74f94bd74eb07f52c1db, type: 3}
+        photo: {fileID: 2800000, guid: 8691c9373ac8e448b8a71f5a66f7c1d9, type: 3}
+        clear: 0
+        block: -1
+        x0: 105.6
+        x1: 110.4
+        z: 6.3
+        foot: {x: 108, y: 4, z: 6.3}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set19
+        order: 2
+        model: {fileID: 919132149155446097, guid: 68fe213cf3506416b94f48d015859397, type: 3}
+        photo: {fileID: 2800000, guid: d176cc2b1f9d34983ba1a227de4e10aa, type: 3}
+        clear: 1
+        block: -1
+        x0: 121.4
+        x1: 124
+        z: 7.2
+        foot: {x: 122.7, y: 0.8, z: 7.2}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set20
+        order: 2
+        model: {fileID: 919132149155446097, guid: a42e5792230c14872b8c89978f72d2cf, type: 3}
+        photo: {fileID: 2800000, guid: 764b61ab76e1b40fb81cc92cfaf09bde, type: 3}
+        clear: 1
+        block: -1
+        x0: 123.3
+        x1: 125.9
+        z: 7
+        foot: {x: 124.6, y: 0.8, z: 7}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set21
+        order: 2
+        model: {fileID: 919132149155446097, guid: 85f9faac98d8a45cba84df9c64299252, type: 3}
+        photo: {fileID: 2800000, guid: 3607d6b4e85644dd4a45455248d38574, type: 3}
+        clear: 1
+        block: -1
+        x0: 127
+        x1: 130.6
+        z: 7
+        foot: {x: 128.8, y: 0.8, z: 7}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set22
+        order: 2
+        model: {fileID: 919132149155446097, guid: 9d7e32751339d48c3911f615c7c33638, type: 3}
+        photo: {fileID: 2800000, guid: c68fc874caebe428281638d42fb58a9f, type: 3}
+        clear: 0
+        block: -1
+        x0: 124.8
+        x1: 129.6
+        z: -2.1
+        foot: {x: 127.2, y: 0.8, z: -2.1}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set23
+        order: 2
+        model: {fileID: 919132149155446097, guid: 9b53e3946702d452194e55479ddc4ff6, type: 3}
+        photo: {fileID: 2800000, guid: 1c281cf25336146d2b19d36c57fe6ee5, type: 3}
+        clear: 0
+        block: -1
+        x0: 135.2
+        x1: 140
+        z: -2.4
+        foot: {x: 137.6, y: 0.83, z: -2.4}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set24
+        order: 2
+        model: {fileID: 919132149155446097, guid: cc42bb7ad4cd740fd8d8f18b1b36f561, type: 3}
+        photo: {fileID: 2800000, guid: 919e9d4c7df1e47a79844edded68bf43, type: 3}
+        clear: 1
+        block: -1
+        x0: 144
+        x1: 146.6
+        z: 7.1
+        foot: {x: 145.3, y: 0.8, z: 7.1}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set25
+        order: 2
+        model: {fileID: 919132149155446097, guid: 517159312127c4a469d816bb7c4cc143, type: 3}
+        photo: {fileID: 2800000, guid: 081a704d7b29d41e487ae1d10ca6e13a, type: 3}
+        clear: 1
+        block: -1
+        x0: 146
+        x1: 149.2
+        z: 6.9
+        foot: {x: 147.6, y: 0.8, z: 6.9}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set26
+        order: 2
+        model: {fileID: 919132149155446097, guid: 0ea66eefa33f84ee6b52d75e6c6e29b7, type: 3}
+        photo: {fileID: 2800000, guid: 0b1afcb3382a143249833c905f1ec4f3, type: 3}
+        clear: 0
+        block: -1
+        x0: 143.6
+        x1: 148.4
+        z: -2
+        foot: {x: 146, y: 0.83, z: -2}
+        size: {x: 0, y: 0, z: 0}
+      - name: Stand
+        order: 2
+        model: {fileID: 919132149155446097, guid: fe1c6226addde401795a725f67f0b097, type: 3}
+        photo: {fileID: 2800000, guid: 331993499e69b457cb08816f5d7628fe, type: 3}
+        clear: 0
+        block: -1
+        x0: 159.6
+        x1: 164.4
+        z: 7.7
+        foot: {x: 162, y: 1.45, z: 7.7}
+        size: {x: 0, y: 0, z: 0}
+      - name: Set28
+        order: 2
+        model: {fileID: 919132149155446097, guid: 18f14be7be3fb4b3993dcf1f9e12f00d, type: 3}
+        photo: {fileID: 2800000, guid: 67b0d5e74e5d14eeeb983b884df29391, type: 3}
+        clear: 1
+        block: -1
+        x0: 174.1
+        x1: 176.7
+        z: 7.2
+        foot: {x: 175.4, y: 1.45, z: 7.2}
+        size: {x: 0, y: 0, z: 0}
+      - name: Spring
+        order: 3
+        model: {fileID: 919132149155446097, guid: 46cdd09f42fac4d4f8e20b65ec2c5db0, type: 3}
+        photo: {fileID: 2800000, guid: 12cf8667612834ccd9ee5dd99ec78cd3, type: 3}
+        clear: 0
+        block: -1
+        x0: -2
+        x1: 2
+        z: 0
+        foot: {x: 0, y: 0, z: 2.7}
+        size: {x: 0, y: 0, z: 0}
+      - name: PencilCase
+        order: 3
+        model: {fileID: 919132149155446097, guid: 17c94e98c4a8945b491b70977e312413, type: 3}
+        photo: {fileID: 2800000, guid: 95c06fb2f69124eccb3b3683c78c9038, type: 3}
+        clear: 0
+        block: -1
+        x0: -2
+        x1: 2
+        z: 0
+        foot: {x: 0, y: 1, z: 7.7}
+        size: {x: 0, y: 0, z: 0}
+      - name: Broken
+        order: 3
+        model: {fileID: 919132149155446097, guid: 41c490d4f9527407ea7fa088957e44a5, type: 3}
+        photo: {fileID: 2800000, guid: 76806b315bcf642ec8d6c4018a5e4dc1, type: 3}
+        clear: 0
+        block: -1
+        x0: -2
+        x1: 2
+        z: 0
+        foot: {x: 0, y: 0, z: 2}
+        size: {x: 0, y: 0, z: 0}
+      - name: PaperPlane
+        order: 3
+        model: {fileID: 919132149155446097, guid: 5e06b26890c384b4d905f0209f376d32, type: 3}
+        photo: {fileID: 2800000, guid: 451ce142d629b469da7cd6553734e7c9, type: 3}
+        clear: 0
+        block: -1
+        x0: -2
+        x1: 2
+        z: 0
+        foot: {x: 0, y: 0.8, z: 1.7}
+        size: {x: 0, y: 0, z: 0}
+      - name: Fan
+        order: 3
+        model: {fileID: 919132149155446097, guid: 5754fae81fea04b0db93fbb64de5bf02, type: 3}
+        photo: {fileID: 2800000, guid: ae957b6cffe43483c9190c32770c6661, type: 3}
+        clear: 0
+        block: -1
+        x0: -2
+        x1: 2
+        z: 0
+        foot: {x: 0, y: 0, z: 6.15}
+        size: {x: 0, y: 0, z: 0}
+      sunMap: {fileID: 2800000, guid: 0736aee378f4e454f9ed6a6981708ed5, type: 3}
+      photoGround: {fileID: 2100000, guid: 10d57802bde3d4916a518c2a66a35ccc, type: 2}
+      photo: {fileID: 2100000, guid: 89b4681e7fa8d4b36986c85bee3538a6, type: 2}
+      photoCard: {fileID: 2100000, guid: 3662d2e6ec2ab4b609dfb77530541889, type: 2}
+      backdrop: {fileID: 2100000, guid: 09af781db1a304115a90b0e912119dfd, type: 2}
+      edge: {fileID: 2100000, guid: b061a15f99878478b9611f3b4794e8c0, type: 2}
+      film: {fileID: 11400000, guid: 0385e94c5439c46d38a8700e651145d1, type: 2}
+      backdrops:
+      - {fileID: 2800000, guid: 4f4edf0121a084d6b8dd05e75d8feacb, type: 3}
+      - {fileID: 2800000, guid: 40581308bb6024660a17a9f81b968328, type: 3}
+      - {fileID: 2800000, guid: 08d2723ba404e4d6bb9d42bed1725568, type: 3}
+      - {fileID: 2800000, guid: 11e383753c8bd4bb29445491c097ff88, type: 3}
+      - {fileID: 2800000, guid: 81ea966bd07884199bdadac2c32cab7a, type: 3}
+      finishes:
+      - {fileID: 2100000, guid: a4b8c0c0a42b2498a9b14482ca4db824, type: 2}
+      - {fileID: 2100000, guid: 860f74260652f4f5998860f5828878ee, type: 2}
+      - {fileID: 2100000, guid: bb81b7728e90a4146a5c70c7bb4c25b6, type: 2}
+      - {fileID: 2100000, guid: 94e45cc2e56da428abc9a90e49da516d, type: 2}
+      extras:
+      - model: {fileID: 919132149155446097, guid: b2db00e3369404db99dddd15f8791643, type: 3}
+        color: {fileID: 2800000, guid: c688f2b087cdd4063bb5a4e1061442ce, type: 3}
+        bumps: {fileID: 2800000, guid: 0abc48ddc3e8a44c58b4953e1925f460, type: 3}
+      - model: {fileID: 919132149155446097, guid: 705c5f2a9d1104d248ec0a13a3438197, type: 3}
+        color: {fileID: 2800000, guid: 55743b6ed9b2f44e8acb67f2caf772fc, type: 3}
+        bumps: {fileID: 2800000, guid: d157700430b78480ba1df7a30f8a7559, type: 3}
+      - model: {fileID: 919132149155446097, guid: accb1879d604d48478c0f257b534ff94, type: 3}
+        color: {fileID: 2800000, guid: 0108dfde691d74de894535372812da7b, type: 3}
+        bumps: {fileID: 2800000, guid: f9a3035da820149208f456f804a5f86e, type: 3}
+      sunColor: {r: 1, g: 0.93, b: 0.81, a: 1}
+      sunStrength: 1.45
+      sunWay: {x: 0.58, y: -0.74, z: 0.42}
+      roomSky: {r: 0.68, g: 0.67, b: 0.68, a: 1}
+      roomFloor: {r: 0.47, g: 0.42, b: 0.38, a: 1}
+      shade: {r: 0.7, g: 0.66, b: 0.7, a: 1}
+      sunRect:
+        serializedVersion: 2
+        x: -20
+        y: -5.5
+        width: 205
+        height: 12.3
     square: {fileID: 21300000, guid: 275f7eca2a0a3486f9f412f3efe7de86, type: 3}
-    backs:
-    - {fileID: 2800000, guid: c6764e509d97c4cf3a47cb511f698534, type: 3}
-    - {fileID: 2800000, guid: 0a56df7fa930d4f3e8b7b4c372a74092, type: 3}
-    - {fileID: 2800000, guid: 9a8ef3d2736e143538e8d5bb530bd91d, type: 3}
-    - {fileID: 2800000, guid: 3a1ff713d453b4f9cb701d13f30c1dee, type: 3}
-    - {fileID: 2800000, guid: 68b57f62acd45413ca81923704b3a670, type: 3}
-    floors:
-    - {fileID: 2800000, guid: b6d43de3acf8e4c5f8ada37fa8c43a65, type: 3}
-    - {fileID: 2800000, guid: 0699a2f343aa74f88a1976305b3a2510, type: 3}
-    - {fileID: 2800000, guid: 8936ee77e113f44fa83de1dd82bfb61c, type: 3}
-    - {fileID: 2800000, guid: 8fc8fad4b00834cf3a78c3b7eefc9b60, type: 3}
-    - {fileID: 2800000, guid: 374d2aa5115424e279f3b2ec5ce19a07, type: 3}
-    - {fileID: 2800000, guid: ceb36fcd558df4e1ab766955a598c314, type: 3}
-    - {fileID: 2800000, guid: 51260c23aa6534bb99587a38442d6adc, type: 3}
-    - {fileID: 2800000, guid: 92a964d4777c84bec95b7217032e25c5, type: 3}
-    - {fileID: 2800000, guid: 69b8204ffa4ee4a468dd7b291f832856, type: 3}
-    - {fileID: 2800000, guid: 43318378656e14125b0165dab94c7766, type: 3}
-    - {fileID: 2800000, guid: cd2e2c78b8ebe472c9492b465df4bb36, type: 3}
-    fronts:
-    - {fileID: 2800000, guid: 41c8f8ab526524ba5bfb5b994185d674, type: 3}
-    - {fileID: 2800000, guid: 7699b0a8fa77a4f88b0cba9c0589a42b, type: 3}
-    - {fileID: 2800000, guid: 9939185e5ca1b49538c9c206fea1734c, type: 3}
-    - {fileID: 2800000, guid: 249e2b2aa262c49d887d50edd3547e1c, type: 3}
-    - {fileID: 2800000, guid: 92c8e8ceb19ff4fe7a0ca5166dcd3f04, type: 3}
-    - {fileID: 2800000, guid: 00fc45e54bf3f4ca685c35a9200c5b37, type: 3}
-    - {fileID: 2800000, guid: fad436a205e7c4104b33d72eeb2b3969, type: 3}
-    - {fileID: 2800000, guid: d6b7afc5144be4202aed6881943f453e, type: 3}
-    - {fileID: 2800000, guid: 293795156d84f406fa154cd744be1841, type: 3}
-    - {fileID: 2800000, guid: 6bf0103526fb748d584243adecc7eac2, type: 3}
-    - {fileID: 2800000, guid: 3de382b9191bd4008b227976953c2365, type: 3}
-    blocks:
-    - {fileID: 21300000, guid: f9cb55fa377034a5d92cc8a13eb8d6ec, type: 3}
-    - {fileID: 21300000, guid: 9efd73aa78a6a43f4b9fbe634aa30932, type: 3}
-    - {fileID: 21300000, guid: 577e4eb1e1d8d4c9c8af185dafcc54bd, type: 3}
-    - {fileID: 21300000, guid: 7f6c6baa28dc143cda08b6201eeeb4de, type: 3}
-    - {fileID: 21300000, guid: c58f804c169694b56a96e41c9b9cf65e, type: 3}
-    - {fileID: 21300000, guid: c8e437e73a77e43ecb7866f6579ef9d8, type: 3}
-    - {fileID: 21300000, guid: 1207b72b6e19a4a329dc3d1f5feec010, type: 3}
-    - {fileID: 21300000, guid: aeaf8ec11dc4c459aa118cc67ada9234, type: 3}
-    - {fileID: 21300000, guid: 1de644bc7530241748405442a17d294e, type: 3}
-    - {fileID: 21300000, guid: c8bedc7ab22b64e839b0e525da9df725, type: 3}
-    - {fileID: 21300000, guid: 62885b49d719e4aaeb36d2a91b91a6a5, type: 3}
-    - {fileID: 21300000, guid: 2ff84aec3795a463cbf5dc4ec89adf75, type: 3}
-    crayonBoxBroken: {fileID: 21300000, guid: 3eb4629f0067947c0b3d7e3b8dce600f, type: 3}
-    paperclipLong: {fileID: 21300000, guid: 4902bf2a1f0f0417b8435c07d7d63576, type: 3}
-    springPad: {fileID: 21300000, guid: 1352a86a04c8e42dfbff5b27b2bdb59e, type: 3}
-    gluePuddle: {fileID: 21300000, guid: f58944a08abc043c58a3d10a541186a9, type: 3}
-    paintBlue: {fileID: 21300000, guid: f8d833165f190465c9404efda30e523d, type: 3}
-    paintPink: {fileID: 21300000, guid: d3786aa54f570495ca4426dec22e40c3, type: 3}
-    binsBack: {fileID: 21300000, guid: 48ef80a46e67144a0a2424b7b9613a3c, type: 3}
-    binsFront: {fileID: 21300000, guid: 7707221d30d0d4c64b4581d299ce0095, type: 3}
-    bossArch: {fileID: 21300000, guid: c7a3b396cfcba4a3f8cee4ba9aef8e1a, type: 3}
-    bookStand: {fileID: 21300000, guid: cab3bb366ef394a89a3ac9dc09d646c9, type: 3}
-    deskFan: {fileID: 21300000, guid: 5d5a6c6f643d14ebfa38fd19ad4f2a31, type: 3}
-    deskFanBlades: {fileID: 21300000, guid: e6d22221202744d1ab215a68279d5aa2, type: 3}
-    chalk: {fileID: 21300000, guid: 85d6116f82d3b486cacc600a5181f018, type: 3}
-    paperPlane: {fileID: 21300000, guid: 080a30fa6f5634c40869af968eb7ad4e, type: 3}
-    marker: {fileID: 21300000, guid: 50d73d3a3caa948558bcdde6067c809d, type: 3}
     landingRing: {fileID: 21300000, guid: 218b476a5312c4c059deb523fd70bebd, type: 3}
     inkRing: {fileID: 21300000, guid: c516cdb3366e04ae48592d223a8e18b1, type: 3}
     limb: {fileID: 2800000, guid: e9247a535830b422f9053154c5776b59, type: 3}
@@ -1700,7 +2562,6 @@ MonoBehaviour:
     - {fileID: 21300000, guid: c5c4802957607431a842140b632a757a, type: 3}
     logoTop: {fileID: 21300000, guid: ec78a88854e8248b0b19c1085ad399f3, type: 3}
     logoBig: {fileID: 21300000, guid: ca6d3d1f1801540b1888fe60158270c1, type: 3}
-    pencilCase: {fileID: 21300000, guid: 890ccee2a5ab64d1c95ef6723bebcfaa, type: 3}
     buttonA: {fileID: 21300000, guid: 5f7d29a2474e047708a11d8c5eb86395, type: 3}
     buttonY: {fileID: 21300000, guid: fb616b516bcb04a8eac47863a9b43e2e, type: 3}
     card: {fileID: 21300000, guid: 3565633a6433d49a299b487029b61d8e, type: 3}

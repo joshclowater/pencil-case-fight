@@ -87,10 +87,44 @@ python3 Tools/Art/cut_parts.py
 ```
 
 - **Enemies:** the same, with `Tools/Art/cut_enemies.py`, the drawings in `Art/Enemies` and **Pencil Case > Reset Enemy Rigs To Defaults**. Their attack poses are in `EnemyMoves.cs`.
-- **Stage pictures:** `Art/Stage` has a backdrop per zone (`Back*`) and a floor and front edge per surface (`Floor*`, `Front*`), and `Art/Props` everything that stands on them. Replace any picture with your own under the same name. `Tools/Art/draw_stage.py` draws them all again, so take a picture out of its list first if you replaced it.
+- **Paper rim:** every character gets its white cut-out edge and its shadow from its own drawing, in `Edge.shader`. A new drawing needs nothing extra.
 - **Tails and arms:** a part with a `line` bends along it and stretches only in length, so a paw or flame never changes size.
 - **Sprite sheets or 3D models:** make a prefab with a component that extends `FighterView` and set it as `viewPrefab`.
 - **Pose sheets:** run the `PoseSheets` play mode test with the `PCF_SHOTS` environment variable set to a folder. It draws every character in every pose. `AttackFilms` saves every hero's attacks and movements tick by tick, which is where ugly in-between frames show up.
+
+### The classroom
+
+The world is a miniature 3D classroom, and only the characters are flat. Everything is under **GameConfig.asset > Art > Diorama**, and the files are in `Assets/_Project/Art/Diorama`.
+
+- **Level:** the whole level is built in Blender out of real things at one scale (1 unit is 5 cm), lit by one sun through a row of windows, and then photographed piece by piece from where the game's camera is. The game shows those photographs on simple models, so its light is already in the pictures. Only the shadows of whoever moves are added while playing.
+- **Backdrops:** one wide picture per zone for the wall behind everything.
+- **Props:** the chalk, the marker and the blades of the fan. They roll and spin, so they are lit while the game runs.
+- **Light:** the sun and the shade for the characters are sliders in the same place. The lens and its focus are in `Settings/Film.asset`.
+
+What stands where:
+
+- **Obstacles** come from the rules in `GameConfig.asset`. After moving one, run **Pencil Case > Export Level For Blender** and take new photographs. Until then the game stretches the old one to its new place, but its shadow stays behind.
+- **Things that only decorate** are listed in `sets()` in `Tools/Art/diorama/level.py`. The models are in the `things_*.py` files next to it.
+
+To take photographs you need Blender 5, and Python 3 with numpy and Pillow. Get the free (CC0) wood, cloth and plaster scans once:
+
+```bash
+python3 Tools/Art/diorama/fetch_materials.py
+```
+
+Then photograph everything (about half an hour), or name the parts you changed:
+
+```bash
+python3 Tools/Art/diorama/photograph.py
+```
+
+```bash
+python3 Tools/Art/diorama/photograph.py Block10 SillB
+```
+
+Afterwards run **Pencil Case > Set Up Project**. `level.py` can also show a quick preview of any spot and find things that pass through each other; how is at the top of that file. The walls come from `backdrops_books.py` and `backdrops_room.py`.
+
+To see every part of the level without playing it, run the `StagePictures` play mode test with `PCF_SHOTS` set to a folder.
 
 ## Sound and music
 

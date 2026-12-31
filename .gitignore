@@ -19,3 +19,4 @@ TestResults/
 .env
 *.env.local
 __pycache__/
+Tools/Art/diorama/materials/

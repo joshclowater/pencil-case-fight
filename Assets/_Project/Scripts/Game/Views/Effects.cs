@@ -24,11 +24,23 @@ namespace PencilCase.Game.Views
 
         public Effects(Transform parent, ArtSet art) { _parent = parent; _art = art; }
 
+        private static Material _behind;
+
+        /// <summary>The big rings behind everybody must not leave their depth, or they would cut holes into the props that are drawn after them.</summary>
+        private static Material Behind(Material cutout)
+        {
+            if (_behind != null) return _behind;
+            _behind = new Material(cutout) { name = "Cutout Behind", hideFlags = HideFlags.DontSave };
+            _behind.SetShaderPassEnabled("SRPDefaultUnlit", false);
+            return _behind;
+        }
+
         private Bit Add(Sprite sprite, Vector3 at, float from, float to, float life, Color color, int order = ViewMap.EffectOrder)
         {
             Bit b = null;
             foreach (var x in _bits) if (!x.Renderer.enabled) { b = x; break; }
             if (b == null) _bits.Add(b = new Bit { Renderer = Draw.Sprite(_parent, "Effect", sprite, _art.cutout, order, color) });
+            b.Renderer.sharedMaterial = order < ViewMap.ShadowOrder + 1000 ? Behind(_art.cutout) : _art.cutout;
             b.Renderer.enabled = true; b.Renderer.sprite = sprite; b.Renderer.sortingOrder = order; b.Renderer.color = b.Color = color;
             b.Renderer.transform.SetPositionAndRotation(at, ViewMap.Upright * Quaternion.Euler(0, 0, Random.Range(-25f, 25f)));
             b.Age = 0; b.Life = life; b.From = from; b.To = to; b.Spin = 0; b.Fall = 0; b.Velocity = Vector3.zero;

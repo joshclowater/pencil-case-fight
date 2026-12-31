@@ -1,7 +1,7 @@
 {
     "name": "PencilCase.Game",
     "rootNamespace": "PencilCase.Game",
-    "references": ["PencilCase.Sim", "Unity.InputSystem", "UnityEngine.UI"],
+    "references": ["PencilCase.Sim", "Unity.InputSystem", "UnityEngine.UI", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

@@ -1,0 +1,69 @@
+using System;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace PencilCase.Game.Config
+{
+    /// <summary>One solid thing: its shape, its painted picture and its bumps. The model's material slots say how shiny each part is.</summary>
+    [Serializable]
+    public sealed class PropArt
+    {
+        public GameObject model;
+        public Texture2D color, bumps;
+        public bool Missing => model == null;
+    }
+
+    /// <summary>What a part of the level is. The ground lies under everything; blocks and sets stand on it; loose things move or come and go.</summary>
+    public enum PartOrder { Ground, Block, Set, Loose }
+
+    /// <summary>A part of the level as Tools/Art/diorama/level.py photographed it: a shape with its light already on it.</summary>
+    [Serializable]
+    public sealed class LevelPart
+    {
+        public string name;
+        public PartOrder order;
+        public GameObject model;
+        public Texture2D photo;
+        [Tooltip("A single cut-out picture with a clear background.")] public bool clear;
+        [Tooltip("Which block of Content > Stage this is, or -1.")] public int block = -1;
+        public float x0, x1, z;
+        [Tooltip("Where its foot is in the world.")] public Vector3 foot;
+        [Tooltip("For blocks: how big the rules had it when it was photographed.")] public Vector3 size;
+    }
+
+    /// <summary>The few things that turn and tumble, and so are lit while the game runs. Saved by number, so add new ones at the end.</summary>
+    public enum Extra { Chalk, Marker, DeskFanBlades }
+
+    /// <summary>The classroom the paper characters live in: the photographed level, the far walls and the light. Filled in by the setup command.</summary>
+    [Serializable]
+    public sealed class DioramaSet
+    {
+        [Tooltip("Made by Tools/Art/diorama/level.py. Every run of the setup command reads this list again.")] public LevelPart[] level = new LevelPart[0];
+        [Tooltip("Where the sun gets in, over the whole level.")] public Texture2D sunMap;
+        [Tooltip("For the ground, for solid things that stand on it, and for cut-out pictures. Those lean back like the characters, so they have to ignore the depth of what is behind them.")] public Material photoGround, photo, photoCard;
+        public Material backdrop;
+        [Tooltip("The white paper rim around the characters, and their shadow.")] public Material edge;
+        [Tooltip("Depth of field and a little warmth.")] public VolumeProfile film;
+        [Tooltip("One far wall per zone, in the order of Content > Stage > Zones.")] public Texture2D[] backdrops = new Texture2D[0];
+        public static readonly string[] FinishNames = { "Matte", "Satin", "Gloss", "Metal" };
+        [Tooltip("For things that are lit while the game runs. In the order Matte, Satin, Gloss, Metal, like the slots of the models.")] public Material[] finishes = new Material[0];
+        [Tooltip("In the order of Extra.")] public PropArt[] extras = new PropArt[0];
+
+        [Header("Light")]
+        public Color sunColor = new Color(1f, 0.93f, 0.81f);
+        public float sunStrength = 1.45f;
+        [Tooltip("Where the sunlight goes. The same as SUN in light.py, or live shadows would not match the photographed ones.")] public Vector3 sunWay = new Vector3(0.80f, -0.50f, 0.26f);
+        [Tooltip("The glow of the room from above and from below.")] public Color roomSky = new Color(0.68f, 0.67f, 0.68f), roomFloor = new Color(0.47f, 0.42f, 0.38f);
+        [Tooltip("What is left of a colour in the shadow of a character.")] public Color shade = new Color(0.70f, 0.66f, 0.70f);
+        [Tooltip("The part of the level that the sun map covers: left, front, width, depth.")] public Rect sunRect = new Rect(-20f, -5.5f, 205f, 12.3f);
+
+        private static readonly PropArt Nothing = new PropArt();
+        public PropArt Get(Extra e) => (int)e < extras.Length && extras[(int)e] != null ? extras[(int)e] : Nothing;
+
+        public LevelPart Find(string name)
+        {
+            foreach (var p in level) if (p.name == name) return p;
+            return null;
+        }
+    }
+}
