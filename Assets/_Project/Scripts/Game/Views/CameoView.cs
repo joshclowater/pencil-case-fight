@@ -6,7 +6,7 @@ using Terrain = PencilCase.Sim.Terrain; // Unity has one too.
 namespace PencilCase.Game.Views
 {
     /// <summary>
-    /// Reminds everyone what this is about: now and then The Scribbler dashes ahead with the stolen pencil case. Only a show, like
+    /// Reminds everyone what this is about: now and then Scribble Cat dashes ahead with the stolen pencil case. Only a show, like
     /// the title. The rules know nothing about it, and it never appears together with the real boss.
     /// </summary>
     public sealed class CameoView : MonoBehaviour

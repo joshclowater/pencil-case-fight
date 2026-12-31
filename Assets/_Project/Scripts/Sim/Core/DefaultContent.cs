@@ -131,7 +131,7 @@ namespace PencilCase.Sim
                     Wave(Group(EnemyKind.Dasher, 2), Group(EnemyKind.Grunt, 3), Above(EnemyKind.Tosser, 1, 0f, 4.7f)) },
                 Cues = new[] { new HazardCue { Kind = HazardKind.PaperPlane, Wave = 0, Delay = 200, Every = 420, Times = 2, Z = 1.7f },
                                new HazardCue { Kind = HazardKind.PaperPlane, Wave = 2, Delay = 200, Every = 360, Times = 4, Z = 1.7f } } },
-            new ArenaDef { Name = "The Scribbler", LockX = 162f, Waves = new[] {
+            new ArenaDef { Name = "Scribble Cat", LockX = 162f, Waves = new[] {
                 new WaveDef { Groups = new[] { Group(EnemyKind.Boss, 1) }, Helpers = new[] { Group(EnemyKind.Grunt, 1), Group(EnemyKind.Hopper, 1) }, HelpersEvery = 1080 } } }
         };
 

@@ -1221,7 +1221,7 @@ MonoBehaviour:
         Every: 360
         Times: 4
         Z: 1.7
-    - Name: The Scribbler
+    - Name: Scribble Cat
       LockX: 162
       ExtraAttackers: 0
       Waves:
