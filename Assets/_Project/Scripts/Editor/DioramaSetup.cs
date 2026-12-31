@@ -82,6 +82,7 @@ namespace PencilCase.EditorTools
                 var fit = wall ? TextureImporterNPOTScale.None : TextureImporterNPOTScale.ToNearest;
                 imp.textureType = type; imp.wrapMode = wrap; imp.anisoLevel = 1; imp.maxTextureSize = size; imp.mipmapEnabled = !wall; imp.npotScale = fit;
                 imp.textureCompression = TextureImporterCompression.CompressedHQ; imp.userData = Done; imp.alphaIsTransparency = clear;
+                WebTextures.Tighten(imp);
                 imp.SaveAndReimport();
                 notes.Add("Imported " + Path.GetFileName(path));
             }
