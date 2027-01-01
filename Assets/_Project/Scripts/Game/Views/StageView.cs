@@ -41,19 +41,51 @@ namespace PencilCase.Game.Views
 
         private sealed class PadArt { public PadDef Def; public Prop Body; public SpriteRenderer Shade; public Vector3 Foot; public float Rise, Boing; }
 
+        /// <summary>A desk fan has blades and blows scraps of paper. A magnet has arcs on the floor and a few on itself.</summary>
         private sealed class FanArt
         {
             public FanDef Def; public Prop Body, Blades; public Vector3 Foot;
-            public SpriteRenderer[] Bits; public float Blow, Turn, Wind;
+            public SpriteRenderer[] Bits; public Sheet[] Arcs; public float Blow, Turn, Wind;
+        }
+
+        /// <summary>What flies out of a block that is hit, and what is left of it.</summary>
+        private sealed class Stuffing
+        {
+            public readonly string Remains; public readonly Color[] Bits;
+            public Stuffing(string remains, params Color[] bits) { Remains = remains; Bits = bits; }
+        }
+
+        private static readonly Stuffing Crayon = new Stuffing("Broken", Crayons);
+        private static readonly Stuffing Chalks = new Stuffing("BrokenChalk", Color.white, new Color(0.98f, 0.94f, 0.70f), Color.white, new Color(0.97f, 0.78f, 0.80f), new Color(0.74f, 0.86f, 0.95f), new Color(0.77f, 0.91f, 0.76f));
+        /// <summary>White and pastel cards, with a little red from the box they were in.</summary>
+        private static readonly Stuffing Cards = new Stuffing("BrokenCards", Color.white, new Color(0.99f, 0.95f, 0.72f), Color.white, new Color(0.98f, 0.80f, 0.84f), new Color(0.76f, 0.88f, 0.97f), new Color(0.85f, 0.24f, 0.21f), new Color(0.79f, 0.93f, 0.78f));
+        /// <summary>Mostly milk, and scraps of the blue and white carton.</summary>
+        private static readonly Stuffing Milk = new Stuffing("BrokenMilk", Color.white, new Color(0.97f, 0.97f, 0.93f), new Color(0.24f, 0.46f, 0.80f), Color.white);
+
+        private static Stuffing Inside(BlockKind kind)
+        {
+            switch (kind)
+            {
+                case BlockKind.ChalkBox: return Chalks;
+                case BlockKind.FlashCards: return Cards;
+                case BlockKind.MilkCarton: return Milk;
+                default: return Crayon;
+            }
         }
 
         /// <summary>Where the blades of the fan sit when it faces the player.</summary>
         private static readonly Vector3 FanHub = new Vector3(0f, 2.98f, -0.17f);
+        /// <summary>How many rings a magnet has on their way at once, and how many fainter ones follow each, so that even a still picture shows which way they go.</summary>
+        private const int MagnetRings = 6, Echoes = 3;
+        /// <summary>A magnet warns this many ticks before its gust.</summary>
+        private const float MagnetWarns = 40f;
 
         private ArtSet _art;
         private DioramaSet _set;
         private Effects _effects;
         private GameObject _stage;
+        private LevelArt _look;
+        private int _level;
         private Terrain _terrain, _shown;
         private bool _asBackground, _built;
         private readonly List<Chunk> _chunks = new List<Chunk>();
@@ -61,10 +93,10 @@ namespace PencilCase.Game.Views
         private readonly List<BlockArt> _blocks = new List<BlockArt>();
         private readonly List<PadArt> _pads = new List<PadArt>();
         private readonly List<FanArt> _fans = new List<FanArt>();
-        private Prop _case;
-        private SpriteRenderer _caseShade;
+        private Prop _treasure;
+        private SpriteRenderer _treasureShade;
         private Vector3 _stand;
-        private float _caseFall, _shelf;
+        private float _treasureFall, _shelf;
 
         public void Init(GameConfig config, Effects effects) { _art = config.art; _set = _art.diorama; _effects = effects; }
 
@@ -92,8 +124,9 @@ namespace PencilCase.Game.Views
             if (background) return;
             foreach (var b in _blocks) if (Near(b.Foot.x, b.Width, cameraX)) RenderBlock(b, sim, dt);
             for (var i = 0; i < _pads.Count; i++) if (Near(_pads[i].Foot.x, 2f, cameraX)) RenderPad(_pads[i], i, sim, dt);
-            foreach (var f in _fans) if (Near(f.Foot.x, 10f, cameraX)) RenderFan(f, sim, dt);
-            if (Near(_stand.x, 4f, cameraX)) RenderCase(dt);
+            foreach (var f in _fans)
+                if (Near(f.Foot.x, 10f, cameraX)) { if (f.Def.Kind == FanKind.Magnet) RenderMagnet(f, sim, dt); else RenderFan(f, sim, dt); }
+            if (Near(_stand.x, 4f, cameraX)) RenderTreasure(dt);
         }
 
         private static bool Near(float x, float width, float cameraX) => Mathf.Abs(x - cameraX) < Sight + width * 0.5f;
@@ -104,15 +137,19 @@ namespace PencilCase.Game.Views
             switch (e.Type)
             {
                 case SimEventType.BlockHit:
-                    foreach (var b in _blocks) if (b.Block.Index == (int)e.Value) b.Wobble = 1f;
-                    _effects.Bits(ViewMap.World(e.Pos), Crayons, 4, 3f);
+                    foreach (var b in _blocks)
+                    {
+                        if (b.Block.Index != (int)e.Value) continue;
+                        b.Wobble = 1f;
+                        _effects.Bits(ViewMap.World(e.Pos), Inside(b.Block.Def.Kind).Bits, 4, 3f);
+                    }
                     break;
                 case SimEventType.Bounced:
                     foreach (var p in _pads) if (Mathf.Abs(p.Def.X - e.Pos.X) < p.Def.Half + 0.6f && Mathf.Abs(p.Def.Z - e.Pos.Z) < p.Def.Half + 0.6f) p.Boing = 1f;
                     break;
                 case SimEventType.StageCleared:
-                    if (_caseFall > 0f) break;
-                    _caseFall = 0.0001f;
+                    if (_treasureFall > 0f) break;
+                    _treasureFall = 0.0001f;
                     _effects.Sparkles(_stand + ViewMap.Up * 1.8f, 10, new Color(1f, 0.9f, 0.45f));
                     break;
             }
@@ -125,14 +162,15 @@ namespace PencilCase.Game.Views
             foreach (var m in _meshes) Destroy(m);
             if (_stage != null) Destroy(_stage);
             _meshes.Clear(); _chunks.Clear(); _blocks.Clear(); _pads.Clear(); _fans.Clear();
-            _caseFall = 0f; _built = true; _asBackground = false;
-            _terrain = sim.Stage.Terrain;
+            _treasureFall = 0f; _built = true; _asBackground = false;
+            _terrain = sim.Stage.Terrain; _level = sim.LevelIndex; _look = _set.Level(_level);
+            Diorama.Sunshine(_look);
             // The training room has a flat floor and no level of its own, so it borrows the look of the real one.
-            _shown = _terrain.Flat ? new Terrain(sim.Content.Stage, sim.Tuning.Depth) : _terrain;
+            _shown = _terrain.Flat ? new Terrain(sim.Level.Stage, sim.Tuning.Depth) : _terrain;
             _stage = new GameObject("Stage");
             _stage.transform.SetParent(transform, false);
-            BuildWalls(sim.Content.Stage);
-            foreach (var p in _set.level)
+            BuildWalls(sim.Level.Stage);
+            foreach (var p in _look.parts)
                 if (p.order == PartOrder.Ground || p.order == PartOrder.Set)
                     new Prop(Part(p.name, p.x0, p.x1), _set, p, p.order == PartOrder.Ground ? ViewMap.GroundOrder : ViewMap.Order(p.z)).Place(p.foot);
             foreach (var b in _shown.Blocks) _blocks.Add(MakeBlock(b));
@@ -142,8 +180,8 @@ namespace PencilCase.Game.Views
                 var body = Loose(part, "Spring", ViewMap.BlockOrder(p.Z + p.Half)); body.Floor = foot.y;
                 _pads.Add(new PadArt { Def = p, Body = body, Shade = Shadow(part, foot, 1.7f, 1.2f), Foot = foot, Rise = sim.Stage.PadIsUp(p) ? 1f : 0f });
             }
-            foreach (var f in sim.Stage.Fans) _fans.Add(MakeFan(f, Part("Fan", f.X - f.Reach, f.X + 1.5f)));
-            BuildCase(sim.Content);
+            foreach (var f in sim.Stage.Fans) _fans.Add(f.Kind == FanKind.Magnet ? MakeMagnet(f, Part("Magnet", f.X - f.Spread, f.X + f.Spread)) : MakeFan(f, Part("Fan", f.X - f.Reach, f.X + 1.5f)));
+            BuildTreasure(sim.Level);
         }
 
         /// <summary>A new piece of the stage that covers this stretch.</summary>
@@ -155,7 +193,8 @@ namespace PencilCase.Game.Views
             return go.transform;
         }
 
-        private Prop Loose(Transform part, string name, int order) => new Prop(part, _set, _set.Find(name) ?? new LevelPart { name = name, order = PartOrder.Loose }, order);
+        /// <summary>Size is only used for the box that stands in for a missing one.</summary>
+        private Prop Loose(Transform part, string name, int order, Vector3 size = default) => new Prop(part, _set, _set.Find(_level, name) ?? new LevelPart { name = name, order = PartOrder.Loose, size = size }, order);
 
         private SpriteRenderer Shadow(Transform part, Vector3 foot, float wide, float deep)
         {
@@ -170,33 +209,45 @@ namespace PencilCase.Game.Views
         private void BuildWalls(StageDef def)
         {
             var zones = def.Zones == null || def.Zones.Length == 0 ? OneZone : def.Zones; var last = def.Ground[def.Ground.Length - 1].X;
+            float From(int i) => i >= zones.Length ? last : _look.wallFrom != null && i < _look.wallFrom.Length ? _look.wallFrom[i] : zones[i].FromX;
+            // Each stands on the floor of its zone, which may still be climbing or falling where it begins.
+            float Floor(int i) => _shown.Base((From(i) + From(i + 1)) * 0.5f);
+            // From the lens: a wall on a lower floor is farther away.
+            float Depth(int i) => (_look.wallAway != null && i < _look.wallAway.Length ? _look.wallAway[i] : 0f) - Floor(i) * ViewMap.DepthOnScreen;
             for (var i = 0; i < zones.Length; i++)
             {
-                var from = zones[i].FromX; var to = i + 1 < zones.Length ? zones[i + 1].FromX : last;
+                float from = From(i), to = From(i + 1);
                 // Far things slide past more slowly, so they are in sight a little longer.
-                if (to > from) Wall(Part("Wall " + zones[i].Name, from - 4f, to + 4f), i, from, to, to - from, _shown.Base(from));
+                if (to > from) Wall(Part("Wall " + zones[i].Name, from - 6f, to + 6f), i, from, to, Floor(i), i > 0 && Depth(i) > Depth(i - 1), i + 1 < zones.Length && Depth(i) > Depth(i + 1));
             }
         }
 
-        /// <summary>
-        /// How far each wall really is behind the path, one per zone. The lens does the rest: what is close stays sharp, and what is
-        /// far away is soft and slides past more slowly. In the first zone that is the room behind the desk, in the others a
-        /// shelf or a wall right behind the path.
-        /// </summary>
-        private static readonly float[] WallAway = { 8f, 0f, 0f, 0f, 0f };
-        private static Vector3 Away(Vector3 foot, int zone) => foot + ViewMap.Upright * Vector3.forward * (zone < WallAway.Length ? WallAway[zone] : 0f);
+        private Vector3 Away(Vector3 foot, int zone) => foot + ViewMap.Upright * Vector3.forward * (_look.wallAway != null && zone < _look.wallAway.Length ? _look.wallAway[zone] : 0f);
 
-        /// <summary>A picture standing far behind the floor and facing the lens. Wide is how much of the world the whole picture covers.</summary>
-        private void Wall(Transform parent, int zone, float from, float to, float wide, float floor)
+        /// <summary>
+        /// A picture standing far behind the floor and facing the lens. Next to a nearer wall it runs on behind that one, or one could
+        /// look between the two. There, and above its top where the path climbs, it goes on as its own mirror image.
+        /// </summary>
+        private void Wall(Transform parent, int zone, float from, float to, float floor, bool onLeft, bool onRight)
         {
-            var picture = ArtSet.Pick(_set.backdrops, zone);
-            Vector3 low = Away(new Vector3(0f, floor, TableEnd), zone) - ViewMap.Up * WallFoot, high = low + ViewMap.Up * WallHigh; Vector3 a = Vector3.right * from, b = Vector3.right * to;
+            var picture = ArtSet.Pick(_look.backdrops, zone);
+            Vector3 low = Away(new Vector3(0f, floor, TableEnd), zone) - ViewMap.Up * WallFoot, high = low + ViewMap.Up * WallHigh, more = high + ViewMap.Up * WallHigh * 0.4f;
             var go = new GameObject("Wall");
             go.transform.SetParent(parent, false);
-            // Where the path climbs, the lens looks over the top of the picture. There it goes on as its own mirror image.
-            var more = high + ViewMap.Up * WallHigh * 0.4f; var u = (to - from) / wide;
-            var mesh = new Mesh { name = "Wall", vertices = new[] { a + low, b + low, b + high, a + high, b + more, a + more }, triangles = new[] { 0, 3, 1, 1, 3, 2, 3, 5, 2, 2, 5, 4 } };
-            mesh.uv = new[] { Vector2.zero, new Vector2(u, 0f), new Vector2(u, 1f), Vector2.up, new Vector2(u, 0.6f), new Vector2(0f, 0.6f) };
+            const float past = 3f; var fold = past / (to - from);
+            var columns = new List<Vector2> { new Vector2(from, 0f), new Vector2(to, 1f) }; // Where, and which part of the picture.
+            if (onLeft) columns.Insert(0, new Vector2(from - past, fold));
+            if (onRight) columns.Add(new Vector2(to + past, 1f - fold));
+            var spots = new List<Vector3>(); var uv = new List<Vector2>(); var faces = new List<int>();
+            foreach (var c in columns)
+            {
+                var x = Vector3.right * c.x; var n = spots.Count;
+                spots.Add(x + low); spots.Add(x + high); spots.Add(x + more);
+                uv.Add(new Vector2(c.y, 0f)); uv.Add(new Vector2(c.y, 1f)); uv.Add(new Vector2(c.y, 0.6f));
+                if (n > 0) for (var k = n - 3; k < n - 1; k++) faces.AddRange(new[] { k, k + 1, k + 3, k + 3, k + 1, k + 4 });
+            }
+            var mesh = new Mesh { name = "Wall" };
+            mesh.SetVertices(spots); mesh.SetUVs(0, uv); mesh.SetTriangles(faces, 0);
             mesh.RecalculateBounds();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
@@ -212,11 +263,11 @@ namespace PencilCase.Game.Views
             var d = block.Def; var middle = (d.X0 + d.X1) * 0.5f; var deep = d.Z1 - d.Z0; var tall = Mathf.Max(d.Top0, d.Top1);
             var b = new BlockArt { Block = block, Foot = new Vector3(middle, _shown.Base(middle), (d.Z0 + d.Z1) * 0.5f), Width = d.X1 - d.X0, Scale = Vector3.one };
             LevelPart art = null;
-            foreach (var p in _set.level) if (p.block == block.Index) art = p;
+            foreach (var p in _look.parts) if (p.block == block.Index) art = p;
             var part = Part(d.Kind.ToString(), d.X0 - 1f, d.X1 + 1f);
             if (art != null && art.size.x > 0f && art.size.y > 0f && art.size.z > 0f) b.Scale = new Vector3(b.Width / art.size.x, (tall - b.Foot.y) / art.size.y, deep / art.size.z);
             b.Height = ViewMap.Screen(tall - b.Foot.y, deep);
-            b.Body = new Prop(part, _set, art ?? new LevelPart { name = d.Kind + " " + block.Index, order = PartOrder.Block, foot = b.Foot }, ViewMap.BlockOrder(d.Z1));
+            b.Body = new Prop(part, _set, art ?? new LevelPart { name = d.Kind + " " + block.Index, order = PartOrder.Block, foot = b.Foot, size = new Vector3(b.Width, tall - b.Foot.y, deep) }, ViewMap.BlockOrder(d.Z1));
             b.Body.Place(b.Foot, Quaternion.identity, b.Scale);
             // What stands still has its shadow in the photograph of the floor.
             b.Shade = Shadow(part, b.Foot, b.Width + 0.7f, deep + 0.7f);
@@ -227,7 +278,7 @@ namespace PencilCase.Game.Views
         private FanArt MakeFan(FanDef def, Transform part)
         {
             // The fan is a real one and much bigger than the rules think. Its picture stands one unit back along the wind, or its foot would reach into the path.
-            var x = def.X - FanDef.WayX; var z = def.Z - FanDef.WayZ;
+            var x = def.X - def.WayX; var z = def.Z - def.WayZ;
             var f = new FanArt { Def = def, Foot = new Vector3(x, _shown.Base(x), z), Bits = new SpriteRenderer[30] };
             var order = ViewMap.Order(f.Foot.z - 0.3f);
             // The blades are drawn first, so that the cage goes over them.
@@ -243,16 +294,28 @@ namespace PencilCase.Game.Views
             return f;
         }
 
-        /// <summary>The treasure lies on its books behind the last arena.</summary>
-        private void BuildCase(GameContent content)
+        /// <summary>It hangs on the wall behind the path and looks straight at the player.</summary>
+        private FanArt MakeMagnet(FanDef def, Transform part)
         {
-            var x = content.Arenas[content.Arenas.Length - 1].LockX;
+            var f = new FanArt { Def = def, Foot = new Vector3(def.X, _shown.Base(def.X), def.Z), Bits = new SpriteRenderer[3], Arcs = new Sheet[MagnetRings * Echoes] };
+            var order = ViewMap.Order(f.Foot.z);
+            f.Body = Loose(part, "Magnet", order, new Vector3(2f, 3.7f, 0.5f)); f.Body.Floor = f.Foot.y;
+            var picture = StandIn.Needed(_art.magnetArc, "MagnetArc") ? _art.square : _art.magnetArc;
+            for (var i = 0; i < f.Bits.Length; i++) f.Bits[i] = Draw.Sprite(part, "Shimmer", picture, _art.cutout, order + 2 + i, Color.clear);
+            for (var i = 0; i < f.Arcs.Length; i++) { f.Arcs[i] = new Sheet(part, "Arc", _art, picture.texture, ViewMap.MarkerOrder, Color.clear); _meshes.Add(f.Arcs[i].Mesh); }
+            return f;
+        }
+
+        /// <summary>The treasure lies on its stand behind the last arena.</summary>
+        private void BuildTreasure(LevelDef level)
+        {
+            var x = level.Arenas[level.Arenas.Length - 1].LockX;
             _stand = new Vector3(x, _shown.Base(x), 7.7f);
-            var books = _set.Find("Stand"); _shelf = books != null ? books.foot.y + 1f : _stand.y;
-            var part = Part("Pencil Case", x - 3f, x + 3f);
-            _case = Loose(part, "PencilCase", 0); _case.Floor = _stand.y;
-            _caseShade = Shadow(part, _stand, 1f, 1f); _caseShade.sortingOrder = ViewMap.ShadowOrder; _caseShade.enabled = false;
-            RenderCase(0f);
+            var stand = _look.Find("Stand"); _shelf = stand != null ? stand.foot.y + 1f : _stand.y;
+            var part = Part("Treasure", x - 3f, x + 3f); var size = _look.treasureSize;
+            _treasure = Loose(part, _look.treasure, 0, new Vector3(size.x, size.y, 0.3f)); _treasure.Floor = _stand.y;
+            _treasureShade = Shadow(part, _stand, 1f, 1f); _treasureShade.sortingOrder = ViewMap.ShadowOrder; _treasureShade.enabled = false;
+            RenderTreasure(0f);
         }
 
         // ---- Things that move ----
@@ -291,11 +354,13 @@ namespace PencilCase.Game.Views
         private void Break(BlockArt b)
         {
             var d = b.Block.Def; b.Broken = true; b.Shade.enabled = false; b.Body.Visible = false;
-            b.Remains = Loose(b.Body.Go.transform.parent, "Broken", ViewMap.RemainsOrder); b.Remains.Floor = b.Foot.y;
+            var inside = Inside(d.Kind);
+            b.Remains = Loose(b.Body.Go.transform.parent, inside.Remains, ViewMap.RemainsOrder); b.Remains.Floor = b.Foot.y;
             b.Remains.Place(b.Foot);
             var front = new Vector3(b.Foot.x, b.Foot.y, d.Z0); var middle = front + ViewMap.Up * (b.Height * 0.5f);
-            _effects.Bits(middle, Crayons, 18, 6.5f);
-            foreach (var c in Crayons) _effects.Sparkles(middle, 2, c);
+            _effects.Bits(middle, inside.Bits, 18, 6.5f);
+            if (inside == Milk) _effects.Splat(middle, Color.white, 12);
+            foreach (var c in inside.Bits) _effects.Sparkles(middle, 2, c);
             _effects.Dust(b.Foot, 0f, 7);
         }
 
@@ -319,20 +384,20 @@ namespace PencilCase.Game.Views
 
         private void RenderFan(FanArt f, GameSim sim, float dt)
         {
-            f.Blow = Mathf.MoveTowards(f.Blow, sim.Stage.FanBlowing ? 1f : 0f, dt * 5f);
+            f.Blow = Mathf.MoveTowards(f.Blow, sim.Stage.Blowing(f.Def) ? 1f : 0f, dt * 5f);
             f.Turn += dt * Mathf.Lerp(90f, 1300f, f.Blow); f.Wind += dt * Mathf.Lerp(2f, 7f, f.Blow);
             var shake = Quaternion.Euler(0f, 0f, Mathf.Sin(f.Wind * 9f) * 0.9f * f.Blow); var way = shake * Quaternion.Euler(0f, FanDef.Turn, 0f);
             f.Body.Place(f.Foot, shake, Vector3.one);
             f.Blades.Place(f.Foot + way * FanHub, way * Quaternion.Euler(0f, 0f, f.Turn), Vector3.one);
             // Scraps of paper and streaks shoot out of the fan and fill exactly the beam that pushes, so it is clear where not to stand.
-            var streaks = ViewMap.Upright * Quaternion.Euler(0f, 0f, Mathf.Atan2(FanDef.WayZ * ViewMap.DepthOnScreen, FanDef.WayX) * Mathf.Rad2Deg);
+            var streaks = ViewMap.Upright * Quaternion.Euler(0f, 0f, Mathf.Atan2(f.Def.WayZ * ViewMap.DepthOnScreen, f.Def.WayX) * Mathf.Rad2Deg);
             for (var i = 0; i < f.Bits.Length; i++)
             {
                 var r = f.Bits[i]; r.enabled = f.Blow > 0f;
                 if (!r.enabled) continue;
                 var along = Mathf.Repeat(i * 0.618f + f.Wind * (0.9f + 0.12f * (i % 4)) / f.Def.Reach, 1f);
                 var far = along * f.Def.Reach; var side = (Mathf.Repeat(i * 0.37f + 0.08f, 1f) * 2f - 1f) * f.Def.HalfWidthAt(far);
-                var x = f.Def.X + FanDef.WayX * far + FanDef.WayZ * side; var z = f.Def.Z + FanDef.WayZ * far - FanDef.WayX * side;
+                var x = f.Def.X + f.Def.WayX * far + f.Def.WayZ * side; var z = f.Def.Z + f.Def.WayZ * far - f.Def.WayX * side;
                 // They leave the cage at its own height and sink to where the fighters are.
                 var y = _shown.Base(x) + Mathf.Lerp(FanHub.y + (Mathf.Repeat(i * 0.77f, 1f) - 0.5f) * 2f, 0.35f + Mathf.Repeat(i * 0.77f, 1f) * 1.1f, along * 2f); var streak = i % 3 == 0;
                 if (!streak) y += Mathf.Sin(f.Wind * 1.6f + i) * 0.18f;
@@ -342,23 +407,68 @@ namespace PencilCase.Game.Views
             }
         }
 
-        /// <summary>The stolen pencil case waits on its pile of books. Once the boss is beaten it tumbles down to the heroes.</summary>
-        private void RenderCase(float dt)
+        /// <summary>
+        /// Before a gust it shimmers and trembles, faster and faster. During one, rings of polished light run over the floor: away
+        /// from the magnet when it pushes and towards it when it pulls. They are exactly as wide and as long as the beam that moves people.
+        /// </summary>
+        private void RenderMagnet(FanArt f, GameSim sim, float dt)
         {
-            const float fall = 0.7f, bounce = 0.35f, middle = 0.62f; // Half as high as it is.
-            var before = _caseFall;
-            if (_caseFall > 0f) _caseFall += dt;
-            var t = Mathf.Clamp01(_caseFall / fall); var hop = Mathf.Clamp01((_caseFall - fall) / bounce);
+            var def = f.Def; var pulls = def.Force < 0f;
+            f.Blow = Mathf.MoveTowards(f.Blow, sim.Stage.Blowing(def) ? 1f : 0f, dt * 6f);
+            var warn = sim.Stage.Blowing(def) ? 0f : Mathf.Clamp01(1f - sim.Stage.UntilGust(def) / MagnetWarns);
+            f.Turn += dt * Mathf.Lerp(14f, 52f, warn); f.Wind += dt * Mathf.Lerp(1.2f, 5f, f.Blow);
+            var hum = Mathf.Max(warn * 0.8f, f.Blow); var flicker = 0.5f + 0.5f * Mathf.Sin(f.Turn);
+            f.Body.Place(f.Foot + Vector3.right * (Mathf.Sin(f.Turn * 2.3f) * 0.025f * hum), Quaternion.Euler(0f, 0f, Mathf.Sin(f.Turn * 1.7f) * 1.3f * hum), Vector3.one);
+
+            // Between the two ends of the magnet, which point down, they still stand upright.
+            for (var i = 0; i < f.Bits.Length; i++)
+            {
+                var r = f.Bits[i]; var t = Mathf.Repeat((i + f.Wind * (pulls ? -1.6f : 1.6f)) / f.Bits.Length, 1f); var wide = Mathf.Lerp(0.8f, 2f, t);
+                r.transform.SetPositionAndRotation(f.Foot + new Vector3(0f, Mathf.Lerp(1.95f, 1.3f, t), -0.5f), ViewMap.Upright * Quaternion.Euler(0f, 0f, 180f));
+                Draw.Size(r, wide, wide * 0.3f);
+                r.enabled = hum > 0f; r.color = new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Min(t, 1f - t) * 5f) * Mathf.Max(f.Blow, warn * 0.9f * flicker));
+            }
+
+            const float deep = 1.1f, tip = 0.3f; // How deep the picture of a ring is, and how far its tip is ahead of its middle.
+            for (var i = 0; i < f.Arcs.Length; i++)
+            {
+                var echo = i % Echoes; var ring = Mathf.Repeat((i / Echoes + f.Wind * (pulls ? -1f : 1f)) / MagnetRings, 1f) * def.Reach + echo * (pulls ? 0.17f : -0.17f);
+                var along = Mathf.Clamp(ring, 0f, def.Reach - tip); var near = Mathf.Clamp01(1f - along / (def.Reach * 0.55f));
+                var see = Mathf.Max(f.Blow * Mathf.Clamp01(Mathf.Min(along + 0.1f, def.Reach - tip - along + 0.1f) * 2.5f), warn * 0.8f * flicker * near) * (echo == 0 ? 1f : echo == 1 ? 0.45f : 0.2f);
+                f.Arcs[i].Go.SetActive(see > 0.01f);
+                if (see <= 0.01f) continue;
+                Vector3 On(float way, float side)
+                {
+                    var half = def.HalfWidthAt(Mathf.Clamp(along, 0f, def.Reach)) * side; var x = def.X + def.WayX * way + def.WayZ * -half; var z = def.Z + def.WayZ * way - def.WayX * -half;
+                    // They glide down from a shelf instead of jumping.
+                    var middle = def.Z + def.WayZ * along;
+                    return new Vector3(x, (_terrain.Floor(x, middle - 0.3f) + _terrain.Floor(x, middle) + _terrain.Floor(x, middle + 0.3f)) / 3f + 0.03f, z);
+                }
+                f.Arcs[i].Place(On(along - deep * 0.52f, -1f), On(along - deep * 0.52f, 1f), On(along + deep * 0.48f, 1f), On(along + deep * 0.48f, -1f));
+                f.Arcs[i].Paint(new Color(1f, 1f, 1f, see));
+                var spot = new Vector3(def.X + def.WayX * along, 0f, def.Z + def.WayZ * along); spot.y = _terrain.Floor(spot.x, spot.z);
+                f.Arcs[i].Order = ViewMap.OnFloor(_terrain, spot, ViewMap.MarkerOrder);
+            }
+        }
+
+        /// <summary>What was stolen waits on its stand. Once the boss is beaten it tumbles down to the heroes.</summary>
+        private void RenderTreasure(float dt)
+        {
+            const float fall = 0.7f, bounce = 0.35f;
+            var size = _look.treasureSize; var middle = size.y * 0.5f;
+            var before = _treasureFall;
+            if (_treasureFall > 0f) _treasureFall += dt;
+            var t = Mathf.Clamp01(_treasureFall / fall); var hop = Mathf.Clamp01((_treasureFall - fall) / bounce);
             var foot = Vector3.Lerp(new Vector3(_stand.x, _shelf, _stand.z), new Vector3(_stand.x, _stand.y, 2.2f), t);
             foot.y += 7f * t * (1f - t) + 1.2f * hop * (1f - hop);
-            // It is so long that it may only turn while it is high up, or its ends would go through the books and the page.
-            var turn = Quaternion.Euler(0f, 0f, _caseFall > 0f ? Mathf.SmoothStep(360f, 0f, (t - 0.3f) / 0.55f) - 6f * Mathf.Sin(hop * Mathf.PI) : Mathf.Sin(Time.time * 1.7f) * 0.8f);
-            _case.Place(foot + Vector3.up * middle - turn * Vector3.up * middle, turn, Vector3.one);
-            _case.Order = ViewMap.Order(foot.z) + 4;
-            _caseShade.enabled = _caseFall > 0f;
-            if (!_caseShade.enabled) return;
-            StandIn.Flat(_caseShade, new Vector3(foot.x, _stand.y, foot.z), 4.3f * (0.6f + 0.4f * t), 1.7f * (0.6f + 0.4f * t));
-            if (before >= fall || _caseFall < fall) return;
+            // It may be so long that it may only turn while it is high up, or its ends would go through its stand and the floor.
+            var turn = Quaternion.Euler(0f, 0f, _treasureFall > 0f ? Mathf.SmoothStep(360f, 0f, (t - 0.3f) / 0.55f) - 6f * Mathf.Sin(hop * Mathf.PI) : Mathf.Sin(Time.time * 1.7f) * 0.8f);
+            _treasure.Place(foot + Vector3.up * middle - turn * Vector3.up * middle, turn, Vector3.one);
+            _treasure.Order = ViewMap.Order(foot.z) + 4;
+            _treasureShade.enabled = _treasureFall > 0f;
+            if (!_treasureShade.enabled) return;
+            StandIn.Flat(_treasureShade, new Vector3(foot.x, _stand.y, foot.z), size.x * (0.6f + 0.4f * t), size.x * 0.4f * (0.6f + 0.4f * t));
+            if (before >= fall || _treasureFall < fall) return;
             _effects.Dust(foot, 0f, 6); _effects.Sparkles(foot + ViewMap.Up * 0.8f, 14, new Color(1f, 0.9f, 0.45f)); _effects.Bits(foot + ViewMap.Up, Crayons, 14, 5f);
         }
     }

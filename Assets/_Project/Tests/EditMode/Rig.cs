@@ -13,7 +13,8 @@ namespace PencilCase.Sim.Tests
         public Rig(int players = 1, bool training = false, uint seed = 1, Action<GameContent> edit = null)
         {
             var content = DefaultContent.Create();
-            content.Stage = new StageDef(); // Flat and empty, unless a test brings its own.
+            content.Levels = new[] { content.Levels[0] };
+            content.Levels[0].Stage = new StageDef(); // Flat and empty, unless a test brings its own.
             edit?.Invoke(content);
             Sim = new GameSim(content, DefaultContent.Heroes(), seed, training);
             for (var i = 0; i < players; i++) Sim.Join(i, i);
@@ -24,9 +25,12 @@ namespace PencilCase.Sim.Tests
             for (var i = 0; i < players; i++) Body(i).Invuln = 0;
         }
 
+        /// <summary>A game with content of its own, and nobody in it yet.</summary>
+        public Rig(GameSim sim) { Sim = sim; }
+
         /// <summary>A single hero alone on an endless empty field.</summary>
         public static Rig Empty(int players = 1, Action<GameContent> edit = null) =>
-            new Rig(players, false, 1, c => { c.Arenas = new[] { new ArenaDef { LockX = 100000f, Waves = c.Arenas[0].Waves } }; edit?.Invoke(c); });
+            new Rig(players, false, 1, c => { c.Levels[0].Arenas = new[] { new ArenaDef { LockX = 100000f, Waves = c.Levels[0].Arenas[0].Waves } }; edit?.Invoke(c); });
 
         public Fighter Body(int i = 0) => Sim.Slots[i].Body;
         public PlayerSlot Slot(int i = 0) => Sim.Slots[i];

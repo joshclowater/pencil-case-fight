@@ -76,7 +76,7 @@ def title(name, text, seed):
 if __name__ == "__main__":
     jobs = [(title, "CardNobody", "WHERE DID EVERYONE GO?", 75), (title, "CardLost", "CONTROLLER LOST", 74), (title, "CardHelp", "HOW TO PLAY", 72), (title, "CardPaused", "PAUSED", 71), (title, "CardOops", "OOPS!", 73),
             (controls_page,), (player_card,), (face,), (bars,), (button, "ButtonX", (72, 140, 220), (196, 218, 240), [[(46, 36), (84, 95)], [(84, 36), (46, 95)]]),
-            (paper, "StartCard", 608, 118, (255, 224, 120), 8, 64), (paper, "CaptainCard", 588, 96, (255, 240, 200), 8, 65), (paper, "ZoneCard", 372, 62, (255, 236, 176), 7, 66)]
+            (paper, "StartCard", 608, 118, (255, 224, 120), 8, 64), (paper, "CaptainCard", 588, 96, (255, 240, 200), 8, 65), (paper, "ZoneCard", 372, 62, (255, 236, 176), 7, 66), (paper, "LevelCard", 660, 76, (255, 236, 176), 8, 67)]
     with ProcessPoolExecutor(4) as pool:
         for job in [pool.submit(*j) for j in jobs]:
             job.result()

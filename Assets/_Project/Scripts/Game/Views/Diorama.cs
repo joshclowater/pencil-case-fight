@@ -25,13 +25,18 @@ namespace PencilCase.Game.Views
             Shader.SetGlobalColor("_RoomSky", art.roomSky.linear);
             Shader.SetGlobalColor("_RoomFloor", art.roomFloor.linear);
             Shader.SetGlobalColor("_ShadeTint", art.shade.linear);
-            var map = art.sunRect;
-            if (art.sunMap != null) Shader.SetGlobalTexture("_SunMap", art.sunMap);
-            Shader.SetGlobalVector("_SunRect", art.sunMap == null ? Vector4.zero : new Vector4(map.x, map.y, 1f / map.width, 1f / map.height));
             if (art.film == null) return;
             var film = new GameObject("Film").AddComponent<Volume>();
             film.transform.SetParent(parent, false);
             film.isGlobal = true; film.sharedProfile = art.film;
+        }
+
+        /// <summary>Where the sun gets in, which is different in every level.</summary>
+        public static void Sunshine(LevelArt level)
+        {
+            var map = level.sunRect;
+            if (level.sunMap != null) Shader.SetGlobalTexture("_SunMap", level.sunMap);
+            Shader.SetGlobalVector("_SunRect", level.sunMap == null ? Vector4.zero : new Vector4(map.x, map.y, 1f / map.width, 1f / map.height));
         }
 
         public static void SetUp(Camera cam)

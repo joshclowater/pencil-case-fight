@@ -1,0 +1,182 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e24da33eb16cb4238a0006708067d003, type: 3}
+  m_Name: LockerTroll
+  m_EditorClassIdentifier: PencilCase.Game::PencilCase.Game.Config.PuppetRig
+  texture: {fileID: 2800000, guid: b57e47630a7ae494396f4abff8ae8154, type: 3}
+  blink: {fileID: 2800000, guid: 9ad6eed2e10e94d13a8692b45232d5a0, type: 3}
+  artFacesLeft: 0
+  artHeight: 3.14
+  lift: 0
+  shift: 0.13
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  style: 3
+  bones: []
+  limbs: []
+  parts:
+  - name: Hand
+    texture: {fileID: 2800000, guid: 191b43590b1474b0f817667b75c39dc1, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Hand
+      role: 11
+      parent: -1
+      pivot: {x: 170, y: 514}
+      area:
+      - {x: 0, y: 430}
+      - {x: 250, y: 430}
+      - {x: 250, y: 680}
+      - {x: 0, y: 680}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Arm
+    texture: {fileID: 2800000, guid: 1880c2b7dc9db4ccd9e4b8de40f903af, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Arm
+      role: 12
+      parent: -1
+      pivot: {x: 652, y: 486}
+      area:
+      - {x: 610, y: 350}
+      - {x: 870, y: 350}
+      - {x: 870, y: 550}
+      - {x: 610, y: 550}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Leg A
+    texture: {fileID: 2800000, guid: d810d6fad6c294daebcc4ed4a026f29c, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Leg A
+      role: 0
+      parent: -1
+      pivot: {x: 298, y: 742}
+      area:
+      - {x: 150, y: 690}
+      - {x: 362, y: 690}
+      - {x: 362, y: 880}
+      - {x: 150, y: 880}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Leg B
+    texture: {fileID: 2800000, guid: ffbc0032921784d92ae3efa432521fa1, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Leg B
+      role: 0
+      parent: -1
+      pivot: {x: 560, y: 742}
+      area:
+      - {x: 500, y: 690}
+      - {x: 700, y: 690}
+      - {x: 700, y: 880}
+      - {x: 500, y: 880}
+      soft: 1
+      phase: 0.5
+      gain: 1
+  - name: Sneaker
+    texture: {fileID: 2800000, guid: 09c58818d79134f4f9dad1884124a69a, type: 3}
+    striking: {fileID: 0}
+    behind: 0
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Sneaker
+      role: 9
+      parent: -1
+      pivot: {x: 408, y: 236}
+      area:
+      - {x: 280, y: 0}
+      - {x: 550, y: 0}
+      - {x: 550, y: 290}
+      - {x: 280, y: 290}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Rim
+    texture: {fileID: 2800000, guid: a7090543d11b345abb31f6101f0c06e8, type: 3}
+    striking: {fileID: 0}
+    behind: 0
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Rim
+      role: 14
+      parent: -1
+      pivot: {x: 416, y: 240}
+      area:
+      - {x: 225, y: 160}
+      - {x: 600, y: 160}
+      - {x: 600, y: 296}
+      - {x: 225, y: 296}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Sock
+    texture: {fileID: 2800000, guid: 225a7875ff219487a8cddbbceb854a28, type: 3}
+    striking: {fileID: 0}
+    behind: 0
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 652, y: 486}
+    bones:
+    - name: Sock
+      role: 13
+      parent: -1
+      pivot: {x: 828, y: 390}
+      area:
+      - {x: 640, y: 40}
+      - {x: 926, y: 40}
+      - {x: 926, y: 560}
+      - {x: 640, y: 560}
+      soft: 1
+      phase: 0
+      gain: 1
+  attackStyle: 0
+  swing: {fileID: 0}
+  swingInFront: 0
+  swingAhead: 0.25
+  thrust: {fileID: 0}
+  sparks: []
+  headStrike: 24
+  limbStrike: 45
+  tailStrike: 40
+  legSwing: 24

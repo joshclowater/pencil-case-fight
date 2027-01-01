@@ -128,6 +128,12 @@ MonoBehaviour:
       LeapY: 0
       Throws: 0
       ThrowOnly: 0
+      ThrowCount: 1
+      ThrowGap: 0
+      PullSpeed: 0
+      PullFrom: 0
+      PullTo: 0
+      PullRange: 0
       Hits:
       - From: 4
         To: 7
@@ -158,6 +164,12 @@ MonoBehaviour:
       LeapY: 0
       Throws: 0
       ThrowOnly: 0
+      ThrowCount: 1
+      ThrowGap: 0
+      PullSpeed: 0
+      PullFrom: 0
+      PullTo: 0
+      PullRange: 0
       Hits:
       - From: 4
         To: 7
@@ -188,6 +200,12 @@ MonoBehaviour:
       LeapY: 0
       Throws: 0
       ThrowOnly: 0
+      ThrowCount: 1
+      ThrowGap: 0
+      PullSpeed: 0
+      PullFrom: 0
+      PullTo: 0
+      PullRange: 0
       Hits:
       - From: 5
         To: 9
@@ -218,6 +236,12 @@ MonoBehaviour:
       LeapY: 0
       Throws: 0
       ThrowOnly: 0
+      ThrowCount: 1
+      ThrowGap: 0
+      PullSpeed: 0
+      PullFrom: 0
+      PullTo: 0
+      PullRange: 0
       Hits:
       - From: 7
         To: 11
@@ -248,6 +272,12 @@ MonoBehaviour:
       LeapY: 0
       Throws: 0
       ThrowOnly: 0
+      ThrowCount: 1
+      ThrowGap: 0
+      PullSpeed: 0
+      PullFrom: 0
+      PullTo: 0
+      PullRange: 0
       Hits:
       - From: 5
         To: 10
@@ -278,6 +308,12 @@ MonoBehaviour:
       LeapY: 0
       Throws: 0
       ThrowOnly: 0
+      ThrowCount: 1
+      ThrowGap: 0
+      PullSpeed: 0
+      PullFrom: 0
+      PullTo: 0
+      PullRange: 0
       Hits:
       - From: 5
         To: 10
@@ -308,6 +344,12 @@ MonoBehaviour:
       LeapY: 0
       Throws: 0
       ThrowOnly: 0
+      ThrowCount: 1
+      ThrowGap: 0
+      PullSpeed: 0
+      PullFrom: 0
+      PullTo: 0
+      PullRange: 0
       Hits:
       - From: 3
         To: 11
@@ -338,6 +380,12 @@ MonoBehaviour:
       LeapY: 0
       Throws: 0
       ThrowOnly: 0
+      ThrowCount: 1
+      ThrowGap: 0
+      PullSpeed: 0
+      PullFrom: 0
+      PullTo: 0
+      PullRange: 0
       Hits:
       - From: 3
         To: 7
@@ -368,6 +416,12 @@ MonoBehaviour:
       LeapY: 0
       Throws: 0
       ThrowOnly: 0
+      ThrowCount: 1
+      ThrowGap: 0
+      PullSpeed: 0
+      PullFrom: 0
+      PullTo: 0
+      PullRange: 0
       Hits:
       - From: 3
         To: 7
@@ -398,6 +452,12 @@ MonoBehaviour:
       LeapY: 0
       Throws: 0
       ThrowOnly: 0
+      ThrowCount: 1
+      ThrowGap: 0
+      PullSpeed: 0
+      PullFrom: 0
+      PullTo: 0
+      PullRange: 0
       Hits:
       - From: 5
         To: 9
@@ -428,6 +488,12 @@ MonoBehaviour:
       LeapY: 0
       Throws: 0
       ThrowOnly: 0
+      ThrowCount: 1
+      ThrowGap: 0
+      PullSpeed: 0
+      PullFrom: 0
+      PullTo: 0
+      PullRange: 0
       Hits:
       - From: 4
         To: 60
@@ -448,6 +514,7 @@ MonoBehaviour:
         Heavy: 0
     Enemies:
     - Kind: 0
+      Rank: 0
       MaxHp: 40
       Speed: 2.8
       BodyHalf:
@@ -461,6 +528,7 @@ MonoBehaviour:
       AttackRange: 1.3
       CooldownMin: 30
       CooldownMax: 70
+      Hover: 0
       Moves:
       - Id: 13
         Duration: 50
@@ -474,6 +542,12 @@ MonoBehaviour:
         LeapY: 0
         Throws: 0
         ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
         Hits:
         - From: 28
           To: 32
@@ -492,7 +566,10 @@ MonoBehaviour:
           Hitstun: 14
           Meter: 0
           Heavy: 0
+      Rhythm: 
+      AngryRhythm: 
     - Kind: 1
+      Rank: 0
       MaxHp: 120
       Speed: 2.1
       BodyHalf:
@@ -506,6 +583,7 @@ MonoBehaviour:
       AttackRange: 1.7
       CooldownMin: 60
       CooldownMax: 100
+      Hover: 0
       Moves:
       - Id: 14
         Duration: 62
@@ -519,6 +597,12 @@ MonoBehaviour:
         LeapY: 0
         Throws: 0
         ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
         Hits:
         - From: 42
           To: 47
@@ -537,7 +621,10 @@ MonoBehaviour:
           Hitstun: 14
           Meter: 0
           Heavy: 0
+      Rhythm: 
+      AngryRhythm: 
     - Kind: 2
+      Rank: 2
       MaxHp: 600
       Speed: 2.6
       BodyHalf:
@@ -551,6 +638,7 @@ MonoBehaviour:
       AttackRange: 2.6
       CooldownMin: 40
       CooldownMax: 60
+      Hover: 0
       Moves:
       - Id: 15
         Duration: 72
@@ -564,6 +652,12 @@ MonoBehaviour:
         LeapY: 0
         Throws: 0
         ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
         Hits:
         - From: 54
           To: 60
@@ -594,6 +688,12 @@ MonoBehaviour:
         LeapY: 0
         Throws: 0
         ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
         Hits:
         - From: 60
           To: 96
@@ -624,6 +724,12 @@ MonoBehaviour:
         LeapY: 0
         Throws: 4
         ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
         Hits:
         - From: 56
           To: 62
@@ -642,7 +748,10 @@ MonoBehaviour:
           Hitstun: 14
           Meter: 0
           Heavy: 1
+      Rhythm: 0f00000010000000
+      AngryRhythm: 1600000010000000
     - Kind: 3
+      Rank: 0
       MaxHp: 200
       Speed: 0
       BodyHalf:
@@ -656,8 +765,12 @@ MonoBehaviour:
       AttackRange: 1.4
       CooldownMin: 50
       CooldownMax: 110
+      Hover: 0
       Moves: []
+      Rhythm: 
+      AngryRhythm: 
     - Kind: 4
+      Rank: 0
       MaxHp: 35
       Speed: 3.4
       BodyHalf:
@@ -671,6 +784,7 @@ MonoBehaviour:
       AttackRange: 4.2
       CooldownMin: 70
       CooldownMax: 130
+      Hover: 0
       Moves:
       - Id: 17
         Duration: 112
@@ -684,6 +798,12 @@ MonoBehaviour:
         LeapY: 9.5
         Throws: 0
         ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
         Hits:
         - From: 28
           To: 90
@@ -702,7 +822,10 @@ MonoBehaviour:
           Hitstun: 14
           Meter: 0
           Heavy: 0
+      Rhythm: 
+      AngryRhythm: 
     - Kind: 5
+      Rank: 0
       MaxHp: 45
       Speed: 2.4
       BodyHalf:
@@ -716,6 +839,7 @@ MonoBehaviour:
       AttackRange: 8
       CooldownMin: 110
       CooldownMax: 170
+      Hover: 0
       Moves:
       - Id: 18
         Duration: 66
@@ -729,6 +853,12 @@ MonoBehaviour:
         LeapY: 0
         Throws: 1
         ThrowOnly: 1
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
         Hits:
         - From: 38
           To: 40
@@ -747,7 +877,10 @@ MonoBehaviour:
           Hitstun: 14
           Meter: 0
           Heavy: 0
+      Rhythm: 
+      AngryRhythm: 
     - Kind: 6
+      Rank: 0
       MaxHp: 55
       Speed: 3.6
       BodyHalf:
@@ -761,6 +894,7 @@ MonoBehaviour:
       AttackRange: 8
       CooldownMin: 80
       CooldownMax: 140
+      Hover: 0
       Moves:
       - Id: 19
         Duration: 84
@@ -774,6 +908,12 @@ MonoBehaviour:
         LeapY: 0
         Throws: 0
         ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
         Hits:
         - From: 40
           To: 78
@@ -792,7 +932,10 @@ MonoBehaviour:
           Hitstun: 14
           Meter: 0
           Heavy: 0
+      Rhythm: 
+      AngryRhythm: 
     - Kind: 7
+      Rank: 1
       MaxHp: 280
       Speed: 2.2
       BodyHalf:
@@ -806,6 +949,7 @@ MonoBehaviour:
       AttackRange: 2.3
       CooldownMin: 35
       CooldownMax: 60
+      Hover: 0
       Moves:
       - Id: 20
         Duration: 68
@@ -819,6 +963,12 @@ MonoBehaviour:
         LeapY: 0
         Throws: 0
         ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
         Hits:
         - From: 50
           To: 56
@@ -849,6 +999,12 @@ MonoBehaviour:
         LeapY: 0
         Throws: 0
         ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
         Hits:
         - From: 40
           To: 46
@@ -867,8 +1023,375 @@ MonoBehaviour:
           Hitstun: 14
           Meter: 0
           Heavy: 0
+      Rhythm: 1400000015000000
+      AngryRhythm: 
+    - Kind: 8
+      Rank: 0
+      MaxHp: 35
+      Speed: 3.6
+      BodyHalf:
+        X: 0.5
+        Y: 0.45
+        Z: 0.35
+      Armored: 0
+      Stubborn: 0
+      TiredTicks: 0
+      BonkTicks: 0
+      AttackRange: 3.3
+      CooldownMin: 80
+      CooldownMax: 140
+      Hover: 1.1
+      Moves:
+      - Id: 23
+        Duration: 84
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
+        Hits:
+        - From: 34
+          To: 70
+          Offset:
+            X: 0
+            Y: 0.35
+            Z: 0
+          Half:
+            X: 0.5
+            Y: 0.35
+            Z: 0.45
+          Damage: 8
+          KnockX: 3.5
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 0
+      Rhythm: 
+      AngryRhythm: 
+    - Kind: 9
+      Rank: 0
+      MaxHp: 60
+      Speed: 2.5
+      BodyHalf:
+        X: 0.5
+        Y: 0.8
+        Z: 0.35
+      Armored: 0
+      Stubborn: 0
+      TiredTicks: 50
+      BonkTicks: 0
+      AttackRange: 2.7
+      CooldownMin: 60
+      CooldownMax: 110
+      Hover: 0
+      Moves:
+      - Id: 24
+        Duration: 70
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        CommitFrom: 14
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 3.4
+        PullFrom: 14
+        PullTo: 44
+        PullRange: 3.4
+        Hits:
+        - From: 50
+          To: 55
+          Offset:
+            X: 0.85
+            Y: 0.9
+            Z: 0
+          Half:
+            X: 0.85
+            Y: 0.9
+            Z: 0.55
+          Damage: 12
+          KnockX: 5
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 0
+      Rhythm: 
+      AngryRhythm: 
+    - Kind: 10
+      Rank: 1
+      MaxHp: 320
+      Speed: 2.2
+      BodyHalf:
+        X: 0.8
+        Y: 1.25
+        Z: 0.45
+      Armored: 1
+      Stubborn: 0
+      TiredTicks: 85
+      BonkTicks: 0
+      AttackRange: 2.4
+      CooldownMin: 35
+      CooldownMax: 60
+      Hover: 0
+      Moves:
+      - Id: 20
+        Duration: 72
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
+        Hits:
+        - From: 52
+          To: 58
+          Offset:
+            X: 1.5
+            Y: 1.9
+            Z: 0
+          Half:
+            X: 1.5
+            Y: 1.9
+            Z: 0.7
+          Damage: 18
+          KnockX: 6
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 1
+      - Id: 21
+        Duration: 60
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
+        Hits:
+        - From: 42
+          To: 48
+          Offset:
+            X: 1.5
+            Y: 0.5
+            Z: 0
+          Half:
+            X: 1.5
+            Y: 0.5
+            Z: 1.4
+          Damage: 12
+          KnockX: 5
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 0
+      Rhythm: 1400000015000000
+      AngryRhythm: 
+    - Kind: 11
+      Rank: 2
+      MaxHp: 800
+      Speed: 2.7
+      BodyHalf:
+        X: 0.95
+        Y: 1.5
+        Z: 0.5
+      Armored: 1
+      Stubborn: 0
+      TiredTicks: 70
+      BonkTicks: 180
+      AttackRange: 2.6
+      CooldownMin: 25
+      CooldownMax: 45
+      Hover: 0
+      Moves:
+      - Id: 16
+        Duration: 104
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 13.5
+        LungeFrom: 58
+        LungeTo: 94
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
+        Hits:
+        - From: 58
+          To: 94
+          Offset:
+            X: 0.65
+            Y: 0.9
+            Z: 0
+          Half:
+            X: 0.65
+            Y: 0.9
+            Z: 0.5
+          Damage: 18
+          KnockX: 7
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 1
+      - Id: 25
+        Duration: 72
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 0
+        ThrowOnly: 0
+        ThrowCount: 1
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
+        Hits:
+        - From: 54
+          To: 60
+          Offset:
+            X: 1.6
+            Y: 1.9
+            Z: 0
+          Half:
+            X: 1.6
+            Y: 1.9
+            Z: 1.1
+          Damage: 18
+          KnockX: 6
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 1
+      - Id: 26
+        Duration: 126
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 8
+        ThrowOnly: 0
+        ThrowCount: 2
+        ThrowGap: 50
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
+        Hits:
+        - From: 50
+          To: 56
+          Offset:
+            X: 1.2
+            Y: 1.9
+            Z: 0
+          Half:
+            X: 1.2
+            Y: 1.9
+            Z: 0.9
+          Damage: 14
+          KnockX: 6
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 1
+      - Id: 27
+        Duration: 78
+        ChainFrom: 0
+        Next: 0
+        Air: 0
+        LungeSpeed: 0
+        LungeFrom: 0
+        LungeTo: 0
+        CommitFrom: 0
+        LeapY: 0
+        Throws: 9
+        ThrowOnly: 1
+        ThrowCount: 2
+        ThrowGap: 0
+        PullSpeed: 0
+        PullFrom: 0
+        PullTo: 0
+        PullRange: 0
+        Hits:
+        - From: 44
+          To: 46
+          Offset:
+            X: 0.3
+            Y: 0.9
+            Z: 0
+          Half:
+            X: 0.3
+            Y: 0.9
+            Z: 0.3
+          Damage: 6
+          KnockX: 2
+          LaunchY: 0
+          Hitstop: 4
+          Hitstun: 14
+          Meter: 0
+          Heavy: 0
+      Rhythm: 1000000019000000
+      AngryRhythm: 1a000000100000001b000000
     Hazards:
     - Kind: 1
+      Motion: 0
       Half:
         X: 0.7
         Y: 0.7
@@ -896,6 +1419,7 @@ MonoBehaviour:
         Meter: 0
         Heavy: 0
     - Kind: 2
+      Motion: 1
       Half:
         X: 0.45
         Y: 0.2
@@ -923,6 +1447,7 @@ MonoBehaviour:
         Meter: 0
         Heavy: 0
     - Kind: 3
+      Motion: 1
       Half:
         X: 0.35
         Y: 0.35
@@ -950,6 +1475,7 @@ MonoBehaviour:
         Meter: 0
         Heavy: 0
     - Kind: 4
+      Motion: 2
       Half:
         X: 0.4
         Y: 0.8
@@ -976,1563 +1502,3399 @@ MonoBehaviour:
         Hitstun: 14
         Meter: 0
         Heavy: 0
-    Arenas:
-    - Name: Desk Warm-Up
-      LockX: 10
-      ExtraAttackers: 1
-      Waves:
-      - Groups:
+    - Kind: 5
+      Motion: 1
+      Half:
+        X: 0.6
+        Y: 0.45
+        Z: 0.75
+      Speed: 6
+      Life: 300
+      Height: 0.45
+      CanBeBatted: 0
+      Hit:
+        From: 0
+        To: 1
+        Offset:
+          X: 0
+          Y: 0
+          Z: 0
+        Half:
+          X: 0
+          Y: 0
+          Z: 0
+        Damage: 8
+        KnockX: 4
+        LaunchY: 0
+        Hitstop: 4
+        Hitstun: 14
+        Meter: 0
+        Heavy: 0
+    - Kind: 6
+      Motion: 1
+      Half:
+        X: 0.55
+        Y: 0.45
+        Z: 0.55
+      Speed: 6.5
+      Life: 300
+      Height: 0.45
+      CanBeBatted: 0
+      Hit:
+        From: 0
+        To: 1
+        Offset:
+          X: 0
+          Y: 0
+          Z: 0
+        Half:
+          X: 0
+          Y: 0
+          Z: 0
+        Damage: 8
+        KnockX: 4
+        LaunchY: 0
+        Hitstop: 4
+        Hitstun: 14
+        Meter: 0
+        Heavy: 0
+    - Kind: 7
+      Motion: 1
+      Half:
+        X: 0.4
+        Y: 0.5
+        Z: 0.6
+      Speed: 5
+      Life: 330
+      Height: 0.5
+      CanBeBatted: 0
+      Hit:
+        From: 0
+        To: 1
+        Offset:
+          X: 0
+          Y: 0
+          Z: 0
+        Half:
+          X: 0
+          Y: 0
+          Z: 0
+        Damage: 10
+        KnockX: 5
+        LaunchY: 0
+        Hitstop: 4
+        Hitstun: 14
+        Meter: 0
+        Heavy: 0
+    - Kind: 8
+      Motion: 2
+      Half:
+        X: 0.4
+        Y: 0.8
+        Z: 0
+      Speed: 6.5
+      Life: 95
+      Height: 0
+      CanBeBatted: 0
+      Hit:
+        From: 0
+        To: 1
+        Offset:
+          X: 0
+          Y: 0
+          Z: 0
+        Half:
+          X: 0
+          Y: 0
+          Z: 0
+        Damage: 12
+        KnockX: 3
+        LaunchY: 0
+        Hitstop: 4
+        Hitstun: 14
+        Meter: 0
+        Heavy: 0
+    - Kind: 9
+      Motion: 1
+      Half:
+        X: 0.45
+        Y: 0.2
+        Z: 0.35
+      Speed: 6
+      Life: 260
+      Height: 0.8
+      CanBeBatted: 1
+      Hit:
+        From: 0
+        To: 1
+        Offset:
+          X: 0
+          Y: 0
+          Z: 0
+        Half:
+          X: 0
+          Y: 0
+          Z: 0
+        Damage: 6
+        KnockX: 2.5
+        LaunchY: 0
+        Hitstop: 4
+        Hitstun: 14
+        Meter: 0
+        Heavy: 0
+    Levels:
+    - Name: The Great Desk Escape
+      Won: PENCIL CASE SAVED!
+      Stage:
+        Ground:
+        - X: -20
+          Y: 2
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 0
+        - X: 18
+          Y: 2
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 1
+        - X: 23
+          Y: 3.2
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 2
+        - X: 39
+          Y: 3.2
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 3
+        - X: 46
+          Y: 0
+          ZMin: 0
+          ZMax: 6.2
+          Kind: 4
+        - X: 62
+          Y: 0
+          ZMin: 0
+          ZMax: 6.2
+          Kind: 4
+        - X: 65
+          Y: 0
+          ZMin: 1.2
+          ZMax: 4.8
+          Kind: 4
+        - X: 74
+          Y: 0
+          ZMin: 1.2
+          ZMax: 4.8
+          Kind: 4
+        - X: 77
+          Y: 0
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 4
+        - X: 77
+          Y: 1.3
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 5
+        - X: 81
+          Y: 1.3
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 5
+        - X: 81
+          Y: 2.6
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 5
+        - X: 85
+          Y: 2.6
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 5
+        - X: 85
+          Y: 4
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 6
+        - X: 113
+          Y: 4
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 7
+        - X: 121
+          Y: 0.8
+          ZMin: 0
+          ZMax: 6
+          Kind: 8
+        - X: 149
+          Y: 0.8
+          ZMin: 0
+          ZMax: 6
+          Kind: 8
+        - X: 149
+          Y: 1.1
+          ZMin: 0
+          ZMax: 6
+          Kind: 9
+        - X: 151
+          Y: 1.1
+          ZMin: 0
+          ZMax: 6
+          Kind: 9
+        - X: 151
+          Y: 1.45
+          ZMin: 0
+          ZMax: 6
+          Kind: 0
+        - X: 156.5
+          Y: 1.45
+          ZMin: 0
+          ZMax: 6
+          Kind: 0
+        - X: 156.5
+          Y: 1.8
+          ZMin: 0
+          ZMax: 6
+          Kind: 10
+        - X: 167.5
+          Y: 1.8
+          ZMin: 0
+          ZMax: 6
+          Kind: 10
+        - X: 167.5
+          Y: 1.45
+          ZMin: 0
+          ZMax: 6
+          Kind: 0
+        - X: 185
+          Y: 1.45
+          ZMin: 0
+          ZMax: 6
+          Kind: 0
+        Zones:
+        - Name: Notebook Desk
+          FromX: -20
+        - Name: Art Supply Cubby
+          FromX: 46
+        - Name: Window Sill
+          FromX: 85
+        - Name: Art Table
+          FromX: 121
+        - Name: Pencil Case Throne
+          FromX: 151
+        Blocks:
         - Kind: 0
-          BaseCount: 3
-          Drop: 0
-          X: 0
-          Z: 0
-        Helpers: []
-        HelpersEvery: 900
-      - Groups:
+          X0: 15.7
+          X1: 17.5
+          Z0: 1
+          Z1: 2
+          Top0: 2.35
+          Top1: 2.35
+          Hits: 0
+          Heart: 0
         - Kind: 0
-          BaseCount: 2
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 4
-          BaseCount: 2
-          Drop: 0
-          X: 0
-          Z: 0
-        Helpers: []
-        HelpersEvery: 900
-      Cues: []
-    - Name: Textbook Terrace
-      LockX: 31
-      ExtraAttackers: 2
-      Waves:
-      - Groups:
-        - Kind: 0
-          BaseCount: 3
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 4
-          BaseCount: 2
-          Drop: 0
-          X: 0
-          Z: 0
-        Helpers: []
-        HelpersEvery: 900
-      - Groups:
-        - Kind: 4
-          BaseCount: 3
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 0
-          BaseCount: 2
-          Drop: 0
-          X: 0
-          Z: 0
-        Helpers: []
-        HelpersEvery: 900
-      Cues: []
-    - Name: Cubby Ambush
-      LockX: 54
-      ExtraAttackers: 2
-      Waves:
-      - Groups:
-        - Kind: 0
-          BaseCount: 4
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 5
-          BaseCount: 1
-          Drop: 1
-          X: 1.5
-          Z: 4.9
-        Helpers: []
-        HelpersEvery: 900
-      - Groups:
-        - Kind: 0
-          BaseCount: 3
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 5
-          BaseCount: 2
-          Drop: 1
-          X: 0
-          Z: 4.9
-        - Kind: 4
-          BaseCount: 1
-          Drop: 0
-          X: 0
-          Z: 0
-        Helpers: []
-        HelpersEvery: 900
-      Cues: []
-    - Name: Bin Choke Point
-      LockX: 68
-      ExtraAttackers: 1
-      Waves:
-      - Groups:
-        - Kind: 1
-          BaseCount: 1
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 0
-          BaseCount: 2
-          Drop: 0
-          X: 0
-          Z: 0
-        Helpers: []
-        HelpersEvery: 900
-      - Groups:
-        - Kind: 1
-          BaseCount: 1
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 0
-          BaseCount: 2
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 5
-          BaseCount: 1
-          Drop: 0
-          X: 0
-          Z: 0
-        Helpers: []
-        HelpersEvery: 900
-      Cues:
-      - Kind: 3
-        Wave: 0
-        Delay: 240
-        Every: 540
-        Times: 2
-        Z: 3
-      - Kind: 3
-        Wave: 1
-        Delay: 300
-        Every: 540
-        Times: 3
-        Z: 3
-    - Name: Captain Scribble
-      LockX: 100
-      ExtraAttackers: 1
-      Waves:
-      - Groups:
-        - Kind: 6
-          BaseCount: 2
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 5
-          BaseCount: 1
-          Drop: 1
-          X: 2.5
-          Z: 4.3
-        - Kind: 0
-          BaseCount: 1
-          Drop: 0
-          X: 0
-          Z: 0
-        Helpers: []
-        HelpersEvery: 900
-      - Groups:
-        - Kind: 7
-          BaseCount: 1
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 5
-          BaseCount: 1
-          Drop: 1
-          X: 2.5
-          Z: 4.3
-        - Kind: 6
-          BaseCount: 1
-          Drop: 0
-          X: 0
-          Z: 0
-        Helpers: []
-        HelpersEvery: 900
-      Cues: []
-    - Name: Art Table Siege
-      LockX: 138
-      ExtraAttackers: 1
-      Waves:
-      - Groups:
-        - Kind: 4
-          BaseCount: 2
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 6
-          BaseCount: 2
-          Drop: 0
-          X: 0
-          Z: 0
-        Helpers: []
-        HelpersEvery: 900
-      - Groups:
-        - Kind: 1
-          BaseCount: 1
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 0
-          BaseCount: 2
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 5
-          BaseCount: 2
-          Drop: 1
-          X: 0
-          Z: 4.7
-        Helpers: []
-        HelpersEvery: 900
-      - Groups:
-        - Kind: 6
-          BaseCount: 2
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 0
-          BaseCount: 3
-          Drop: 0
-          X: 0
-          Z: 0
-        - Kind: 5
-          BaseCount: 1
-          Drop: 1
-          X: 0
-          Z: 4.7
-        Helpers: []
-        HelpersEvery: 900
-      Cues:
-      - Kind: 2
-        Wave: 0
-        Delay: 200
-        Every: 420
-        Times: 2
-        Z: 1.7
-      - Kind: 2
-        Wave: 2
-        Delay: 200
-        Every: 360
-        Times: 4
-        Z: 1.7
-    - Name: Scribble Cat
-      LockX: 162
-      ExtraAttackers: 0
-      Waves:
-      - Groups:
+          X0: 13.2
+          X1: 15
+          Z0: 3.5
+          Z1: 4.5
+          Top0: 2.35
+          Top1: 2.35
+          Hits: 0
+          Heart: 0
         - Kind: 2
-          BaseCount: 1
-          Drop: 0
-          X: 0
-          Z: 0
-        Helpers:
-        - Kind: 0
-          BaseCount: 1
-          Drop: 0
-          X: 0
-          Z: 0
+          X0: 35
+          X1: 37.1
+          Z0: 0.9
+          Z1: 2.4
+          Top0: 3.75
+          Top1: 3.75
+          Hits: 3
+          Heart: 1
         - Kind: 4
-          BaseCount: 1
-          Drop: 0
-          X: 0
-          Z: 0
-        HelpersEvery: 1080
-      Cues: []
-    Stage:
-      Ground:
-      - X: -20
-        Y: 2
-        ZMin: 0
-        ZMax: 5.5
-        Kind: 0
-      - X: 18
-        Y: 2
-        ZMin: 0
-        ZMax: 5.5
-        Kind: 1
-      - X: 23
-        Y: 3.2
-        ZMin: 0
-        ZMax: 5.5
-        Kind: 2
-      - X: 39
-        Y: 3.2
-        ZMin: 0
-        ZMax: 5.5
-        Kind: 3
-      - X: 46
-        Y: 0
-        ZMin: 0
-        ZMax: 6.2
-        Kind: 4
-      - X: 62
-        Y: 0
-        ZMin: 0
-        ZMax: 6.2
-        Kind: 4
-      - X: 65
-        Y: 0
-        ZMin: 1.2
-        ZMax: 4.8
-        Kind: 4
-      - X: 74
-        Y: 0
-        ZMin: 1.2
-        ZMax: 4.8
-        Kind: 4
-      - X: 77
-        Y: 0
-        ZMin: 0
-        ZMax: 5.5
-        Kind: 4
-      - X: 77
-        Y: 1.3
-        ZMin: 0
-        ZMax: 5.5
-        Kind: 5
-      - X: 81
-        Y: 1.3
-        ZMin: 0
-        ZMax: 5.5
-        Kind: 5
-      - X: 81
-        Y: 2.6
-        ZMin: 0
-        ZMax: 5.5
-        Kind: 5
-      - X: 85
-        Y: 2.6
-        ZMin: 0
-        ZMax: 5.5
-        Kind: 5
-      - X: 85
-        Y: 4
-        ZMin: 0
-        ZMax: 5.5
-        Kind: 6
-      - X: 113
-        Y: 4
-        ZMin: 0
-        ZMax: 5.5
-        Kind: 7
-      - X: 121
-        Y: 0.8
-        ZMin: 0
-        ZMax: 6
-        Kind: 8
-      - X: 149
-        Y: 0.8
-        ZMin: 0
-        ZMax: 6
-        Kind: 8
-      - X: 149
-        Y: 1.1
-        ZMin: 0
-        ZMax: 6
-        Kind: 9
-      - X: 151
-        Y: 1.1
-        ZMin: 0
-        ZMax: 6
-        Kind: 9
-      - X: 151
-        Y: 1.45
-        ZMin: 0
-        ZMax: 6
-        Kind: 0
-      - X: 156.5
-        Y: 1.45
-        ZMin: 0
-        ZMax: 6
-        Kind: 0
-      - X: 156.5
-        Y: 1.8
-        ZMin: 0
-        ZMax: 6
-        Kind: 10
-      - X: 167.5
-        Y: 1.8
-        ZMin: 0
-        ZMax: 6
-        Kind: 10
-      - X: 167.5
-        Y: 1.45
-        ZMin: 0
-        ZMax: 6
-        Kind: 0
-      - X: 185
-        Y: 1.45
-        ZMin: 0
-        ZMax: 6
-        Kind: 0
-      Zones:
-      - Name: Notebook Desk
-        FromX: -20
-      - Name: Art Supply Cubby
-        FromX: 46
-      - Name: Window Sill
-        FromX: 85
-      - Name: Art Table
-        FromX: 121
-      - Name: Pencil Case Throne
-        FromX: 151
-      Blocks:
-      - Kind: 0
-        X0: 15.7
-        X1: 17.5
-        Z0: 1
-        Z1: 2
-        Top0: 2.35
-        Top1: 2.35
-        Hits: 0
-        Heart: 0
-      - Kind: 0
-        X0: 13.2
-        X1: 15
-        Z0: 3.5
-        Z1: 4.5
-        Top0: 2.35
-        Top1: 2.35
-        Hits: 0
-        Heart: 0
-      - Kind: 2
-        X0: 35
-        X1: 37.1
-        Z0: 0.9
-        Z1: 2.4
-        Top0: 3.75
-        Top1: 3.75
-        Hits: 3
-        Heart: 1
-      - Kind: 4
-        X0: 47
-        X1: 50
-        Z0: 4.5
-        Z1: 6.2
-        Top0: 0
-        Top1: 1.4
-        Hits: 0
-        Heart: 0
-      - Kind: 3
-        X0: 50
-        X1: 59.5
-        Z0: 4.5
-        Z1: 6.2
-        Top0: 1.4
-        Top1: 1.4
-        Hits: 0
-        Heart: 0
-      - Kind: 5
-        X0: 59.8
-        X1: 60.8
-        Z0: 0.7
-        Z1: 1.7
-        Top0: 1
-        Top1: 1
-        Hits: 0
-        Heart: 0
-      - Kind: 6
-        X0: 89.5
-        X1: 90.8
-        Z0: 1.6
-        Z1: 2.8
-        Top0: 5.35
-        Top1: 5.35
-        Hits: 0
-        Heart: 0
-      - Kind: 8
-        X0: 98
-        X1: 106.4
-        Z0: 3.9
-        Z1: 5.5
-        Top0: 5.4
-        Top1: 5.4
-        Hits: 0
-        Heart: 0
-      - Kind: 6
-        X0: 97.2
-        X1: 98.4
-        Z0: 0.7
-        Z1: 1.8
-        Top0: 5.35
-        Top1: 5.35
-        Hits: 0
-        Heart: 0
-      - Kind: 6
-        X0: 103.4
-        X1: 104.6
-        Z0: 1.9
-        Z1: 3
-        Top0: 5.35
-        Top1: 5.35
-        Hits: 0
-        Heart: 0
-      - Kind: 7
-        X0: 99.95
-        X1: 101.6
-        Z0: 0.1
-        Z1: 1.7
-        Top0: 4.45
-        Top1: 4.45
-        Hits: 0
-        Heart: 0
-      - Kind: 7
-        X0: 108.75
-        X1: 110.4
-        Z0: 2.3
-        Z1: 4.5
-        Top0: 4.45
-        Top1: 4.45
-        Hits: 0
-        Heart: 0
-      - Kind: 9
-        X0: 123.8
-        X1: 128.6
-        Z0: 1.2
-        Z1: 3.6
-        Top0: 1.1
-        Top1: 1.1
-        Hits: 0
-        Heart: 0
-      - Kind: 4
-        X0: 131
-        X1: 133.8
-        Z0: 4.3
-        Z1: 6
-        Top0: 0.8
-        Top1: 2.2
-        Hits: 0
-        Heart: 0
-      - Kind: 10
-        X0: 133.8
-        X1: 142.2
-        Z0: 4.3
-        Z1: 6
-        Top0: 2.2
-        Top1: 2.2
-        Hits: 0
-        Heart: 0
-      - Kind: 4
-        X0: 142.2
-        X1: 145
-        Z0: 4.3
-        Z1: 6
-        Top0: 2.2
-        Top1: 0.8
-        Hits: 0
-        Heart: 0
-      - Kind: 2
-        X0: 131.4
-        X1: 133.5
-        Z0: 0.3
-        Z1: 1.8
-        Top0: 1.35
-        Top1: 1.35
-        Hits: 3
-        Heart: 0
-      - Kind: 2
-        X0: 142.8
-        X1: 144.9
-        Z0: 2
-        Z1: 3.5
-        Top0: 1.35
-        Top1: 1.35
-        Hits: 3
-        Heart: 1
-      - Kind: 11
-        X0: 151.9
-        X1: 156.3
-        Z0: 2.9
-        Z1: 6
-        Top0: 2.75
-        Top1: 2.75
-        Hits: 0
-        Heart: 0
-      - Kind: 11
-        X0: 167.7
-        X1: 172.1
-        Z0: 2.9
-        Z1: 6
-        Top0: 2.75
-        Top1: 2.75
-        Hits: 0
-        Heart: 0
-      Surfaces:
-      - Kind: 0
-        X: 52.6
-        Z: 1.9
-        HalfX: 1.7
-        HalfZ: 0.85
-      - Kind: 0
-        X: 57
-        Z: 3.3
-        HalfX: 1.2
-        HalfZ: 0.7
-      - Kind: 1
-        X: 135.6
-        Z: 2.4
-        HalfX: 1.8
-        HalfZ: 0.95
-      - Kind: 1
-        X: 140.6
-        Z: 1.3
-        HalfX: 1.8
-        HalfZ: 0.95
-      Pads:
-      - X: 95.4
-        Z: 4.5
-        Half: 0.75
-        Speed: 12.5
-        Late: 0
-      - X: 159
-        Z: 0.9
-        Half: 0.75
-        Speed: 12.5
-        Late: 1
-      - X: 165
-        Z: 0.9
-        Half: 0.75
-        Speed: 12.5
-        Late: 1
-      Fans:
-      - X: 107.9
-        Z: 6.2
-        Reach: 9
-        Mouth: 0.9
-        Spread: 1.5
+          X0: 47
+          X1: 50
+          Z0: 4.5
+          Z1: 6.2
+          Top0: 0
+          Top1: 1.4
+          Hits: 0
+          Heart: 0
+        - Kind: 3
+          X0: 50
+          X1: 59.5
+          Z0: 4.5
+          Z1: 6.2
+          Top0: 1.4
+          Top1: 1.4
+          Hits: 0
+          Heart: 0
+        - Kind: 5
+          X0: 59.8
+          X1: 60.8
+          Z0: 0.7
+          Z1: 1.7
+          Top0: 1
+          Top1: 1
+          Hits: 0
+          Heart: 0
+        - Kind: 6
+          X0: 89.5
+          X1: 90.8
+          Z0: 1.6
+          Z1: 2.8
+          Top0: 5.35
+          Top1: 5.35
+          Hits: 0
+          Heart: 0
+        - Kind: 8
+          X0: 98
+          X1: 106.4
+          Z0: 3.9
+          Z1: 5.5
+          Top0: 5.4
+          Top1: 5.4
+          Hits: 0
+          Heart: 0
+        - Kind: 6
+          X0: 97.2
+          X1: 98.4
+          Z0: 0.7
+          Z1: 1.8
+          Top0: 5.35
+          Top1: 5.35
+          Hits: 0
+          Heart: 0
+        - Kind: 6
+          X0: 103.4
+          X1: 104.6
+          Z0: 1.9
+          Z1: 3
+          Top0: 5.35
+          Top1: 5.35
+          Hits: 0
+          Heart: 0
+        - Kind: 7
+          X0: 99.95
+          X1: 101.6
+          Z0: 0.1
+          Z1: 1.7
+          Top0: 4.45
+          Top1: 4.45
+          Hits: 0
+          Heart: 0
+        - Kind: 7
+          X0: 108.75
+          X1: 110.4
+          Z0: 2.3
+          Z1: 4.5
+          Top0: 4.45
+          Top1: 4.45
+          Hits: 0
+          Heart: 0
+        - Kind: 9
+          X0: 123.8
+          X1: 128.6
+          Z0: 1.2
+          Z1: 3.6
+          Top0: 1.1
+          Top1: 1.1
+          Hits: 0
+          Heart: 0
+        - Kind: 4
+          X0: 131
+          X1: 133.8
+          Z0: 4.3
+          Z1: 6
+          Top0: 0.8
+          Top1: 2.2
+          Hits: 0
+          Heart: 0
+        - Kind: 10
+          X0: 133.8
+          X1: 142.2
+          Z0: 4.3
+          Z1: 6
+          Top0: 2.2
+          Top1: 2.2
+          Hits: 0
+          Heart: 0
+        - Kind: 4
+          X0: 142.2
+          X1: 145
+          Z0: 4.3
+          Z1: 6
+          Top0: 2.2
+          Top1: 0.8
+          Hits: 0
+          Heart: 0
+        - Kind: 2
+          X0: 131.4
+          X1: 133.5
+          Z0: 0.3
+          Z1: 1.8
+          Top0: 1.35
+          Top1: 1.35
+          Hits: 3
+          Heart: 0
+        - Kind: 2
+          X0: 142.8
+          X1: 144.9
+          Z0: 2
+          Z1: 3.5
+          Top0: 1.35
+          Top1: 1.35
+          Hits: 3
+          Heart: 1
+        - Kind: 11
+          X0: 151.9
+          X1: 156.3
+          Z0: 2.9
+          Z1: 6
+          Top0: 2.75
+          Top1: 2.75
+          Hits: 0
+          Heart: 0
+        - Kind: 11
+          X0: 167.7
+          X1: 172.1
+          Z0: 2.9
+          Z1: 6
+          Top0: 2.75
+          Top1: 2.75
+          Hits: 0
+          Heart: 0
+        Surfaces:
+        - Kind: 0
+          X: 52.6
+          Z: 1.9
+          HalfX: 1.7
+          HalfZ: 0.85
+        - Kind: 0
+          X: 57
+          Z: 3.3
+          HalfX: 1.2
+          HalfZ: 0.7
+        - Kind: 1
+          X: 135.6
+          Z: 2.4
+          HalfX: 1.8
+          HalfZ: 0.95
+        - Kind: 1
+          X: 140.6
+          Z: 1.3
+          HalfX: 1.8
+          HalfZ: 0.95
+        Pads:
+        - X: 95.4
+          Z: 4.5
+          Half: 0.75
+          Speed: 12.5
+          Late: 0
+        - X: 159
+          Z: 0.9
+          Half: 0.75
+          Speed: 12.5
+          Late: 1
+        - X: 165
+          Z: 0.9
+          Half: 0.75
+          Speed: 12.5
+          Late: 1
+        Fans:
+        - Kind: 0
+          X: 107.9
+          Z: 6.2
+          Reach: 9
+          Mouth: 0.9
+          Spread: 1.5
+          Force: 1
+          Late: 0
+      Arenas:
+      - Name: Desk Warm-Up
+        LockX: 10
+        ExtraAttackers: 1
+        Waves:
+        - Groups:
+          - Kind: 0
+            BaseCount: 3
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        - Groups:
+          - Kind: 0
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 4
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        Cues: []
+      - Name: Textbook Terrace
+        LockX: 31
+        ExtraAttackers: 2
+        Waves:
+        - Groups:
+          - Kind: 0
+            BaseCount: 3
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 4
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        - Groups:
+          - Kind: 4
+            BaseCount: 3
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 0
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        Cues: []
+      - Name: Cubby Ambush
+        LockX: 54
+        ExtraAttackers: 2
+        Waves:
+        - Groups:
+          - Kind: 0
+            BaseCount: 4
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 1
+            Drop: 1
+            X: 1.5
+            Z: 4.9
+          Helpers: []
+          HelpersEvery: 900
+        - Groups:
+          - Kind: 0
+            BaseCount: 3
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 2
+            Drop: 1
+            X: 0
+            Z: 4.9
+          - Kind: 4
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        Cues: []
+      - Name: Bin Choke Point
+        LockX: 68
+        ExtraAttackers: 1
+        Waves:
+        - Groups:
+          - Kind: 1
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 0
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        - Groups:
+          - Kind: 1
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 0
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        Cues:
+        - Kind: 3
+          Wave: 0
+          Delay: 240
+          Every: 540
+          Times: 2
+          Z: 3
+        - Kind: 3
+          Wave: 1
+          Delay: 300
+          Every: 540
+          Times: 3
+          Z: 3
+      - Name: Captain Scribble
+        LockX: 100
+        ExtraAttackers: 1
+        Waves:
+        - Groups:
+          - Kind: 6
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 1
+            Drop: 1
+            X: 2.5
+            Z: 4.3
+          - Kind: 0
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        - Groups:
+          - Kind: 7
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 1
+            Drop: 1
+            X: 2.5
+            Z: 4.3
+          - Kind: 6
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        Cues: []
+      - Name: Art Table Siege
+        LockX: 138
+        ExtraAttackers: 1
+        Waves:
+        - Groups:
+          - Kind: 4
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 6
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        - Groups:
+          - Kind: 1
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 0
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 2
+            Drop: 1
+            X: 0
+            Z: 4.7
+          Helpers: []
+          HelpersEvery: 900
+        - Groups:
+          - Kind: 6
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 0
+            BaseCount: 3
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 1
+            Drop: 1
+            X: 0
+            Z: 4.7
+          Helpers: []
+          HelpersEvery: 900
+        Cues:
+        - Kind: 2
+          Wave: 0
+          Delay: 200
+          Every: 420
+          Times: 2
+          Z: 1.7
+        - Kind: 2
+          Wave: 2
+          Delay: 200
+          Every: 360
+          Times: 4
+          Z: 1.7
+      - Name: Scribble Cat
+        LockX: 162
+        ExtraAttackers: 0
+        Waves:
+        - Groups:
+          - Kind: 2
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers:
+          - Kind: 0
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 4
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          HelpersEvery: 1080
+        Cues: []
+    - Name: Hall Pass Havoc
+      Won: HALL PASS SAVED!
+      Stage:
+        Ground:
+        - X: -20
+          Y: 3
+          ZMin: 1.1
+          ZMax: 4.3
+          Kind: 11
+        - X: 26
+          Y: 3
+          ZMin: 1.1
+          ZMax: 4.3
+          Kind: 12
+        - X: 33
+          Y: 1.4
+          ZMin: 0
+          ZMax: 5.6
+          Kind: 13
+        - X: 50
+          Y: 1.4
+          ZMin: 0
+          ZMax: 5.6
+          Kind: 13
+        - X: 52
+          Y: 1.4
+          ZMin: 1
+          ZMax: 4.6
+          Kind: 13
+        - X: 57
+          Y: 1.4
+          ZMin: 1
+          ZMax: 4.6
+          Kind: 13
+        - X: 58.5
+          Y: 1.4
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 13
+        - X: 58.5
+          Y: 2.4
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 14
+        - X: 62
+          Y: 2.4
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 14
+        - X: 62
+          Y: 3.4
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 15
+        - X: 98
+          Y: 3.4
+          ZMin: 0
+          ZMax: 5.5
+          Kind: 16
+        - X: 107
+          Y: 0
+          ZMin: 0
+          ZMax: 6
+          Kind: 17
+        - X: 136
+          Y: 0
+          ZMin: 0
+          ZMax: 6
+          Kind: 17
+        - X: 136
+          Y: 1
+          ZMin: 0
+          ZMax: 6
+          Kind: 18
+        - X: 139
+          Y: 1
+          ZMin: 0
+          ZMax: 6
+          Kind: 18
+        - X: 139
+          Y: 2
+          ZMin: 0
+          ZMax: 6
+          Kind: 19
+        - X: 180
+          Y: 2
+          ZMin: 0
+          ZMax: 6
+          Kind: 19
+        Zones:
+        - Name: Chalkboard Tray
+          FromX: -20
+        - Name: Coat Hooks
+          FromX: 30
+        - Name: Open Lockers
+          FromX: 62
+        - Name: Water Fountain
+          FromX: 104
+        - Name: Trophy Case
+          FromX: 139
+        Blocks:
+        - Kind: 12
+          X0: 2.9
+          X1: 4.5
+          Z0: 1.5
+          Z1: 2.1
+          Top0: 3.6
+          Top1: 3.6
+          Hits: 0
+          Heart: 0
+        - Kind: 12
+          X0: 5
+          X1: 6.6
+          Z0: 3.3
+          Z1: 3.9
+          Top0: 3.6
+          Top1: 3.6
+          Hits: 0
+          Heart: 0
+        - Kind: 13
+          X0: 23.6
+          X1: 25.7
+          Z0: 2.7
+          Z1: 4.2
+          Top0: 4.35
+          Top1: 4.35
+          Hits: 3
+          Heart: 1
+        - Kind: 17
+          X0: 35.2
+          X1: 37.1
+          Z0: 0.6
+          Z1: 2.1
+          Top0: 2.7
+          Top1: 2.7
+          Hits: 3
+          Heart: 0
+        - Kind: 15
+          X0: 34
+          X1: 40.2
+          Z0: 4
+          Z1: 5.6
+          Top0: 1.4
+          Top1: 2.7
+          Hits: 0
+          Heart: 0
+        - Kind: 16
+          X0: 40.2
+          X1: 49.8
+          Z0: 4
+          Z1: 5.6
+          Top0: 2.7
+          Top1: 2.7
+          Hits: 0
+          Heart: 0
+        - Kind: 14
+          X0: 41.1
+          X1: 42.3
+          Z0: 0.2
+          Z1: 2.3
+          Top0: 2.25
+          Top1: 2.25
+          Hits: 0
+          Heart: 0
+        - Kind: 17
+          X0: 44.2
+          X1: 46.1
+          Z0: 0.3
+          Z1: 1.8
+          Top0: 2.7
+          Top1: 2.7
+          Hits: 3
+          Heart: 0
+        - Kind: 14
+          X0: 47.5
+          X1: 48.7
+          Z0: 1.4
+          Z1: 3.3
+          Top0: 2.25
+          Top1: 2.25
+          Hits: 0
+          Heart: 0
+        - Kind: 18
+          X0: 71.4
+          X1: 74.2
+          Z0: 3.9
+          Z1: 5.5
+          Top0: 3.4
+          Top1: 4.6
+          Hits: 0
+          Heart: 0
+        - Kind: 19
+          X0: 74.2
+          X1: 92.8
+          Z0: 3.9
+          Z1: 5.5
+          Top0: 4.6
+          Top1: 4.6
+          Hits: 0
+          Heart: 0
+        - Kind: 18
+          X0: 92.8
+          X1: 95.6
+          Z0: 3.9
+          Z1: 5.5
+          Top0: 4.6
+          Top1: 3.4
+          Hits: 0
+          Heart: 0
+        - Kind: 21
+          X0: 112.4
+          X1: 113.7
+          Z0: 1.2
+          Z1: 2.5
+          Top0: 1.35
+          Top1: 1.35
+          Hits: 0
+          Heart: 0
+        - Kind: 20
+          X0: 118
+          X1: 129
+          Z0: 4.3
+          Z1: 6
+          Top0: 1.3
+          Top1: 1.3
+          Hits: 0
+          Heart: 0
+        - Kind: 21
+          X0: 121
+          X1: 122.3
+          Z0: 0.5
+          Z1: 1.8
+          Top0: 1.35
+          Top1: 1.35
+          Hits: 0
+          Heart: 0
+        - Kind: 22
+          X0: 133
+          X1: 134.9
+          Z0: 4
+          Z1: 5.4
+          Top0: 1.4
+          Top1: 1.4
+          Hits: 3
+          Heart: 1
+        - Kind: 23
+          X0: 145.9
+          X1: 150.3
+          Z0: 2.9
+          Z1: 6
+          Top0: 3.3
+          Top1: 3.3
+          Hits: 0
+          Heart: 0
+        - Kind: 23
+          X0: 161.7
+          X1: 166.1
+          Z0: 2.9
+          Z1: 6
+          Top0: 3.3
+          Top1: 3.3
+          Hits: 0
+          Heart: 0
+        Surfaces:
+        - Kind: 2
+          X: 117.4
+          Z: 2.5
+          HalfX: 2.6
+          HalfZ: 1.25
+        - Kind: 2
+          X: 126
+          Z: 2.6
+          HalfX: 1.9
+          HalfZ: 1
+        Pads:
+        - X: 69.9
+          Z: 4.6
+          Half: 0.75
+          Speed: 12.5
+          Late: 0
+        - X: 80.5
+          Z: 1.4
+          Half: 0.75
+          Speed: 12.5
+          Late: 0
+        - X: 115.6
+          Z: 5.1
+          Half: 0.75
+          Speed: 12.5
+          Late: 0
+        - X: 153
+          Z: 0.9
+          Half: 0.75
+          Speed: 12.5
+          Late: 1
+        - X: 159
+          Z: 0.9
+          Half: 0.75
+          Speed: 12.5
+          Late: 1
+        Fans:
+        - Kind: 1
+          X: 72
+          Z: 6.2
+          Reach: 6.2
+          Mouth: 1.2
+          Spread: 1.8
+          Force: -0.8
+          Late: 0
+        - Kind: 1
+          X: 80.5
+          Z: 6.2
+          Reach: 6.2
+          Mouth: 1.2
+          Spread: 1.8
+          Force: -0.8
+          Late: 0
+        - Kind: 1
+          X: 90.6
+          Z: 6.2
+          Reach: 6.2
+          Mouth: 1.2
+          Spread: 1.8
+          Force: 0.9
+          Late: 75
+      Arenas:
+      - Name: Chalk Rail Run
+        LockX: 15
+        ExtraAttackers: 2
+        Waves:
+        - Groups:
+          - Kind: 0
+            BaseCount: 4
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 4
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        - Groups:
+          - Kind: 0
+            BaseCount: 3
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 4
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        Cues:
+        - Kind: 5
+          Wave: 0
+          Delay: 210
+          Every: 480
+          Times: 2
+          Z: 1.9
+        - Kind: 5
+          Wave: 0
+          Delay: 450
+          Every: 480
+          Times: 2
+          Z: 3.5
+        - Kind: 5
+          Wave: 1
+          Delay: 150
+          Every: 420
+          Times: 3
+          Z: 3.5
+      - Name: Coat Hook Ambush
+        LockX: 45
+        ExtraAttackers: 2
+        Waves:
+        - Groups:
+          - Kind: 0
+            BaseCount: 4
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 2
+            Drop: 1
+            X: 0
+            Z: 4.4
+          - Kind: 8
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        - Groups:
+          - Kind: 8
+            BaseCount: 3
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 0
+            BaseCount: 3
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 1
+            Drop: 1
+            X: 0
+            Z: 4.4
+          Helpers: []
+          HelpersEvery: 900
+        Cues: []
+      - Name: Hall Pass Choke
+        LockX: 55
+        ExtraAttackers: 2
+        Waves:
+        - Groups:
+          - Kind: 1
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 0
+            BaseCount: 3
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 8
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 6
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        Cues: []
+      - Name: Locker Troll
+        LockX: 86
+        ExtraAttackers: 1
+        Waves:
+        - Groups:
+          - Kind: 9
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 2
+            Drop: 1
+            X: -1.5
+            Z: 4.3
+          Helpers: []
+          HelpersEvery: 900
+        - Groups:
+          - Kind: 10
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 9
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 2
+            Drop: 1
+            X: -1.5
+            Z: 4.3
+          Helpers: []
+          HelpersEvery: 900
+        Cues: []
+      - Name: Fountain Slip-Up
+        LockX: 118
+        ExtraAttackers: 2
+        Waves:
+        - Groups:
+          - Kind: 6
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 9
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 1
+            Drop: 1
+            X: 2.5
+            Z: 4.7
+          Helpers: []
+          HelpersEvery: 900
+        - Groups:
+          - Kind: 9
+            BaseCount: 3
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 5
+            BaseCount: 2
+            Drop: 1
+            X: 2.5
+            Z: 4.7
+          - Kind: 6
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        Cues: []
+      - Name: Runaway Stampede
+        LockX: 131
+        ExtraAttackers: 1
+        Waves:
+        - Groups:
+          - Kind: 1
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 8
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 6
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers: []
+          HelpersEvery: 900
+        Cues:
+        - Kind: 6
+          Wave: 0
+          Delay: 200
+          Every: 720
+          Times: 4
+          Z: 1.1
+        - Kind: 6
+          Wave: 0
+          Delay: 440
+          Every: 720
+          Times: 4
+          Z: 3.1
+        - Kind: 7
+          Wave: 0
+          Delay: 680
+          Every: 720
+          Times: 3
+          Z: 2.1
+      - Name: The Hall Monitor
+        LockX: 156
+        ExtraAttackers: 1
+        Waves:
+        - Groups:
+          - Kind: 11
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          Helpers:
+          - Kind: 8
+            BaseCount: 2
+            Drop: 0
+            X: 0
+            Z: 0
+          - Kind: 0
+            BaseCount: 1
+            Drop: 0
+            X: 0
+            Z: 0
+          HelpersEvery: 840
+        Cues: []
   enemies:
   - kind: 0
     rig: {fileID: 11400000, guid: 135e8f9a2900d45d8adeb5c0043961f9, type: 2}
     viewPrefab: {fileID: 0}
+    title: 
+    bossFrame: {fileID: 0}
   - kind: 1
     rig: {fileID: 11400000, guid: 42c206a66c3304fe2b84826997ce7dde, type: 2}
     viewPrefab: {fileID: 0}
+    title: 
+    bossFrame: {fileID: 0}
   - kind: 2
     rig: {fileID: 11400000, guid: 96bb762d0a08046c783b10abb53aa041, type: 2}
     viewPrefab: {fileID: 0}
+    title: SCRIBBLE CAT
+    bossFrame: {fileID: 21300000, guid: ab56420a576da46358b46a544723e2b8, type: 3}
   - kind: 3
     rig: {fileID: 11400000, guid: 2313b3f4f760241478dfac3fad7818c7, type: 2}
     viewPrefab: {fileID: 0}
+    title: 
+    bossFrame: {fileID: 0}
   - kind: 4
     rig: {fileID: 11400000, guid: 53a33d9c3b6144007960c5519487bdb1, type: 2}
     viewPrefab: {fileID: 0}
+    title: 
+    bossFrame: {fileID: 0}
   - kind: 5
     rig: {fileID: 11400000, guid: 7bd82bdcee952433ab1a1246af6fc91f, type: 2}
     viewPrefab: {fileID: 0}
+    title: 
+    bossFrame: {fileID: 0}
   - kind: 6
     rig: {fileID: 11400000, guid: fff2b4e9d1c604c5eb4969b27b35aaa9, type: 2}
     viewPrefab: {fileID: 0}
+    title: 
+    bossFrame: {fileID: 0}
   - kind: 7
     rig: {fileID: 11400000, guid: 933dfb57bb5394339bae944a4671e866, type: 2}
     viewPrefab: {fileID: 0}
+    title: CAPTAIN SCRIBBLE
+    bossFrame: {fileID: 0}
+  - kind: 8
+    rig: {fileID: 11400000, guid: e94dc1424e7f8478bb792e3338735bad, type: 2}
+    viewPrefab: {fileID: 0}
+    title: 
+    bossFrame: {fileID: 0}
+  - kind: 9
+    rig: {fileID: 11400000, guid: c790e58d24a69468bb8f6220891fe176, type: 2}
+    viewPrefab: {fileID: 0}
+    title: 
+    bossFrame: {fileID: 0}
+  - kind: 10
+    rig: {fileID: 11400000, guid: 0b3f3dab3a2534e798af371b93483be0, type: 2}
+    viewPrefab: {fileID: 0}
+    title: THE LOCKER TROLL
+    bossFrame: {fileID: 0}
+  - kind: 11
+    rig: {fileID: 11400000, guid: bc50ffb3df6ed4a5ab0e0771bd5098bd, type: 2}
+    viewPrefab: {fileID: 0}
+    title: THE HALL MONITOR
+    bossFrame: {fileID: 21300000, guid: 9c4bfa54c6ad34cddb01ec5cd4a585c1, type: 3}
   art:
     cutout: {fileID: 2100000, guid: 36c48319ed372424e928b00a7ec18b31, type: 2}
     puppet: {fileID: 2100000, guid: 3905c6dbcb16c465780c70fd90817f3a, type: 2}
     diorama:
-      level:
-      - name: DeskA
-        order: 0
-        model: {fileID: 919132149155446097, guid: cf57d4a4e36e044408e02b16c8efb999, type: 3}
-        photo: {fileID: 2800000, guid: c421972fe32d24de2b1cb86187b64090, type: 3}
-        clear: 0
-        block: -1
-        x0: -20
-        x1: -4
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: DeskB
-        order: 0
-        model: {fileID: 919132149155446097, guid: 177793c613d5d4d409735dcc18beb7f1, type: 3}
-        photo: {fileID: 2800000, guid: e7fa6d1efdf0441ff8c3d03677e9696a, type: 3}
-        clear: 0
-        block: -1
-        x0: -4
-        x1: 10
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: DeskC
-        order: 0
-        model: {fileID: 919132149155446097, guid: d4ee94a56c4bb4815890a640d0313103, type: 3}
-        photo: {fileID: 2800000, guid: a9ac28c5d9ade40869c4654388b2d0cd, type: 3}
-        clear: 0
-        block: -1
-        x0: 10
-        x1: 23
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: DeskD
-        order: 0
-        model: {fileID: 919132149155446097, guid: 3da6e5356e82f4b148d848d07c9fb2e9, type: 3}
-        photo: {fileID: 2800000, guid: 18f72e5c5cafc4f90aea2e54a834ca13, type: 3}
-        clear: 0
-        block: -1
-        x0: 23
-        x1: 39
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: Pencil
-        order: 0
-        model: {fileID: 919132149155446097, guid: e96a42f0047a24d64b0e5591c9509246, type: 3}
-        photo: {fileID: 2800000, guid: 5ff61c5a1f14e427c96f0172ffe505a3, type: 3}
-        clear: 0
-        block: -1
-        x0: 6.6
-        x1: 10.6
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: Pads
-        order: 0
-        model: {fileID: 919132149155446097, guid: 4d79df36e3b2842f399f5b0d639fa1aa, type: 3}
-        photo: {fileID: 2800000, guid: 6eaba3b23c4ac4f0ab31a5f44ac488d7, type: 3}
-        clear: 0
-        block: -1
-        x0: 18
-        x1: 23
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: Textbooks
-        order: 0
-        model: {fileID: 919132149155446097, guid: 3157a5d06621340a78645dbcd588381b, type: 3}
-        photo: {fileID: 2800000, guid: d53d6121158944de2998731453d26ce0, type: 3}
-        clear: 0
-        block: -1
-        x0: 23
-        x1: 39
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: Slide
-        order: 0
-        model: {fileID: 919132149155446097, guid: 6032a00892f134cb994a6a5f468a7b6d, type: 3}
-        photo: {fileID: 2800000, guid: 886cca29cf3134aea8cfc31ed3b14d40, type: 3}
-        clear: 0
-        block: -1
-        x0: 39
-        x1: 46
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: RugA
-        order: 0
-        model: {fileID: 919132149155446097, guid: 037d2d2f17b0148279aaf15797769e88, type: 3}
-        photo: {fileID: 2800000, guid: c14ebf3fb3cd74044a5e07f55ca9f1ce, type: 3}
-        clear: 0
-        block: -1
-        x0: 35
-        x1: 54
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: RugB
-        order: 0
-        model: {fileID: 919132149155446097, guid: cf95dd2d6dd03447084a803748256f3e, type: 3}
-        photo: {fileID: 2800000, guid: f406338462b2947a9aae00c1c910bee8, type: 3}
-        clear: 0
-        block: -1
-        x0: 54
-        x1: 69.5
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: RugC
-        order: 0
-        model: {fileID: 919132149155446097, guid: 2dde1f79580284f20b90819d12411e27, type: 3}
-        photo: {fileID: 2800000, guid: 4736a91ec8aa545378412b3b4eb1a5f8, type: 3}
-        clear: 0
-        block: -1
-        x0: 69.5
-        x1: 85
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: BoxesA
-        order: 0
-        model: {fileID: 919132149155446097, guid: d814f18cd9acf48bcba7c432ca99cda3, type: 3}
-        photo: {fileID: 2800000, guid: c9bc160b4d9d84f58a4f6e3e23e1a355, type: 3}
-        clear: 0
-        block: -1
-        x0: 77
-        x1: 81
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: BoxesB
-        order: 0
-        model: {fileID: 919132149155446097, guid: 6bfeee70104be4cfb8eb6491b7a7d30b, type: 3}
-        photo: {fileID: 2800000, guid: 0a13f5ffb39e04dbf9c2756402979b20, type: 3}
-        clear: 0
-        block: -1
-        x0: 81
-        x1: 85
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: SillA
-        order: 0
-        model: {fileID: 919132149155446097, guid: 55b32c7f01c8548dd9283ddb31dbc9de, type: 3}
-        photo: {fileID: 2800000, guid: a8bc4b8fa469e45d490fee2173c9b693, type: 3}
-        clear: 0
-        block: -1
-        x0: 85
-        x1: 99
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: SillB
-        order: 0
-        model: {fileID: 919132149155446097, guid: 91f79a0d2f34842259693eda303383f5, type: 3}
-        photo: {fileID: 2800000, guid: f316e4537d3c34803b634a878c593a2e, type: 3}
-        clear: 0
-        block: -1
-        x0: 99
-        x1: 113
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: Easel
-        order: 0
-        model: {fileID: 919132149155446097, guid: eb1a799c763704a9195366db062b8f55, type: 3}
-        photo: {fileID: 2800000, guid: ebba974990fbe4b41ad0553245294872, type: 3}
-        clear: 0
-        block: -1
-        x0: 113
-        x1: 121
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: PaperOak
-        order: 0
-        model: {fileID: 919132149155446097, guid: efce60fc0a8a441a8a0b1ac8e43f47f9, type: 3}
-        photo: {fileID: 2800000, guid: a131992e7c8f84a03bccfbf0c23beebe, type: 3}
-        clear: 0
-        block: -1
-        x0: 111
-        x1: 122
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: PaperA
-        order: 0
-        model: {fileID: 919132149155446097, guid: 318f5aa3fa2124c0c9e21d60be86db88, type: 3}
-        photo: {fileID: 2800000, guid: 507eb8b12689e41a689ac2dddf186719, type: 3}
-        clear: 0
-        block: -1
-        x0: 121
-        x1: 137
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: PaperB
-        order: 0
-        model: {fileID: 919132149155446097, guid: 5d984c3320a0c47b89471f27a05f8cc2, type: 3}
-        photo: {fileID: 2800000, guid: 1d0dea7525e034fda91aaa892751d631, type: 3}
-        clear: 0
-        block: -1
-        x0: 137
-        x1: 152.2
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: Step
-        order: 0
-        model: {fileID: 919132149155446097, guid: b26016acc5d3b46658df398ad3d223a9, type: 3}
-        photo: {fileID: 2800000, guid: 4afe7408b4d8a4ba58db4bdc1d04f722, type: 3}
-        clear: 0
-        block: -1
-        x0: 149
-        x1: 151
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: OakA
-        order: 0
-        model: {fileID: 919132149155446097, guid: 839cbed2be41841029f7caadd28b92bb, type: 3}
-        photo: {fileID: 2800000, guid: 3cec49d3943a749b0b9d1079d9f9417e, type: 3}
-        clear: 0
-        block: -1
-        x0: 151
-        x1: 168
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: OakB
-        order: 0
-        model: {fileID: 919132149155446097, guid: 0d7ddaa1730754791a244b2ef8817b7e, type: 3}
-        photo: {fileID: 2800000, guid: a6e733184afdc446fa490dec18e18a03, type: 3}
-        clear: 0
-        block: -1
-        x0: 168
-        x1: 185
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: Sketchbook
-        order: 0
-        model: {fileID: 919132149155446097, guid: decf8e67fa9b84a2bb5c0fba83d02d5f, type: 3}
-        photo: {fileID: 2800000, guid: 19ca6e74b055444118bb1d4d1b957a7f, type: 3}
-        clear: 0
-        block: -1
-        x0: 156.5
-        x1: 167.5
-        z: 0
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: Block00
-        order: 1
-        model: {fileID: 919132149155446097, guid: 5397e923a58b84084a8f2bf70e8774d8, type: 3}
-        photo: {fileID: 2800000, guid: e8a1ed9492fed49f582b286e08ec3047, type: 3}
-        clear: 0
-        block: 0
-        x0: 15.7
-        x1: 17.5
-        z: 1.5
-        foot: {x: 16.6, y: 2, z: 1.5}
-        size: {x: 1.8000002, y: 0.3499999, z: 1}
-      - name: Block01
-        order: 1
-        model: {fileID: 919132149155446097, guid: bf04cac9a1d2e4181928bbd8a94456da, type: 3}
-        photo: {fileID: 2800000, guid: 96d0348310df94d4a92ada8a566b04f9, type: 3}
-        clear: 0
-        block: 1
-        x0: 13.2
-        x1: 15
-        z: 4
-        foot: {x: 14.1, y: 2, z: 4}
-        size: {x: 1.8000002, y: 0.3499999, z: 1}
-      - name: Block02
-        order: 3
-        model: {fileID: 919132149155446097, guid: 1e85e289e06d64e31a88b510977649db, type: 3}
-        photo: {fileID: 2800000, guid: ad5b56e7ff67b451d8f861d45ffa5d26, type: 3}
-        clear: 0
-        block: 2
-        x0: 35
-        x1: 37.1
-        z: 1.6500001
-        foot: {x: 36.05, y: 3.2, z: 1.6500001}
-        size: {x: 2.0999985, y: 0.54999995, z: 1.5000001}
-      - name: Block03
-        order: 1
-        model: {fileID: 919132149155446097, guid: cf4c732f9fe214a439b38180df7f9880, type: 3}
-        photo: {fileID: 2800000, guid: 3568d38a84a68451a88e96901354c658, type: 3}
-        clear: 0
-        block: 3
-        x0: 47
-        x1: 50
-        z: 5.35
-        foot: {x: 48.5, y: 0, z: 5.35}
-        size: {x: 3, y: 1.4, z: 1.6999998}
-      - name: Block04
-        order: 1
-        model: {fileID: 919132149155446097, guid: 1f0fff7b04d894e288b93ebc1cec51e4, type: 3}
-        photo: {fileID: 2800000, guid: 1764e64ae8e2e483b9e6ccc204f57084, type: 3}
-        clear: 0
-        block: 4
-        x0: 50
-        x1: 59.5
-        z: 5.35
-        foot: {x: 54.75, y: 0, z: 5.35}
-        size: {x: 9.5, y: 1.4, z: 1.6999998}
-      - name: Block05
-        order: 1
-        model: {fileID: 919132149155446097, guid: 8890a9517713b42599c1cd128e06e05a, type: 3}
-        photo: {fileID: 2800000, guid: 14318d18a8d3e4496962574117d4e347, type: 3}
-        clear: 0
-        block: 5
-        x0: 59.8
-        x1: 60.8
-        z: 1.2
-        foot: {x: 60.3, y: 0, z: 1.2}
-        size: {x: 1, y: 1, z: 1}
-      - name: Block06
-        order: 1
-        model: {fileID: 919132149155446097, guid: 31b3eafef7e4c4c02853ec5ef0b56449, type: 3}
-        photo: {fileID: 2800000, guid: c5988c75d53f043bdb627dadae20a4d2, type: 3}
-        clear: 0
-        block: 6
-        x0: 89.5
-        x1: 90.8
-        z: 2.2
-        foot: {x: 90.15, y: 4, z: 2.2}
-        size: {x: 1.300003, y: 1.3499999, z: 1.1999999}
-      - name: Block07
-        order: 1
-        model: {fileID: 919132149155446097, guid: 9434cdd0a752a46bc96b52ab30c31989, type: 3}
-        photo: {fileID: 2800000, guid: 95e242a6df8eb45629301dcd414e9fce, type: 3}
-        clear: 0
-        block: 7
-        x0: 98
-        x1: 106.4
-        z: 4.7
-        foot: {x: 102.2, y: 4, z: 4.7}
-        size: {x: 8.400002, y: 1.4000001, z: 1.5999999}
-      - name: Block08
-        order: 1
-        model: {fileID: 919132149155446097, guid: ef3097cdb51c0473bac04777c0fdb4c6, type: 3}
-        photo: {fileID: 2800000, guid: 9807b5ec0f3164382a933c9881707cab, type: 3}
-        clear: 0
-        block: 8
-        x0: 97.2
-        x1: 98.4
-        z: 1.25
-        foot: {x: 97.8, y: 4, z: 1.25}
-        size: {x: 1.2000046, y: 1.3499999, z: 1.0999999}
-      - name: Block09
-        order: 1
-        model: {fileID: 919132149155446097, guid: b263166b643d8421ba4911bd388ab351, type: 3}
-        photo: {fileID: 2800000, guid: 7c7363f1965a940ac93cc414b1f7a96c, type: 3}
-        clear: 0
-        block: 9
-        x0: 103.4
-        x1: 104.6
-        z: 2.45
-        foot: {x: 104, y: 4, z: 2.45}
-        size: {x: 1.199997, y: 1.3499999, z: 1.1}
-      - name: Block10
-        order: 1
-        model: {fileID: 919132149155446097, guid: 88b650921ca184843a5e0f328137c5c8, type: 3}
-        photo: {fileID: 2800000, guid: 6e03784ae06f942f7a47c2985807197a, type: 3}
-        clear: 0
-        block: 10
-        x0: 99.95
-        x1: 101.6
-        z: 0.90000004
-        foot: {x: 100.774994, y: 4, z: 0.90000004}
-        size: {x: 1.6500015, y: 0.4499998, z: 1.6}
-      - name: Block11
-        order: 1
-        model: {fileID: 919132149155446097, guid: 3ec189330a5d94ee189fcf2760218ba8, type: 3}
-        photo: {fileID: 2800000, guid: 0d72563234dac417e96145812aadc518, type: 3}
-        clear: 0
-        block: 11
-        x0: 108.75
-        x1: 110.4
-        z: 3.4
-        foot: {x: 109.575, y: 4, z: 3.4}
-        size: {x: 1.6500015, y: 0.4499998, z: 2.2}
-      - name: Block12
-        order: 1
-        model: {fileID: 919132149155446097, guid: 9a503b3b4de1448e392049b9c9a2d26e, type: 3}
-        photo: {fileID: 2800000, guid: 475df1d44c6244e14b7773c6ececaf13, type: 3}
-        clear: 0
-        block: 12
-        x0: 123.8
-        x1: 128.6
-        z: 2.4
-        foot: {x: 126.200005, y: 0.8, z: 2.4}
-        size: {x: 4.800003, y: 0.3, z: 2.3999999}
-      - name: Block13
-        order: 1
-        model: {fileID: 919132149155446097, guid: 36cfca2a9cc644da2b89bd1c1d3ccb21, type: 3}
-        photo: {fileID: 2800000, guid: cac550845fcb64a52885da7fe85368bc, type: 3}
-        clear: 0
-        block: 13
-        x0: 131
-        x1: 133.8
-        z: 5.15
-        foot: {x: 132.4, y: 0.8, z: 5.15}
-        size: {x: 2.800003, y: 1.4000001, z: 1.6999998}
-      - name: Block14
-        order: 1
-        model: {fileID: 919132149155446097, guid: fcf9aa73dc65e4bf1b38305eda7a954d, type: 3}
-        photo: {fileID: 2800000, guid: 0790a79ff329d4cdc849eb9de823299b, type: 3}
-        clear: 0
-        block: 14
-        x0: 133.8
-        x1: 142.2
-        z: 5.15
-        foot: {x: 138, y: 0.8, z: 5.15}
-        size: {x: 8.399994, y: 1.4000001, z: 1.6999998}
-      - name: Block15
-        order: 1
-        model: {fileID: 919132149155446097, guid: ae235ea6cafad4a18a8e21f47135e404, type: 3}
-        photo: {fileID: 2800000, guid: b0afcbb28b2b84a8ea94a2ae212964fc, type: 3}
-        clear: 0
-        block: 15
-        x0: 142.2
-        x1: 145
-        z: 5.15
-        foot: {x: 143.6, y: 0.8, z: 5.15}
-        size: {x: 2.800003, y: 1.4000001, z: 1.6999998}
-      - name: Block16
-        order: 3
-        model: {fileID: 919132149155446097, guid: 3da6e5a085bd84228b75f4a69a4821a3, type: 3}
-        photo: {fileID: 2800000, guid: 10097de5b336243cd8188ec15206ce0c, type: 3}
-        clear: 0
-        block: 16
-        x0: 131.4
-        x1: 133.5
-        z: 1.05
-        foot: {x: 132.45, y: 0.8, z: 1.05}
-        size: {x: 2.100006, y: 0.55, z: 1.5}
-      - name: Block17
-        order: 3
-        model: {fileID: 919132149155446097, guid: 3d0822efd149e4a1387fb67abb688266, type: 3}
-        photo: {fileID: 2800000, guid: 2da446854b4cc4057985318ed939e145, type: 3}
-        clear: 0
-        block: 17
-        x0: 142.8
-        x1: 144.9
-        z: 2.75
-        foot: {x: 143.85, y: 0.8, z: 2.75}
-        size: {x: 2.0999908, y: 0.55, z: 1.5}
-      - name: Block18
-        order: 1
-        model: {fileID: 919132149155446097, guid: b66e13d39dd604590bc73c63fc050175, type: 3}
-        photo: {fileID: 2800000, guid: 31dbbdf5a242c4641a86672885d66d90, type: 3}
-        clear: 0
-        block: 18
-        x0: 151.9
-        x1: 156.3
-        z: 4.45
-        foot: {x: 154.1, y: 1.45, z: 4.45}
-        size: {x: 4.400009, y: 1.3, z: 3.1}
-      - name: Block19
-        order: 1
-        model: {fileID: 919132149155446097, guid: 2479a73eb46d54afcab5848218b4adec, type: 3}
-        photo: {fileID: 2800000, guid: 1774cad88e29e4d019c12a4ee2b51ce1, type: 3}
-        clear: 0
-        block: 19
-        x0: 167.7
-        x1: 172.1
-        z: 4.45
-        foot: {x: 169.9, y: 1.45, z: 4.45}
-        size: {x: 4.400009, y: 1.3, z: 3.1}
-      - name: NotebookA
-        order: 2
-        model: {fileID: 919132149155446097, guid: 585b2b89a8b87491e9fd16170b305072, type: 3}
-        photo: {fileID: 2800000, guid: acac6e9fca451490ba8867a6f0a61359, type: 3}
-        clear: 0
-        block: -1
-        x0: -3.4
-        x1: 17
-        z: 8.2
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: NotebookB
-        order: 2
-        model: {fileID: 919132149155446097, guid: f1cd34264697d435dba9da0d3713d8c1, type: 3}
-        photo: {fileID: 2800000, guid: c6e659cb3b2564ac68cc85c7c651bfea, type: 3}
-        clear: 0
-        block: -1
-        x0: 18.2
-        x1: 38.6
-        z: 8.2
-        foot: {x: 0, y: 0, z: 0}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set00
-        order: 2
-        model: {fileID: 919132149155446097, guid: 1edfa63452d1843d3a1471c14a00fed8, type: 3}
-        photo: {fileID: 2800000, guid: a5ee3a6b5bde94ba8800f0d81bd96ef0, type: 3}
-        clear: 0
-        block: -1
-        x0: -9.95
-        x1: -3.55
-        z: 7.75
-        foot: {x: -6.75, y: 2, z: 7.75}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set01
-        order: 2
-        model: {fileID: 919132149155446097, guid: e7aa6fe0a582647fda2cd3a2192140e0, type: 3}
-        photo: {fileID: 2800000, guid: 0a4824283708d4798840eec1a4410a83, type: 3}
-        clear: 1
-        block: -1
-        x0: 4.3
-        x1: 6.9
-        z: 6.35
-        foot: {x: 5.6, y: 2, z: 6.35}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set02
-        order: 2
-        model: {fileID: 919132149155446097, guid: b66b77f08fca646e79ebb27f04006355, type: 3}
-        photo: {fileID: 2800000, guid: 6e88031baeaab4127be33a7b5d4a6beb, type: 3}
-        clear: 0
-        block: -1
-        x0: 7.2
-        x1: 12
-        z: 6.5
-        foot: {x: 9.6, y: 2, z: 6.5}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set03
-        order: 2
-        model: {fileID: 919132149155446097, guid: 00dbda027c1e9416d8e02fffb2d90843, type: 3}
-        photo: {fileID: 2800000, guid: a1279d2f64367477f91ffee4a6f82ca9, type: 3}
-        clear: 0
-        block: -1
-        x0: -4
-        x1: 0.8
-        z: -1.9
-        foot: {x: -1.6, y: 2, z: -1.9}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set04
-        order: 2
-        model: {fileID: 919132149155446097, guid: 05da7e8dcdc834cef85b4378cd2b6332, type: 3}
-        photo: {fileID: 2800000, guid: 3b9516c5b7c52488687d3db73c760f8c, type: 3}
-        clear: 0
-        block: -1
-        x0: 9
-        x1: 13.8
-        z: -2
-        foot: {x: 11.4, y: 2, z: -2}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set05
-        order: 2
-        model: {fileID: 919132149155446097, guid: 6f2b545503e7e4e99a997753440491a9, type: 3}
-        photo: {fileID: 2800000, guid: 5443a8a110de24060beb1d855ee4a45f, type: 3}
-        clear: 1
-        block: -1
-        x0: 15.3
-        x1: 17.9
-        z: 6.35
-        foot: {x: 16.6, y: 2, z: 6.35}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set06
-        order: 2
-        model: {fileID: 919132149155446097, guid: b4ef0b6102b094d688bd33ba169177c4, type: 3}
-        photo: {fileID: 2800000, guid: 80c33ea09d54b4fd39209294494552b3, type: 3}
-        clear: 0
-        block: -1
-        x0: 14.6
-        x1: 19.4
-        z: -2.2
-        foot: {x: 17, y: 2, z: -2.2}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set07
-        order: 2
-        model: {fileID: 919132149155446097, guid: 8c6e669a21ad747afaaed6f397b2bb57, type: 3}
-        photo: {fileID: 2800000, guid: 2fba7d4a7838d4a81845dc4c6f65decf, type: 3}
-        clear: 1
-        block: -1
-        x0: 23.7
-        x1: 26.3
-        z: 6.4
-        foot: {x: 25, y: 3.2, z: 6.4}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set08
-        order: 2
-        model: {fileID: 919132149155446097, guid: 8e22f807b46fa4822abe8c3baceab615, type: 3}
-        photo: {fileID: 2800000, guid: 26a8c216c01644b5ab9d76f7b0e7434d, type: 3}
-        clear: 0
-        block: -1
-        x0: 30.2
-        x1: 35
-        z: 6.5
-        foot: {x: 32.6, y: 3.2, z: 6.5}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set09
-        order: 2
-        model: {fileID: 919132149155446097, guid: 77bcf7d9c7a474a3a950f116e6ad86ff, type: 3}
-        photo: {fileID: 2800000, guid: ff95ebe9cd67f49b7aa19ce70cf72a37, type: 3}
-        clear: 1
-        block: -1
-        x0: 60.6
-        x1: 62.6
-        z: 6.2
-        foot: {x: 61.6, y: 0, z: 6.2}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set10
-        order: 2
-        model: {fileID: 919132149155446097, guid: f2b2df395476f4697bcbf79c9629d1f4, type: 3}
-        photo: {fileID: 2800000, guid: e06a016ef02b14a89acaeb5ca43dae83, type: 3}
-        clear: 1
-        block: -1
-        x0: 63.9
-        x1: 67.9
-        z: 6.7
-        foot: {x: 65.9, y: 0, z: 6.7}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set11
-        order: 2
-        model: {fileID: 919132149155446097, guid: e33ed1c13663a45c5be74e002a424a11, type: 3}
-        photo: {fileID: 2800000, guid: 61174e6afd5be4a4d820e067b789cf10, type: 3}
-        clear: 1
-        block: -1
-        x0: 67.5
-        x1: 71.5
-        z: 6.7
-        foot: {x: 69.5, y: 0, z: 6.7}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set12
-        order: 2
-        model: {fileID: 919132149155446097, guid: e76c65ed4bee745f4a78e02cfc78c278, type: 3}
-        photo: {fileID: 2800000, guid: 86641a3687b2a41aeb7fa72321173682, type: 3}
-        clear: 1
-        block: -1
-        x0: 71.1
-        x1: 75.1
-        z: 6.7
-        foot: {x: 73.1, y: 0, z: 6.7}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set13
-        order: 2
-        model: {fileID: 919132149155446097, guid: 0d33fba74eaaf4bcf8ff18e243a4c1f6, type: 3}
-        photo: {fileID: 2800000, guid: 0e48b021af10c49ee848e14f5dc2402a, type: 3}
-        clear: 0
-        block: -1
-        x0: 64.3
-        x1: 74.7
-        z: 0.72
-        foot: {x: 69.5, y: 0, z: 0.72}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set14
-        order: 2
-        model: {fileID: 919132149155446097, guid: 09300b3113bc3402e8b634f7450f1507, type: 3}
-        photo: {fileID: 2800000, guid: 0de38a5311d5947eaa6d5bd5a3a295b3, type: 3}
-        clear: 1
-        block: -1
-        x0: 76.8
-        x1: 80.4
-        z: 6.3
-        foot: {x: 78.6, y: 1.3, z: 6.3}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set15
-        order: 2
-        model: {fileID: 919132149155446097, guid: b77a46418c6f64dcbbb80fe0c2e4fa3d, type: 3}
-        photo: {fileID: 2800000, guid: de02b90efd33241768ad1e3501ac8714, type: 3}
-        clear: 0
-        block: -1
-        x0: 53.6
-        x1: 58.4
-        z: -2.2
-        foot: {x: 56, y: -0.08, z: -2.2}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set16
-        order: 2
-        model: {fileID: 919132149155446097, guid: f80a59d7cc46b47f2b63ba2c28b96ce5, type: 3}
-        photo: {fileID: 2800000, guid: 345d3b166f3eb4495b70cc8725385e0f, type: 3}
-        clear: 0
-        block: -1
-        x0: 85.8
-        x1: 91.4
-        z: 7.4
-        foot: {x: 88.6, y: 4, z: 7.4}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set17
-        order: 2
-        model: {fileID: 919132149155446097, guid: 9720fc376a02c41baab9a5241bd17073, type: 3}
-        photo: {fileID: 2800000, guid: 5448a1d40776e4da38586f3269378ce9, type: 3}
-        clear: 1
-        block: -1
-        x0: 91.6
-        x1: 93.6
-        z: 6.2
-        foot: {x: 92.6, y: 4, z: 6.2}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set18
-        order: 2
-        model: {fileID: 919132149155446097, guid: 03c2d0cf5fcf74f94bd74eb07f52c1db, type: 3}
-        photo: {fileID: 2800000, guid: 8691c9373ac8e448b8a71f5a66f7c1d9, type: 3}
-        clear: 0
-        block: -1
-        x0: 108.9
-        x1: 113.7
-        z: 6.3
-        foot: {x: 111.3, y: 4, z: 6.3}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set19
-        order: 2
-        model: {fileID: 919132149155446097, guid: 68fe213cf3506416b94f48d015859397, type: 3}
-        photo: {fileID: 2800000, guid: d176cc2b1f9d34983ba1a227de4e10aa, type: 3}
-        clear: 1
-        block: -1
-        x0: 121.4
-        x1: 124
-        z: 7.2
-        foot: {x: 122.7, y: 0.8, z: 7.2}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set20
-        order: 2
-        model: {fileID: 919132149155446097, guid: a42e5792230c14872b8c89978f72d2cf, type: 3}
-        photo: {fileID: 2800000, guid: 764b61ab76e1b40fb81cc92cfaf09bde, type: 3}
-        clear: 1
-        block: -1
-        x0: 123.3
-        x1: 125.9
-        z: 7
-        foot: {x: 124.6, y: 0.8, z: 7}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set21
-        order: 2
-        model: {fileID: 919132149155446097, guid: 85f9faac98d8a45cba84df9c64299252, type: 3}
-        photo: {fileID: 2800000, guid: 3607d6b4e85644dd4a45455248d38574, type: 3}
-        clear: 1
-        block: -1
-        x0: 127
-        x1: 130.6
-        z: 7
-        foot: {x: 128.8, y: 0.8, z: 7}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set22
-        order: 2
-        model: {fileID: 919132149155446097, guid: 9d7e32751339d48c3911f615c7c33638, type: 3}
-        photo: {fileID: 2800000, guid: c68fc874caebe428281638d42fb58a9f, type: 3}
-        clear: 0
-        block: -1
-        x0: 124.8
-        x1: 129.6
-        z: -2.1
-        foot: {x: 127.2, y: 0.8, z: -2.1}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set23
-        order: 2
-        model: {fileID: 919132149155446097, guid: 9b53e3946702d452194e55479ddc4ff6, type: 3}
-        photo: {fileID: 2800000, guid: 1c281cf25336146d2b19d36c57fe6ee5, type: 3}
-        clear: 0
-        block: -1
-        x0: 134.2
-        x1: 141
-        z: -3.1
-        foot: {x: 137.6, y: 0.83, z: -3.1}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set24
-        order: 2
-        model: {fileID: 919132149155446097, guid: cc42bb7ad4cd740fd8d8f18b1b36f561, type: 3}
-        photo: {fileID: 2800000, guid: 919e9d4c7df1e47a79844edded68bf43, type: 3}
-        clear: 1
-        block: -1
-        x0: 144
-        x1: 146.6
-        z: 7.1
-        foot: {x: 145.3, y: 0.8, z: 7.1}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set25
-        order: 2
-        model: {fileID: 919132149155446097, guid: 517159312127c4a469d816bb7c4cc143, type: 3}
-        photo: {fileID: 2800000, guid: 081a704d7b29d41e487ae1d10ca6e13a, type: 3}
-        clear: 1
-        block: -1
-        x0: 146
-        x1: 149.2
-        z: 6.9
-        foot: {x: 147.6, y: 0.8, z: 6.9}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set26
-        order: 2
-        model: {fileID: 919132149155446097, guid: 0ea66eefa33f84ee6b52d75e6c6e29b7, type: 3}
-        photo: {fileID: 2800000, guid: 0b1afcb3382a143249833c905f1ec4f3, type: 3}
-        clear: 0
-        block: -1
-        x0: 143.6
-        x1: 148.4
-        z: -2
-        foot: {x: 146, y: 0.83, z: -2}
-        size: {x: 0, y: 0, z: 0}
-      - name: Stand
-        order: 2
-        model: {fileID: 919132149155446097, guid: fe1c6226addde401795a725f67f0b097, type: 3}
-        photo: {fileID: 2800000, guid: 331993499e69b457cb08816f5d7628fe, type: 3}
-        clear: 0
-        block: -1
-        x0: 159.2
-        x1: 164.8
-        z: 7.7
-        foot: {x: 162, y: 1.45, z: 7.7}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set28
-        order: 2
-        model: {fileID: 919132149155446097, guid: 18f14be7be3fb4b3993dcf1f9e12f00d, type: 3}
-        photo: {fileID: 2800000, guid: 67b0d5e74e5d14eeeb983b884df29391, type: 3}
-        clear: 1
-        block: -1
-        x0: 156.3
-        x1: 158.9
-        z: 7.5
-        foot: {x: 157.6, y: 1.45, z: 7.5}
-        size: {x: 0, y: 0, z: 0}
-      - name: Set29
-        order: 2
-        model: {fileID: 919132149155446097, guid: c789d8b1639974af18018aff14bc79f1, type: 3}
-        photo: {fileID: 2800000, guid: caa928ab4f3b6481fa2eb8c14831e329, type: 3}
-        clear: 0
-        block: -1
-        x0: 164.9
-        x1: 167.3
-        z: 7.2
-        foot: {x: 166.1, y: 1.45, z: 7.2}
-        size: {x: 0, y: 0, z: 0}
-      - name: Spring
-        order: 3
-        model: {fileID: 919132149155446097, guid: 46cdd09f42fac4d4f8e20b65ec2c5db0, type: 3}
-        photo: {fileID: 2800000, guid: 12cf8667612834ccd9ee5dd99ec78cd3, type: 3}
-        clear: 0
-        block: -1
-        x0: -2
-        x1: 2
-        z: 0
-        foot: {x: 0, y: 0, z: 2.7}
-        size: {x: 0, y: 0, z: 0}
-      - name: PencilCase
-        order: 3
-        model: {fileID: 919132149155446097, guid: 17c94e98c4a8945b491b70977e312413, type: 3}
-        photo: {fileID: 2800000, guid: 95c06fb2f69124eccb3b3683c78c9038, type: 3}
-        clear: 0
-        block: -1
-        x0: -2
-        x1: 2
-        z: 0
-        foot: {x: 0, y: 1, z: 7.7}
-        size: {x: 0, y: 0, z: 0}
-      - name: Broken
-        order: 3
-        model: {fileID: 919132149155446097, guid: 41c490d4f9527407ea7fa088957e44a5, type: 3}
-        photo: {fileID: 2800000, guid: 76806b315bcf642ec8d6c4018a5e4dc1, type: 3}
-        clear: 0
-        block: -1
-        x0: -2
-        x1: 2
-        z: 0
-        foot: {x: 0, y: 0, z: 2}
-        size: {x: 0, y: 0, z: 0}
-      - name: PaperPlane
-        order: 3
-        model: {fileID: 919132149155446097, guid: 5e06b26890c384b4d905f0209f376d32, type: 3}
-        photo: {fileID: 2800000, guid: 451ce142d629b469da7cd6553734e7c9, type: 3}
-        clear: 0
-        block: -1
-        x0: -2
-        x1: 2
-        z: 0
-        foot: {x: 0, y: 0.8, z: 1.7}
-        size: {x: 0, y: 0, z: 0}
-      - name: Fan
-        order: 3
-        model: {fileID: 919132149155446097, guid: 5754fae81fea04b0db93fbb64de5bf02, type: 3}
-        photo: {fileID: 2800000, guid: ae957b6cffe43483c9190c32770c6661, type: 3}
-        clear: 0
-        block: -1
-        x0: -2
-        x1: 2
-        z: 0
-        foot: {x: 0, y: 0, z: 6.8}
-        size: {x: 0, y: 0, z: 0}
-      sunMap: {fileID: 2800000, guid: 0736aee378f4e454f9ed6a6981708ed5, type: 3}
+      levels:
+      - parts:
+        - name: DeskA
+          order: 0
+          model: {fileID: 919132149155446097, guid: cf57d4a4e36e044408e02b16c8efb999, type: 3}
+          photo: {fileID: 2800000, guid: c421972fe32d24de2b1cb86187b64090, type: 3}
+          clear: 0
+          block: -1
+          x0: -20
+          x1: -4
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: DeskB
+          order: 0
+          model: {fileID: 919132149155446097, guid: 177793c613d5d4d409735dcc18beb7f1, type: 3}
+          photo: {fileID: 2800000, guid: e7fa6d1efdf0441ff8c3d03677e9696a, type: 3}
+          clear: 0
+          block: -1
+          x0: -4
+          x1: 10
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: DeskC
+          order: 0
+          model: {fileID: 919132149155446097, guid: d4ee94a56c4bb4815890a640d0313103, type: 3}
+          photo: {fileID: 2800000, guid: a9ac28c5d9ade40869c4654388b2d0cd, type: 3}
+          clear: 0
+          block: -1
+          x0: 10
+          x1: 23
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: DeskD
+          order: 0
+          model: {fileID: 919132149155446097, guid: 3da6e5356e82f4b148d848d07c9fb2e9, type: 3}
+          photo: {fileID: 2800000, guid: 18f72e5c5cafc4f90aea2e54a834ca13, type: 3}
+          clear: 0
+          block: -1
+          x0: 23
+          x1: 39
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: Pencil
+          order: 0
+          model: {fileID: 919132149155446097, guid: e96a42f0047a24d64b0e5591c9509246, type: 3}
+          photo: {fileID: 2800000, guid: 5ff61c5a1f14e427c96f0172ffe505a3, type: 3}
+          clear: 0
+          block: -1
+          x0: 6.6
+          x1: 10.6
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: Pads
+          order: 0
+          model: {fileID: 919132149155446097, guid: 4d79df36e3b2842f399f5b0d639fa1aa, type: 3}
+          photo: {fileID: 2800000, guid: 6eaba3b23c4ac4f0ab31a5f44ac488d7, type: 3}
+          clear: 0
+          block: -1
+          x0: 18
+          x1: 23
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: Textbooks
+          order: 0
+          model: {fileID: 919132149155446097, guid: 3157a5d06621340a78645dbcd588381b, type: 3}
+          photo: {fileID: 2800000, guid: d53d6121158944de2998731453d26ce0, type: 3}
+          clear: 0
+          block: -1
+          x0: 23
+          x1: 39
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: Slide
+          order: 0
+          model: {fileID: 919132149155446097, guid: 6032a00892f134cb994a6a5f468a7b6d, type: 3}
+          photo: {fileID: 2800000, guid: 886cca29cf3134aea8cfc31ed3b14d40, type: 3}
+          clear: 0
+          block: -1
+          x0: 39
+          x1: 46
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: RugA
+          order: 0
+          model: {fileID: 919132149155446097, guid: 037d2d2f17b0148279aaf15797769e88, type: 3}
+          photo: {fileID: 2800000, guid: c14ebf3fb3cd74044a5e07f55ca9f1ce, type: 3}
+          clear: 0
+          block: -1
+          x0: 35
+          x1: 54
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: RugB
+          order: 0
+          model: {fileID: 919132149155446097, guid: cf95dd2d6dd03447084a803748256f3e, type: 3}
+          photo: {fileID: 2800000, guid: f406338462b2947a9aae00c1c910bee8, type: 3}
+          clear: 0
+          block: -1
+          x0: 54
+          x1: 69.5
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: RugC
+          order: 0
+          model: {fileID: 919132149155446097, guid: 2dde1f79580284f20b90819d12411e27, type: 3}
+          photo: {fileID: 2800000, guid: 4736a91ec8aa545378412b3b4eb1a5f8, type: 3}
+          clear: 0
+          block: -1
+          x0: 69.5
+          x1: 85
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: BoxesA
+          order: 0
+          model: {fileID: 919132149155446097, guid: d814f18cd9acf48bcba7c432ca99cda3, type: 3}
+          photo: {fileID: 2800000, guid: c9bc160b4d9d84f58a4f6e3e23e1a355, type: 3}
+          clear: 0
+          block: -1
+          x0: 77
+          x1: 81
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: BoxesB
+          order: 0
+          model: {fileID: 919132149155446097, guid: 6bfeee70104be4cfb8eb6491b7a7d30b, type: 3}
+          photo: {fileID: 2800000, guid: 0a13f5ffb39e04dbf9c2756402979b20, type: 3}
+          clear: 0
+          block: -1
+          x0: 81
+          x1: 85
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: SillA
+          order: 0
+          model: {fileID: 919132149155446097, guid: 55b32c7f01c8548dd9283ddb31dbc9de, type: 3}
+          photo: {fileID: 2800000, guid: a8bc4b8fa469e45d490fee2173c9b693, type: 3}
+          clear: 0
+          block: -1
+          x0: 85
+          x1: 99
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: SillB
+          order: 0
+          model: {fileID: 919132149155446097, guid: 91f79a0d2f34842259693eda303383f5, type: 3}
+          photo: {fileID: 2800000, guid: f316e4537d3c34803b634a878c593a2e, type: 3}
+          clear: 0
+          block: -1
+          x0: 99
+          x1: 113
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: Easel
+          order: 0
+          model: {fileID: 919132149155446097, guid: eb1a799c763704a9195366db062b8f55, type: 3}
+          photo: {fileID: 2800000, guid: ebba974990fbe4b41ad0553245294872, type: 3}
+          clear: 0
+          block: -1
+          x0: 113
+          x1: 121
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: PaperOak
+          order: 0
+          model: {fileID: 919132149155446097, guid: efce60fc0a8a441a8a0b1ac8e43f47f9, type: 3}
+          photo: {fileID: 2800000, guid: a131992e7c8f84a03bccfbf0c23beebe, type: 3}
+          clear: 0
+          block: -1
+          x0: 111
+          x1: 122
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: PaperA
+          order: 0
+          model: {fileID: 919132149155446097, guid: 318f5aa3fa2124c0c9e21d60be86db88, type: 3}
+          photo: {fileID: 2800000, guid: 507eb8b12689e41a689ac2dddf186719, type: 3}
+          clear: 0
+          block: -1
+          x0: 121
+          x1: 137
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: PaperB
+          order: 0
+          model: {fileID: 919132149155446097, guid: 5d984c3320a0c47b89471f27a05f8cc2, type: 3}
+          photo: {fileID: 2800000, guid: 1d0dea7525e034fda91aaa892751d631, type: 3}
+          clear: 0
+          block: -1
+          x0: 137
+          x1: 152.2
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: Step
+          order: 0
+          model: {fileID: 919132149155446097, guid: b26016acc5d3b46658df398ad3d223a9, type: 3}
+          photo: {fileID: 2800000, guid: 4afe7408b4d8a4ba58db4bdc1d04f722, type: 3}
+          clear: 0
+          block: -1
+          x0: 149
+          x1: 151
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: OakA
+          order: 0
+          model: {fileID: 919132149155446097, guid: 839cbed2be41841029f7caadd28b92bb, type: 3}
+          photo: {fileID: 2800000, guid: 3cec49d3943a749b0b9d1079d9f9417e, type: 3}
+          clear: 0
+          block: -1
+          x0: 151
+          x1: 168
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: OakB
+          order: 0
+          model: {fileID: 919132149155446097, guid: 0d7ddaa1730754791a244b2ef8817b7e, type: 3}
+          photo: {fileID: 2800000, guid: a6e733184afdc446fa490dec18e18a03, type: 3}
+          clear: 0
+          block: -1
+          x0: 168
+          x1: 185
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: Sketchbook
+          order: 0
+          model: {fileID: 919132149155446097, guid: decf8e67fa9b84a2bb5c0fba83d02d5f, type: 3}
+          photo: {fileID: 2800000, guid: 19ca6e74b055444118bb1d4d1b957a7f, type: 3}
+          clear: 0
+          block: -1
+          x0: 156.5
+          x1: 167.5
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: Block00
+          order: 1
+          model: {fileID: 919132149155446097, guid: 5397e923a58b84084a8f2bf70e8774d8, type: 3}
+          photo: {fileID: 2800000, guid: e8a1ed9492fed49f582b286e08ec3047, type: 3}
+          clear: 0
+          block: 0
+          x0: 15.7
+          x1: 17.5
+          z: 1.5
+          foot: {x: 16.6, y: 2, z: 1.5}
+          size: {x: 1.8000002, y: 0.3499999, z: 1}
+        - name: Block01
+          order: 1
+          model: {fileID: 919132149155446097, guid: bf04cac9a1d2e4181928bbd8a94456da, type: 3}
+          photo: {fileID: 2800000, guid: 96d0348310df94d4a92ada8a566b04f9, type: 3}
+          clear: 0
+          block: 1
+          x0: 13.2
+          x1: 15
+          z: 4
+          foot: {x: 14.1, y: 2, z: 4}
+          size: {x: 1.8000002, y: 0.3499999, z: 1}
+        - name: Block02
+          order: 3
+          model: {fileID: 919132149155446097, guid: 1e85e289e06d64e31a88b510977649db, type: 3}
+          photo: {fileID: 2800000, guid: ad5b56e7ff67b451d8f861d45ffa5d26, type: 3}
+          clear: 0
+          block: 2
+          x0: 35
+          x1: 37.1
+          z: 1.6500001
+          foot: {x: 36.05, y: 3.2, z: 1.6500001}
+          size: {x: 2.0999985, y: 0.54999995, z: 1.5000001}
+        - name: Block03
+          order: 1
+          model: {fileID: 919132149155446097, guid: cf4c732f9fe214a439b38180df7f9880, type: 3}
+          photo: {fileID: 2800000, guid: 3568d38a84a68451a88e96901354c658, type: 3}
+          clear: 0
+          block: 3
+          x0: 47
+          x1: 50
+          z: 5.35
+          foot: {x: 48.5, y: 0, z: 5.35}
+          size: {x: 3, y: 1.4, z: 1.6999998}
+        - name: Block04
+          order: 1
+          model: {fileID: 919132149155446097, guid: 1f0fff7b04d894e288b93ebc1cec51e4, type: 3}
+          photo: {fileID: 2800000, guid: 1764e64ae8e2e483b9e6ccc204f57084, type: 3}
+          clear: 0
+          block: 4
+          x0: 50
+          x1: 59.5
+          z: 5.35
+          foot: {x: 54.75, y: 0, z: 5.35}
+          size: {x: 9.5, y: 1.4, z: 1.6999998}
+        - name: Block05
+          order: 1
+          model: {fileID: 919132149155446097, guid: 8890a9517713b42599c1cd128e06e05a, type: 3}
+          photo: {fileID: 2800000, guid: 14318d18a8d3e4496962574117d4e347, type: 3}
+          clear: 0
+          block: 5
+          x0: 59.8
+          x1: 60.8
+          z: 1.2
+          foot: {x: 60.3, y: 0, z: 1.2}
+          size: {x: 1, y: 1, z: 1}
+        - name: Block06
+          order: 1
+          model: {fileID: 919132149155446097, guid: 31b3eafef7e4c4c02853ec5ef0b56449, type: 3}
+          photo: {fileID: 2800000, guid: c5988c75d53f043bdb627dadae20a4d2, type: 3}
+          clear: 0
+          block: 6
+          x0: 89.5
+          x1: 90.8
+          z: 2.2
+          foot: {x: 90.15, y: 4, z: 2.2}
+          size: {x: 1.300003, y: 1.3499999, z: 1.1999999}
+        - name: Block07
+          order: 1
+          model: {fileID: 919132149155446097, guid: 9434cdd0a752a46bc96b52ab30c31989, type: 3}
+          photo: {fileID: 2800000, guid: 95e242a6df8eb45629301dcd414e9fce, type: 3}
+          clear: 0
+          block: 7
+          x0: 98
+          x1: 106.4
+          z: 4.7
+          foot: {x: 102.2, y: 4, z: 4.7}
+          size: {x: 8.400002, y: 1.4000001, z: 1.5999999}
+        - name: Block08
+          order: 1
+          model: {fileID: 919132149155446097, guid: ef3097cdb51c0473bac04777c0fdb4c6, type: 3}
+          photo: {fileID: 2800000, guid: 9807b5ec0f3164382a933c9881707cab, type: 3}
+          clear: 0
+          block: 8
+          x0: 97.2
+          x1: 98.4
+          z: 1.25
+          foot: {x: 97.8, y: 4, z: 1.25}
+          size: {x: 1.2000046, y: 1.3499999, z: 1.0999999}
+        - name: Block09
+          order: 1
+          model: {fileID: 919132149155446097, guid: b263166b643d8421ba4911bd388ab351, type: 3}
+          photo: {fileID: 2800000, guid: 7c7363f1965a940ac93cc414b1f7a96c, type: 3}
+          clear: 0
+          block: 9
+          x0: 103.4
+          x1: 104.6
+          z: 2.45
+          foot: {x: 104, y: 4, z: 2.45}
+          size: {x: 1.199997, y: 1.3499999, z: 1.1}
+        - name: Block10
+          order: 1
+          model: {fileID: 919132149155446097, guid: 88b650921ca184843a5e0f328137c5c8, type: 3}
+          photo: {fileID: 2800000, guid: 6e03784ae06f942f7a47c2985807197a, type: 3}
+          clear: 0
+          block: 10
+          x0: 99.95
+          x1: 101.6
+          z: 0.90000004
+          foot: {x: 100.774994, y: 4, z: 0.90000004}
+          size: {x: 1.6500015, y: 0.4499998, z: 1.6}
+        - name: Block11
+          order: 1
+          model: {fileID: 919132149155446097, guid: 3ec189330a5d94ee189fcf2760218ba8, type: 3}
+          photo: {fileID: 2800000, guid: 0d72563234dac417e96145812aadc518, type: 3}
+          clear: 0
+          block: 11
+          x0: 108.75
+          x1: 110.4
+          z: 3.4
+          foot: {x: 109.575, y: 4, z: 3.4}
+          size: {x: 1.6500015, y: 0.4499998, z: 2.2}
+        - name: Block12
+          order: 1
+          model: {fileID: 919132149155446097, guid: 9a503b3b4de1448e392049b9c9a2d26e, type: 3}
+          photo: {fileID: 2800000, guid: 475df1d44c6244e14b7773c6ececaf13, type: 3}
+          clear: 0
+          block: 12
+          x0: 123.8
+          x1: 128.6
+          z: 2.4
+          foot: {x: 126.200005, y: 0.8, z: 2.4}
+          size: {x: 4.800003, y: 0.3, z: 2.3999999}
+        - name: Block13
+          order: 1
+          model: {fileID: 919132149155446097, guid: 36cfca2a9cc644da2b89bd1c1d3ccb21, type: 3}
+          photo: {fileID: 2800000, guid: cac550845fcb64a52885da7fe85368bc, type: 3}
+          clear: 0
+          block: 13
+          x0: 131
+          x1: 133.8
+          z: 5.15
+          foot: {x: 132.4, y: 0.8, z: 5.15}
+          size: {x: 2.800003, y: 1.4000001, z: 1.6999998}
+        - name: Block14
+          order: 1
+          model: {fileID: 919132149155446097, guid: fcf9aa73dc65e4bf1b38305eda7a954d, type: 3}
+          photo: {fileID: 2800000, guid: 0790a79ff329d4cdc849eb9de823299b, type: 3}
+          clear: 0
+          block: 14
+          x0: 133.8
+          x1: 142.2
+          z: 5.15
+          foot: {x: 138, y: 0.8, z: 5.15}
+          size: {x: 8.399994, y: 1.4000001, z: 1.6999998}
+        - name: Block15
+          order: 1
+          model: {fileID: 919132149155446097, guid: ae235ea6cafad4a18a8e21f47135e404, type: 3}
+          photo: {fileID: 2800000, guid: b0afcbb28b2b84a8ea94a2ae212964fc, type: 3}
+          clear: 0
+          block: 15
+          x0: 142.2
+          x1: 145
+          z: 5.15
+          foot: {x: 143.6, y: 0.8, z: 5.15}
+          size: {x: 2.800003, y: 1.4000001, z: 1.6999998}
+        - name: Block16
+          order: 3
+          model: {fileID: 919132149155446097, guid: 3da6e5a085bd84228b75f4a69a4821a3, type: 3}
+          photo: {fileID: 2800000, guid: 10097de5b336243cd8188ec15206ce0c, type: 3}
+          clear: 0
+          block: 16
+          x0: 131.4
+          x1: 133.5
+          z: 1.05
+          foot: {x: 132.45, y: 0.8, z: 1.05}
+          size: {x: 2.100006, y: 0.55, z: 1.5}
+        - name: Block17
+          order: 3
+          model: {fileID: 919132149155446097, guid: 3d0822efd149e4a1387fb67abb688266, type: 3}
+          photo: {fileID: 2800000, guid: 2da446854b4cc4057985318ed939e145, type: 3}
+          clear: 0
+          block: 17
+          x0: 142.8
+          x1: 144.9
+          z: 2.75
+          foot: {x: 143.85, y: 0.8, z: 2.75}
+          size: {x: 2.0999908, y: 0.55, z: 1.5}
+        - name: Block18
+          order: 1
+          model: {fileID: 919132149155446097, guid: b66e13d39dd604590bc73c63fc050175, type: 3}
+          photo: {fileID: 2800000, guid: 31dbbdf5a242c4641a86672885d66d90, type: 3}
+          clear: 0
+          block: 18
+          x0: 151.9
+          x1: 156.3
+          z: 4.45
+          foot: {x: 154.1, y: 1.45, z: 4.45}
+          size: {x: 4.400009, y: 1.3, z: 3.1}
+        - name: Block19
+          order: 1
+          model: {fileID: 919132149155446097, guid: 2479a73eb46d54afcab5848218b4adec, type: 3}
+          photo: {fileID: 2800000, guid: 1774cad88e29e4d019c12a4ee2b51ce1, type: 3}
+          clear: 0
+          block: 19
+          x0: 167.7
+          x1: 172.1
+          z: 4.45
+          foot: {x: 169.9, y: 1.45, z: 4.45}
+          size: {x: 4.400009, y: 1.3, z: 3.1}
+        - name: NotebookA
+          order: 2
+          model: {fileID: 919132149155446097, guid: 585b2b89a8b87491e9fd16170b305072, type: 3}
+          photo: {fileID: 2800000, guid: acac6e9fca451490ba8867a6f0a61359, type: 3}
+          clear: 0
+          block: -1
+          x0: -3.4
+          x1: 17
+          z: 8.2
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: NotebookB
+          order: 2
+          model: {fileID: 919132149155446097, guid: f1cd34264697d435dba9da0d3713d8c1, type: 3}
+          photo: {fileID: 2800000, guid: c6e659cb3b2564ac68cc85c7c651bfea, type: 3}
+          clear: 0
+          block: -1
+          x0: 18.2
+          x1: 38.6
+          z: 8.2
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set00
+          order: 2
+          model: {fileID: 919132149155446097, guid: 1edfa63452d1843d3a1471c14a00fed8, type: 3}
+          photo: {fileID: 2800000, guid: a5ee3a6b5bde94ba8800f0d81bd96ef0, type: 3}
+          clear: 0
+          block: -1
+          x0: -9.95
+          x1: -3.55
+          z: 7.75
+          foot: {x: -6.75, y: 2, z: 7.75}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set01
+          order: 2
+          model: {fileID: 919132149155446097, guid: e7aa6fe0a582647fda2cd3a2192140e0, type: 3}
+          photo: {fileID: 2800000, guid: 0a4824283708d4798840eec1a4410a83, type: 3}
+          clear: 1
+          block: -1
+          x0: 4.3
+          x1: 6.9
+          z: 6.35
+          foot: {x: 5.6, y: 2, z: 6.35}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set02
+          order: 2
+          model: {fileID: 919132149155446097, guid: b66b77f08fca646e79ebb27f04006355, type: 3}
+          photo: {fileID: 2800000, guid: 6e88031baeaab4127be33a7b5d4a6beb, type: 3}
+          clear: 0
+          block: -1
+          x0: 7.2
+          x1: 12
+          z: 6.5
+          foot: {x: 9.6, y: 2, z: 6.5}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set03
+          order: 2
+          model: {fileID: 919132149155446097, guid: 00dbda027c1e9416d8e02fffb2d90843, type: 3}
+          photo: {fileID: 2800000, guid: a1279d2f64367477f91ffee4a6f82ca9, type: 3}
+          clear: 0
+          block: -1
+          x0: -4
+          x1: 0.8
+          z: -1.9
+          foot: {x: -1.6, y: 2, z: -1.9}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set04
+          order: 2
+          model: {fileID: 919132149155446097, guid: 05da7e8dcdc834cef85b4378cd2b6332, type: 3}
+          photo: {fileID: 2800000, guid: 3b9516c5b7c52488687d3db73c760f8c, type: 3}
+          clear: 0
+          block: -1
+          x0: 9
+          x1: 13.8
+          z: -2
+          foot: {x: 11.4, y: 2, z: -2}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set05
+          order: 2
+          model: {fileID: 919132149155446097, guid: 6f2b545503e7e4e99a997753440491a9, type: 3}
+          photo: {fileID: 2800000, guid: 5443a8a110de24060beb1d855ee4a45f, type: 3}
+          clear: 1
+          block: -1
+          x0: 15.3
+          x1: 17.9
+          z: 6.35
+          foot: {x: 16.6, y: 2, z: 6.35}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set06
+          order: 2
+          model: {fileID: 919132149155446097, guid: b4ef0b6102b094d688bd33ba169177c4, type: 3}
+          photo: {fileID: 2800000, guid: 80c33ea09d54b4fd39209294494552b3, type: 3}
+          clear: 0
+          block: -1
+          x0: 14.6
+          x1: 19.4
+          z: -2.2
+          foot: {x: 17, y: 2, z: -2.2}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set07
+          order: 2
+          model: {fileID: 919132149155446097, guid: 8c6e669a21ad747afaaed6f397b2bb57, type: 3}
+          photo: {fileID: 2800000, guid: 2fba7d4a7838d4a81845dc4c6f65decf, type: 3}
+          clear: 1
+          block: -1
+          x0: 23.7
+          x1: 26.3
+          z: 6.4
+          foot: {x: 25, y: 3.2, z: 6.4}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set08
+          order: 2
+          model: {fileID: 919132149155446097, guid: 8e22f807b46fa4822abe8c3baceab615, type: 3}
+          photo: {fileID: 2800000, guid: 26a8c216c01644b5ab9d76f7b0e7434d, type: 3}
+          clear: 0
+          block: -1
+          x0: 30.2
+          x1: 35
+          z: 6.5
+          foot: {x: 32.6, y: 3.2, z: 6.5}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set09
+          order: 2
+          model: {fileID: 919132149155446097, guid: 77bcf7d9c7a474a3a950f116e6ad86ff, type: 3}
+          photo: {fileID: 2800000, guid: ff95ebe9cd67f49b7aa19ce70cf72a37, type: 3}
+          clear: 1
+          block: -1
+          x0: 60.6
+          x1: 62.6
+          z: 6.2
+          foot: {x: 61.6, y: 0, z: 6.2}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set10
+          order: 2
+          model: {fileID: 919132149155446097, guid: f2b2df395476f4697bcbf79c9629d1f4, type: 3}
+          photo: {fileID: 2800000, guid: e06a016ef02b14a89acaeb5ca43dae83, type: 3}
+          clear: 1
+          block: -1
+          x0: 63.9
+          x1: 67.9
+          z: 6.7
+          foot: {x: 65.9, y: 0, z: 6.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set11
+          order: 2
+          model: {fileID: 919132149155446097, guid: e33ed1c13663a45c5be74e002a424a11, type: 3}
+          photo: {fileID: 2800000, guid: 61174e6afd5be4a4d820e067b789cf10, type: 3}
+          clear: 1
+          block: -1
+          x0: 67.5
+          x1: 71.5
+          z: 6.7
+          foot: {x: 69.5, y: 0, z: 6.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set12
+          order: 2
+          model: {fileID: 919132149155446097, guid: e76c65ed4bee745f4a78e02cfc78c278, type: 3}
+          photo: {fileID: 2800000, guid: 86641a3687b2a41aeb7fa72321173682, type: 3}
+          clear: 1
+          block: -1
+          x0: 71.1
+          x1: 75.1
+          z: 6.7
+          foot: {x: 73.1, y: 0, z: 6.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set13
+          order: 2
+          model: {fileID: 919132149155446097, guid: 0d33fba74eaaf4bcf8ff18e243a4c1f6, type: 3}
+          photo: {fileID: 2800000, guid: 0e48b021af10c49ee848e14f5dc2402a, type: 3}
+          clear: 0
+          block: -1
+          x0: 64.3
+          x1: 74.7
+          z: 0.72
+          foot: {x: 69.5, y: 0, z: 0.72}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set14
+          order: 2
+          model: {fileID: 919132149155446097, guid: 09300b3113bc3402e8b634f7450f1507, type: 3}
+          photo: {fileID: 2800000, guid: 0de38a5311d5947eaa6d5bd5a3a295b3, type: 3}
+          clear: 1
+          block: -1
+          x0: 76.8
+          x1: 80.4
+          z: 6.3
+          foot: {x: 78.6, y: 1.3, z: 6.3}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set15
+          order: 2
+          model: {fileID: 919132149155446097, guid: b77a46418c6f64dcbbb80fe0c2e4fa3d, type: 3}
+          photo: {fileID: 2800000, guid: de02b90efd33241768ad1e3501ac8714, type: 3}
+          clear: 0
+          block: -1
+          x0: 53.6
+          x1: 58.4
+          z: -2.2
+          foot: {x: 56, y: -0.08, z: -2.2}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set16
+          order: 2
+          model: {fileID: 919132149155446097, guid: f80a59d7cc46b47f2b63ba2c28b96ce5, type: 3}
+          photo: {fileID: 2800000, guid: 345d3b166f3eb4495b70cc8725385e0f, type: 3}
+          clear: 0
+          block: -1
+          x0: 85.8
+          x1: 91.4
+          z: 7.4
+          foot: {x: 88.6, y: 4, z: 7.4}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set17
+          order: 2
+          model: {fileID: 919132149155446097, guid: 9720fc376a02c41baab9a5241bd17073, type: 3}
+          photo: {fileID: 2800000, guid: 5448a1d40776e4da38586f3269378ce9, type: 3}
+          clear: 1
+          block: -1
+          x0: 91.6
+          x1: 93.6
+          z: 6.2
+          foot: {x: 92.6, y: 4, z: 6.2}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set18
+          order: 2
+          model: {fileID: 919132149155446097, guid: 03c2d0cf5fcf74f94bd74eb07f52c1db, type: 3}
+          photo: {fileID: 2800000, guid: 8691c9373ac8e448b8a71f5a66f7c1d9, type: 3}
+          clear: 0
+          block: -1
+          x0: 108.9
+          x1: 113.7
+          z: 6.3
+          foot: {x: 111.3, y: 4, z: 6.3}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set19
+          order: 2
+          model: {fileID: 919132149155446097, guid: 68fe213cf3506416b94f48d015859397, type: 3}
+          photo: {fileID: 2800000, guid: d176cc2b1f9d34983ba1a227de4e10aa, type: 3}
+          clear: 1
+          block: -1
+          x0: 121.4
+          x1: 124
+          z: 7.2
+          foot: {x: 122.7, y: 0.8, z: 7.2}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set20
+          order: 2
+          model: {fileID: 919132149155446097, guid: a42e5792230c14872b8c89978f72d2cf, type: 3}
+          photo: {fileID: 2800000, guid: 764b61ab76e1b40fb81cc92cfaf09bde, type: 3}
+          clear: 1
+          block: -1
+          x0: 123.3
+          x1: 125.9
+          z: 7
+          foot: {x: 124.6, y: 0.8, z: 7}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set21
+          order: 2
+          model: {fileID: 919132149155446097, guid: 85f9faac98d8a45cba84df9c64299252, type: 3}
+          photo: {fileID: 2800000, guid: 3607d6b4e85644dd4a45455248d38574, type: 3}
+          clear: 1
+          block: -1
+          x0: 127
+          x1: 130.6
+          z: 7
+          foot: {x: 128.8, y: 0.8, z: 7}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set22
+          order: 2
+          model: {fileID: 919132149155446097, guid: 9d7e32751339d48c3911f615c7c33638, type: 3}
+          photo: {fileID: 2800000, guid: c68fc874caebe428281638d42fb58a9f, type: 3}
+          clear: 0
+          block: -1
+          x0: 124.8
+          x1: 129.6
+          z: -2.1
+          foot: {x: 127.2, y: 0.8, z: -2.1}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set23
+          order: 2
+          model: {fileID: 919132149155446097, guid: 9b53e3946702d452194e55479ddc4ff6, type: 3}
+          photo: {fileID: 2800000, guid: 1c281cf25336146d2b19d36c57fe6ee5, type: 3}
+          clear: 0
+          block: -1
+          x0: 134.2
+          x1: 141
+          z: -3.1
+          foot: {x: 137.6, y: 0.83, z: -3.1}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set24
+          order: 2
+          model: {fileID: 919132149155446097, guid: cc42bb7ad4cd740fd8d8f18b1b36f561, type: 3}
+          photo: {fileID: 2800000, guid: 919e9d4c7df1e47a79844edded68bf43, type: 3}
+          clear: 1
+          block: -1
+          x0: 144
+          x1: 146.6
+          z: 7.1
+          foot: {x: 145.3, y: 0.8, z: 7.1}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set25
+          order: 2
+          model: {fileID: 919132149155446097, guid: 517159312127c4a469d816bb7c4cc143, type: 3}
+          photo: {fileID: 2800000, guid: 081a704d7b29d41e487ae1d10ca6e13a, type: 3}
+          clear: 1
+          block: -1
+          x0: 146
+          x1: 149.2
+          z: 6.9
+          foot: {x: 147.6, y: 0.8, z: 6.9}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set26
+          order: 2
+          model: {fileID: 919132149155446097, guid: 0ea66eefa33f84ee6b52d75e6c6e29b7, type: 3}
+          photo: {fileID: 2800000, guid: 0b1afcb3382a143249833c905f1ec4f3, type: 3}
+          clear: 0
+          block: -1
+          x0: 143.6
+          x1: 148.4
+          z: -2
+          foot: {x: 146, y: 0.83, z: -2}
+          size: {x: 0, y: 0, z: 0}
+        - name: Stand
+          order: 2
+          model: {fileID: 919132149155446097, guid: fe1c6226addde401795a725f67f0b097, type: 3}
+          photo: {fileID: 2800000, guid: 331993499e69b457cb08816f5d7628fe, type: 3}
+          clear: 0
+          block: -1
+          x0: 159.2
+          x1: 164.8
+          z: 7.7
+          foot: {x: 162, y: 1.45, z: 7.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set28
+          order: 2
+          model: {fileID: 919132149155446097, guid: 18f14be7be3fb4b3993dcf1f9e12f00d, type: 3}
+          photo: {fileID: 2800000, guid: 67b0d5e74e5d14eeeb983b884df29391, type: 3}
+          clear: 1
+          block: -1
+          x0: 156.3
+          x1: 158.9
+          z: 7.5
+          foot: {x: 157.6, y: 1.45, z: 7.5}
+          size: {x: 0, y: 0, z: 0}
+        - name: Set29
+          order: 2
+          model: {fileID: 919132149155446097, guid: c789d8b1639974af18018aff14bc79f1, type: 3}
+          photo: {fileID: 2800000, guid: caa928ab4f3b6481fa2eb8c14831e329, type: 3}
+          clear: 0
+          block: -1
+          x0: 164.9
+          x1: 167.3
+          z: 7.2
+          foot: {x: 166.1, y: 1.45, z: 7.2}
+          size: {x: 0, y: 0, z: 0}
+        - name: Spring
+          order: 3
+          model: {fileID: 919132149155446097, guid: 46cdd09f42fac4d4f8e20b65ec2c5db0, type: 3}
+          photo: {fileID: 2800000, guid: 12cf8667612834ccd9ee5dd99ec78cd3, type: 3}
+          clear: 0
+          block: -1
+          x0: -2
+          x1: 2
+          z: 0
+          foot: {x: 0, y: 0, z: 2.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: PencilCase
+          order: 3
+          model: {fileID: 919132149155446097, guid: 17c94e98c4a8945b491b70977e312413, type: 3}
+          photo: {fileID: 2800000, guid: 95c06fb2f69124eccb3b3683c78c9038, type: 3}
+          clear: 0
+          block: -1
+          x0: -2
+          x1: 2
+          z: 0
+          foot: {x: 0, y: 1, z: 7.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: Broken
+          order: 3
+          model: {fileID: 919132149155446097, guid: 41c490d4f9527407ea7fa088957e44a5, type: 3}
+          photo: {fileID: 2800000, guid: 76806b315bcf642ec8d6c4018a5e4dc1, type: 3}
+          clear: 0
+          block: -1
+          x0: -2
+          x1: 2
+          z: 0
+          foot: {x: 0, y: 0, z: 2}
+          size: {x: 0, y: 0, z: 0}
+        - name: PaperPlane
+          order: 3
+          model: {fileID: 919132149155446097, guid: 5e06b26890c384b4d905f0209f376d32, type: 3}
+          photo: {fileID: 2800000, guid: 451ce142d629b469da7cd6553734e7c9, type: 3}
+          clear: 0
+          block: -1
+          x0: -2
+          x1: 2
+          z: 0
+          foot: {x: 0, y: 0.8, z: 1.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: Fan
+          order: 3
+          model: {fileID: 919132149155446097, guid: 5754fae81fea04b0db93fbb64de5bf02, type: 3}
+          photo: {fileID: 2800000, guid: ae957b6cffe43483c9190c32770c6661, type: 3}
+          clear: 0
+          block: -1
+          x0: -2
+          x1: 2
+          z: 0
+          foot: {x: 0, y: 0, z: 6.8}
+          size: {x: 0, y: 0, z: 0}
+        sunMap: {fileID: 2800000, guid: 0736aee378f4e454f9ed6a6981708ed5, type: 3}
+        sunRect:
+          serializedVersion: 2
+          x: -20
+          y: -5.5
+          width: 205
+          height: 12.3
+        backdrops:
+        - {fileID: 2800000, guid: 4f4edf0121a084d6b8dd05e75d8feacb, type: 3}
+        - {fileID: 2800000, guid: 40581308bb6024660a17a9f81b968328, type: 3}
+        - {fileID: 2800000, guid: 08d2723ba404e4d6bb9d42bed1725568, type: 3}
+        - {fileID: 2800000, guid: 11e383753c8bd4bb29445491c097ff88, type: 3}
+        - {fileID: 2800000, guid: 81ea966bd07884199bdadac2c32cab7a, type: 3}
+        wallFrom: []
+        wallAway:
+        - 8
+        - 0
+        - 0
+        - 0
+        - 0
+        treasure: PencilCase
+        treasureSize: {x: 4.2, y: 1.28}
+        cameoAt: 121
+      - parts:
+        - name: TrayA
+          order: 0
+          model: {fileID: 919132149155446097, guid: 0460f42b27c284b62a6c0aaf23e2f1fb, type: 3}
+          photo: {fileID: 2800000, guid: 06e0d9cc2d9b84389ab8ed81380b4744, type: 3}
+          clear: 0
+          block: -1
+          x0: -20.6
+          x1: -9.2
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayB
+          order: 0
+          model: {fileID: 919132149155446097, guid: a5b5ce1377b9d4c3b9c963e179bb4ecf, type: 3}
+          photo: {fileID: 2800000, guid: 5ee1cb10bd3254bf292048f736eb9f5e, type: 3}
+          clear: 0
+          block: -1
+          x0: -9.2
+          x1: 2.3
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayC
+          order: 0
+          model: {fileID: 919132149155446097, guid: 2b67178b66ece4c7398a976ccbee17c6, type: 3}
+          photo: {fileID: 2800000, guid: bee9e9b795c1044c6bd18a297c5ab68e, type: 3}
+          clear: 0
+          block: -1
+          x0: 2.3
+          x1: 14
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayD
+          order: 0
+          model: {fileID: 919132149155446097, guid: d1ab286d8ded14292bfef06df7151fd7, type: 3}
+          photo: {fileID: 2800000, guid: fc6aa180329be4ff4bf4cad1bfd2fe79, type: 3}
+          clear: 0
+          block: -1
+          x0: 14
+          x1: 26
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayLedge
+          order: 0
+          model: {fileID: 919132149155446097, guid: 2c198ff52f3f5488e93ab73618f09a13, type: 3}
+          photo: {fileID: 2800000, guid: 0a09acb43aa5e4d88af39ae2e7c08d87, type: 3}
+          clear: 0
+          block: -1
+          x0: 20
+          x1: 33
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayRamp
+          order: 0
+          model: {fileID: 919132149155446097, guid: 8ea1458fd7ae34f3c9760983967bfa49, type: 3}
+          photo: {fileID: 2800000, guid: 66ceaeaa41edd4e1fa8650d2c817a5b5, type: 3}
+          clear: 0
+          block: -1
+          x0: 26
+          x1: 33
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBoardA
+          order: 2
+          model: {fileID: 919132149155446097, guid: 5a12926a119fd4a8e90f2d69bc22f12a, type: 3}
+          photo: {fileID: 2800000, guid: 44eb62e2f02c74bb99ed9e5c688261c1, type: 3}
+          clear: 0
+          block: -1
+          x0: -20.6
+          x1: -9
+          z: 4.95
+          foot: {x: -14.8, y: 3, z: 4.95}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBoardB
+          order: 2
+          model: {fileID: 919132149155446097, guid: 4d915232e39884e008fd1b61f415dfca, type: 3}
+          photo: {fileID: 2800000, guid: c4fa52939d9d9473faa25ed62d46c893, type: 3}
+          clear: 0
+          block: -1
+          x0: -9
+          x1: 2
+          z: 4.95
+          foot: {x: -3.5, y: 3, z: 4.95}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBoardC
+          order: 2
+          model: {fileID: 919132149155446097, guid: 9181896f44d3b41209ffe1414fba51af, type: 3}
+          photo: {fileID: 2800000, guid: 3ef7e6be7a6574e288ee5bcb1994d20c, type: 3}
+          clear: 0
+          block: -1
+          x0: 2
+          x1: 13
+          z: 4.95
+          foot: {x: 7.5, y: 3, z: 4.95}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBoardD
+          order: 2
+          model: {fileID: 919132149155446097, guid: e9cf7b1032547433a8547824f5a19ff1, type: 3}
+          photo: {fileID: 2800000, guid: 06d9e032fc2f3478ea7caddbc32d4f9a, type: 3}
+          clear: 0
+          block: -1
+          x0: 13
+          x1: 23.8
+          z: 4.95
+          foot: {x: 18.4, y: 3, z: 4.95}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayDoor
+          order: 2
+          model: {fileID: 919132149155446097, guid: 340f2b09f3d0e42b1af33d80743b5366, type: 3}
+          photo: {fileID: 2800000, guid: 76575ee50b83e46de9444552d427d174, type: 3}
+          clear: 0
+          block: -1
+          x0: 23.8
+          x1: 26
+          z: 5.05
+          foot: {x: 24.9, y: 1.06, z: 5.05}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayCorner
+          order: 2
+          model: {fileID: 919132149155446097, guid: ab8aae3eb18ee4558b6dbdf4216f6044, type: 3}
+          photo: {fileID: 2800000, guid: 02ed72d91859b42db99b539cb25511b8, type: 3}
+          clear: 0
+          block: -1
+          x0: 30
+          x1: 34.2
+          z: 9.1
+          foot: {x: 32.1, y: 1.06, z: 9.1}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBits01
+          order: 0
+          model: {fileID: 919132149155446097, guid: 6d1c354a70d214f7a80b5a12101dfdd5, type: 3}
+          photo: {fileID: 2800000, guid: 645741169fc1b4a91a43e480bf9e1e13, type: 3}
+          clear: 0
+          block: -1
+          x0: -7.3
+          x1: -5.3
+          z: 0.84
+          foot: {x: -6.3, y: 3, z: 0.84}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBits02
+          order: 2
+          model: {fileID: 919132149155446097, guid: cfe001819234645208ebe68b3ad54a1b, type: 3}
+          photo: {fileID: 2800000, guid: 1b16840ed85af4259bdcf65f6b9a06eb, type: 3}
+          clear: 0
+          block: -1
+          x0: 0.3
+          x1: 2.3
+          z: 4.62
+          foot: {x: 1.3, y: 3, z: 4.62}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBits03
+          order: 2
+          model: {fileID: 919132149155446097, guid: 40d01fed50a274a42aba332e950b4612, type: 3}
+          photo: {fileID: 2800000, guid: 260bc103ae24a4560b53f40bbe6b4ff3, type: 3}
+          clear: 0
+          block: -1
+          x0: 6.6
+          x1: 8.6
+          z: 4.62
+          foot: {x: 7.6, y: 3, z: 4.62}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBits04
+          order: 0
+          model: {fileID: 919132149155446097, guid: 2a8b982f9fd9f4a38b08be82a0eb1142, type: 3}
+          photo: {fileID: 2800000, guid: 3106bfd9b4dc24f52810b3c7dd2048ad, type: 3}
+          clear: 0
+          block: -1
+          x0: 8.3
+          x1: 10.3
+          z: 0.86
+          foot: {x: 9.3, y: 3, z: 0.86}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBits05
+          order: 2
+          model: {fileID: 919132149155446097, guid: ed86127622abe428c97c2fb3745d5934, type: 3}
+          photo: {fileID: 2800000, guid: 6c85dd16178274bb59c83429e8c00c4d, type: 3}
+          clear: 0
+          block: -1
+          x0: 11.4
+          x1: 13.4
+          z: 4.85
+          foot: {x: 12.4, y: 3, z: 4.85}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBits06
+          order: 0
+          model: {fileID: 919132149155446097, guid: e5e814210ea104e108e149d97492aea0, type: 3}
+          photo: {fileID: 2800000, guid: f046369c10aad4cc9bc1b2e95b902089, type: 3}
+          clear: 0
+          block: -1
+          x0: 14.9
+          x1: 16.9
+          z: 0.86
+          foot: {x: 15.9, y: 3, z: 0.86}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBits07
+          order: 2
+          model: {fileID: 919132149155446097, guid: fec6299fd77e648fca4d4ea153e19dce, type: 3}
+          photo: {fileID: 2800000, guid: 64562a94231cd44fbb36936b7e65c6ef, type: 3}
+          clear: 0
+          block: -1
+          x0: 17.6
+          x1: 19.6
+          z: 4.62
+          foot: {x: 18.6, y: 3, z: 4.62}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBits08
+          order: 0
+          model: {fileID: 919132149155446097, guid: 70e5f3b9fe89e411d9289ec4e16b4026, type: 3}
+          photo: {fileID: 2800000, guid: 4c29242c74c6c4af099e6147958073f4, type: 3}
+          clear: 0
+          block: -1
+          x0: 21.4
+          x1: 23.4
+          z: 0.86
+          foot: {x: 22.4, y: 3, z: 0.86}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBits09
+          order: 2
+          model: {fileID: 919132149155446097, guid: cccb58497abad4261a2c098dabbcc04c, type: 3}
+          photo: {fileID: 2800000, guid: c00b0d01f924649ecbfceed0ea8478c8, type: 3}
+          clear: 0
+          block: -1
+          x0: -3
+          x1: -1
+          z: 4.62
+          foot: {x: -2, y: 3, z: 4.62}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrayBits10
+          order: 0
+          model: {fileID: 919132149155446097, guid: 2af96dffd51614b2d845dfe14d5ba3de, type: 3}
+          photo: {fileID: 2800000, guid: acaa06570d32e43118903681e768d2ee, type: 3}
+          clear: 0
+          block: -1
+          x0: -13
+          x1: -11
+          z: 0.86
+          foot: {x: -12, y: 3, z: 0.86}
+          size: {x: 0, y: 0, z: 0}
+        - name: FeltEraser
+          order: 3
+          model: {fileID: 919132149155446097, guid: d50acb9137a4442e8b3c5b80c901af58, type: 3}
+          photo: {fileID: 2800000, guid: 911d9e1602d4c404586c82f8b648add4, type: 3}
+          clear: 0
+          block: -1
+          x0: -2
+          x1: 2
+          z: 0
+          foot: {x: 0, y: 0, z: 2.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: BrokenChalk
+          order: 3
+          model: {fileID: 919132149155446097, guid: 19c9c5433eaab49e0b1feeaa921394c4, type: 3}
+          photo: {fileID: 2800000, guid: 3ea9f20cc942e44f29c29c27c6bf002a, type: 3}
+          clear: 0
+          block: -1
+          x0: -2
+          x1: 2
+          z: 0
+          foot: {x: 0, y: 0, z: 2.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksBenchA
+          order: 0
+          model: {fileID: 919132149155446097, guid: 3f94f697e12924e6dab9ebb95ec476dc, type: 3}
+          photo: {fileID: 2800000, guid: 803745b60fabf4d50b1ca62391a400e2, type: 3}
+          clear: 0
+          block: -1
+          x0: 33
+          x1: 48
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksBenchB
+          order: 0
+          model: {fileID: 919132149155446097, guid: 9c835449497e74726b768967fff5c0b9, type: 3}
+          photo: {fileID: 2800000, guid: 6f7d094cc2fac445c96e1ede0d640884, type: 3}
+          clear: 0
+          block: -1
+          x0: 48
+          x1: 62
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksChessBox
+          order: 0
+          model: {fileID: 919132149155446097, guid: ba85a3c5f366147239ec4e2a45c4c6c2, type: 3}
+          photo: {fileID: 2800000, guid: 7c41b09be537d4449aa8b8120134e1e5, type: 3}
+          clear: 0
+          block: -1
+          x0: 58.5
+          x1: 62
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksWallA
+          order: 2
+          model: {fileID: 919132149155446097, guid: 9b17654e61b1642cca946da359b4b5e6, type: 3}
+          photo: {fileID: 2800000, guid: 45194e318c20f4621b366fc4c87c92ea, type: 3}
+          clear: 0
+          block: -1
+          x0: 33
+          x1: 47.9
+          z: 9.4
+          foot: {x: 40.45, y: 1.4, z: 9.3}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksWallB
+          order: 2
+          model: {fileID: 919132149155446097, guid: 76cf1d8b707a448829e784cd6b315b4a, type: 3}
+          photo: {fileID: 2800000, guid: ade904e86cd4b433d95fe62f9d726430, type: 3}
+          clear: 0
+          block: -1
+          x0: 47.9
+          x1: 62
+          z: 9.4
+          foot: {x: 54.95, y: 1.4, z: 9.3}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksHook
+          order: 2
+          model: {fileID: 919132149155446097, guid: b1afc137fd6744a91bca4fa353c65f10, type: 3}
+          photo: {fileID: 2800000, guid: a8bf0379a4494429290f8d129972add5, type: 3}
+          clear: 0
+          block: -1
+          x0: 40.9
+          x1: 42.5
+          z: 9
+          foot: {x: 41.7, y: 4.18, z: 8.93}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksPassGreen
+          order: 2
+          model: {fileID: 919132149155446097, guid: f18ad4e064a8b4f41990e5350903c728, type: 3}
+          photo: {fileID: 2800000, guid: 715f33659d41b4566b22919af9ff32d7, type: 3}
+          clear: 0
+          block: -1
+          x0: 33.6
+          x1: 35.4
+          z: 8.9
+          foot: {x: 34.5, y: 2.05, z: 8.81}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksPassBlue
+          order: 2
+          model: {fileID: 919132149155446097, guid: 9cf38feb6e54d4d01a28bf91efb44323, type: 3}
+          photo: {fileID: 2800000, guid: 724583c08eeef49ba8228ca1daed934f, type: 3}
+          clear: 0
+          block: -1
+          x0: 41.6
+          x1: 43.4
+          z: 7.9
+          foot: {x: 42.5, y: 2.85, z: 8}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksBagRed
+          order: 2
+          model: {fileID: 919132149155446097, guid: 1f66e6b6f39e04a7d9116b2b745cdcfb, type: 3}
+          photo: {fileID: 2800000, guid: 23329e8ac540a432eb68a8687737564d, type: 3}
+          clear: 0
+          block: -1
+          x0: 34.9
+          x1: 41.1
+          z: 7
+          foot: {x: 38, y: 2.69, z: 8.93}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksCoat
+          order: 2
+          model: {fileID: 919132149155446097, guid: 76c54f4f69c2d4b37af806d936b37587, type: 3}
+          photo: {fileID: 2800000, guid: 6286a921610444d25a46a89aaedd2553, type: 3}
+          clear: 0
+          block: -1
+          x0: 43.4
+          x1: 51
+          z: 8.4
+          foot: {x: 47.2, y: 2.95, z: 8.87}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksBagBlue
+          order: 2
+          model: {fileID: 919132149155446097, guid: 0c6544105e36e408ba2edb917f03f5e1, type: 3}
+          photo: {fileID: 2800000, guid: 5f965d1cf9e9a4e11b5c873dee6f19de, type: 3}
+          clear: 0
+          block: -1
+          x0: 49.95
+          x1: 56.15
+          z: 6
+          foot: {x: 53.05, y: 1.4, z: 7.95}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksBagGreen
+          order: 2
+          model: {fileID: 919132149155446097, guid: 7d97536f2430046bab2ec79a16b27f44, type: 3}
+          photo: {fileID: 2800000, guid: 7413e15be1d9d40a8ad349bf35dbf93d, type: 3}
+          clear: 0
+          block: -1
+          x0: 56.05
+          x1: 62.05
+          z: 7.5
+          foot: {x: 59.05, y: 1.4, z: 9.04}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksBottle
+          order: 2
+          model: {fileID: 919132149155446097, guid: 426b9a2f34a984838b83240d7f323bc4, type: 3}
+          photo: {fileID: 2800000, guid: 6f96558a97af94ccb8dfab0edfacf387, type: 3}
+          clear: 0
+          block: -1
+          x0: 56.1
+          x1: 57.9
+          z: 5.45
+          foot: {x: 57, y: 1.4, z: 5.45}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksScarf
+          order: 2
+          model: {fileID: 919132149155446097, guid: e4a2ddce778dd4778a75027eab3eddd2, type: 3}
+          photo: {fileID: 2800000, guid: 59f2c20f3011b4b4697c7254f70e5237, type: 3}
+          clear: 0
+          block: -1
+          x0: 50.1
+          x1: 58.6
+          z: 0
+          foot: {x: 54.4, y: -2.19, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: HooksPencil
+          order: 2
+          model: {fileID: 919132149155446097, guid: b59946a743389487c996067760b53565, type: 3}
+          photo: {fileID: 2800000, guid: 5c0827f2a98b34bbc9b8920bbf404c66, type: 3}
+          clear: 0
+          block: -1
+          x0: 44.6
+          x1: 48.6
+          z: -0.33
+          foot: {x: 46.6, y: 1.4, z: -0.33}
+          size: {x: 0, y: 0, z: 0}
+        - name: BrokenCards
+          order: 3
+          model: {fileID: 919132149155446097, guid: 7bbe8962154414ec5adaccc0656782f8, type: 3}
+          photo: {fileID: 2800000, guid: 8a3f1bff30ee7450eb5df12f8f5faf0f, type: 3}
+          clear: 0
+          block: -1
+          x0: -1.5
+          x1: 1.5
+          z: 0
+          foot: {x: 0, y: 0, z: 2}
+          size: {x: 0, y: 0, z: 0}
+        - name: LockersFloorA
+          order: 0
+          model: {fileID: 919132149155446097, guid: d637a239d7f2743b68d2a7b1ce59b047, type: 3}
+          photo: {fileID: 2800000, guid: 388de56e10a8c4afbb4c539d0b342dcf, type: 3}
+          clear: 0
+          block: -1
+          x0: 62
+          x1: 74
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: LockersBackA
+          order: 2
+          model: {fileID: 919132149155446097, guid: 59b747954a87f49989db9485196c6f7d, type: 3}
+          photo: {fileID: 2800000, guid: c86852fbd7191479a8647dc704e7068e, type: 3}
+          clear: 0
+          block: -1
+          x0: 62
+          x1: 74
+          z: 6.2
+          foot: {x: 68, y: 3.4, z: 6.2}
+          size: {x: 0, y: 0, z: 0}
+        - name: LockersFloorB
+          order: 0
+          model: {fileID: 919132149155446097, guid: 98f8cbaf27788422f96f24dfc427a0ce, type: 3}
+          photo: {fileID: 2800000, guid: 4349e2789d4d1484cbc992ab1c9dd774, type: 3}
+          clear: 0
+          block: -1
+          x0: 74
+          x1: 86
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: LockersBackB
+          order: 2
+          model: {fileID: 919132149155446097, guid: 8e3bc1d53d9574a19847a4a645990923, type: 3}
+          photo: {fileID: 2800000, guid: 0cd3b8c01c01448a68209b5587ad6633, type: 3}
+          clear: 0
+          block: -1
+          x0: 74
+          x1: 86
+          z: 6.2
+          foot: {x: 80, y: 3.4, z: 6.2}
+          size: {x: 0, y: 0, z: 0}
+        - name: LockersFloorC
+          order: 0
+          model: {fileID: 919132149155446097, guid: be63032f5993e452bbbd2e42b59fdbf1, type: 3}
+          photo: {fileID: 2800000, guid: 2cc4d19e4eed443988aaa522cd3d99ce, type: 3}
+          clear: 0
+          block: -1
+          x0: 86
+          x1: 98
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: LockersBackC
+          order: 2
+          model: {fileID: 919132149155446097, guid: 108d6a0b48887422aa9035f97232c6d4, type: 3}
+          photo: {fileID: 2800000, guid: 0ed6aa659d4f5496faaa2fbbf8fbbf66, type: 3}
+          clear: 0
+          block: -1
+          x0: 86
+          x1: 98
+          z: 6.2
+          foot: {x: 92, y: 3.4, z: 6.2}
+          size: {x: 0, y: 0, z: 0}
+        - name: LockersSlide
+          order: 0
+          model: {fileID: 919132149155446097, guid: 153089bdc3f404beb8aa8ca589340eed, type: 3}
+          photo: {fileID: 2800000, guid: 504b9711ba1a34f44baffd05da7e9fcb, type: 3}
+          clear: 0
+          block: -1
+          x0: 98
+          x1: 107
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: LockersDoor
+          order: 2
+          model: {fileID: 919132149155446097, guid: 63bc204ea4db943a8ae30e8404b6a2ae, type: 3}
+          photo: {fileID: 2800000, guid: 23331b6c37da14316988bfdb9a2ceb19, type: 3}
+          clear: 0
+          block: -1
+          x0: 98
+          x1: 104
+          z: 6.3
+          foot: {x: 98, y: 3.45, z: 6.3}
+          size: {x: 0, y: 0, z: 0}
+        - name: Magnet
+          order: 3
+          model: {fileID: 919132149155446097, guid: 1cce301eca7e74b8cbc197de03039ba3, type: 3}
+          photo: {fileID: 2800000, guid: 229e4e6ae98d843bdba6c7f5df65ebd4, type: 3}
+          clear: 0
+          block: -1
+          x0: -2
+          x1: 2
+          z: 0
+          foot: {x: 0, y: 0, z: 6.2}
+          size: {x: 0, y: 0, z: 0}
+        - name: FountainFloorA
+          order: 0
+          model: {fileID: 919132149155446097, guid: 948d18d2ab13245f6974eb939b95c10a, type: 3}
+          photo: {fileID: 2800000, guid: 0a74a95f7d02440e1871f3c39933e358, type: 3}
+          clear: 0
+          block: -1
+          x0: 94
+          x1: 109
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: FountainFloorB
+          order: 0
+          model: {fileID: 919132149155446097, guid: b69ab185844ca44408bc56afdb630216, type: 3}
+          photo: {fileID: 2800000, guid: 57c150f30b8864186b1a1ab56e9d95ad, type: 3}
+          clear: 0
+          block: -1
+          x0: 109
+          x1: 124
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: FountainFloorC
+          order: 0
+          model: {fileID: 919132149155446097, guid: 89001bf7ed3964a0b863e94b58e77995, type: 3}
+          photo: {fileID: 2800000, guid: c41d75c219ebd454ab89f367597d3dce, type: 3}
+          clear: 0
+          block: -1
+          x0: 124
+          x1: 139
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: FountainStep
+          order: 0
+          model: {fileID: 919132149155446097, guid: e8dbfafdd3a7143e3a4bc7a282d2b36e, type: 3}
+          photo: {fileID: 2800000, guid: ce38163e1b1334d6ca9ef8949201d2e4, type: 3}
+          clear: 0
+          block: -1
+          x0: 136
+          x1: 139.15
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: FountainWall
+          order: 2
+          model: {fileID: 919132149155446097, guid: ce5933b69f1e34e23ad86d5ca3aa71da, type: 3}
+          photo: {fileID: 2800000, guid: 8503a05071f654880856e20a4a9b5d5f, type: 3}
+          clear: 0
+          block: -1
+          x0: 117.6
+          x1: 130.57
+          z: 8.6
+          foot: {x: 117.6, y: 0, z: 7.9}
+          size: {x: 0, y: 0, z: 0}
+        - name: FountainCabinet
+          order: 2
+          model: {fileID: 919132149155446097, guid: 6b99cfac4daeb4666bd234767cb659d1, type: 3}
+          photo: {fileID: 2800000, guid: 5d609c145d9b448889de3a8616dca28d, type: 3}
+          clear: 0
+          block: -1
+          x0: 118.4
+          x1: 128.6
+          z: 6.14
+          foot: {x: 123.5, y: 0, z: 6.14}
+          size: {x: 0, y: 0, z: 0}
+        - name: FountainLockers
+          order: 2
+          model: {fileID: 919132149155446097, guid: 3cff840a5ca21417abec5b65142f381b, type: 3}
+          photo: {fileID: 2800000, guid: faa1cac853d4f4f9b9a6e367e8a876f8, type: 3}
+          clear: 0
+          block: -1
+          x0: 130.575
+          x1: 138.975
+          z: 7.8
+          foot: {x: 134.775, y: 0, z: 7.8}
+          size: {x: 0, y: 0, z: 0}
+        - name: FountainMop
+          order: 2
+          model: {fileID: 919132149155446097, guid: 41549b36f2cfd4cbf8b52a218ae3501a, type: 3}
+          photo: {fileID: 2800000, guid: a23d2bb4b906c4fa59af1f00b1bfa74e, type: 3}
+          clear: 0
+          block: -1
+          x0: 104
+          x1: 118
+          z: 7.45
+          foot: {x: 111, y: 0, z: 7.45}
+          size: {x: 0, y: 0, z: 0}
+        - name: FountainCap
+          order: 2
+          model: {fileID: 919132149155446097, guid: 9b43772bd9a5b40f196ed1d36101c9c7, type: 3}
+          photo: {fileID: 2800000, guid: 9099310661c454128925848e54731f4c, type: 3}
+          clear: 0
+          block: -1
+          x0: 112.96
+          x1: 117.76
+          z: 7.95
+          foot: {x: 115.36, y: 0, z: 7.95}
+          size: {x: 0, y: 0, z: 0}
+        - name: FountainSneaker
+          order: 2
+          model: {fileID: 919132149155446097, guid: 4f665885d98d44931b69e987712a0afb, type: 3}
+          photo: {fileID: 2800000, guid: e0a16d29fca9d4a379a69f471541bdd4, type: 3}
+          clear: 0
+          block: -1
+          x0: 130.65
+          x1: 135.85
+          z: 7.04
+          foot: {x: 133.25, y: 0, z: 7.04}
+          size: {x: 0, y: 0, z: 0}
+        - name: FountainPencil
+          order: 2
+          model: {fileID: 919132149155446097, guid: 122bcfca2cdc44339a6d026067bdd892, type: 3}
+          photo: {fileID: 2800000, guid: cd2d1595b0bbf48ba909a4b35e6eddc4, type: 3}
+          clear: 0
+          block: -1
+          x0: 122.9
+          x1: 126.9
+          z: -0.98
+          foot: {x: 124.9, y: 0, z: -0.98}
+          size: {x: 0, y: 0, z: 0}
+        - name: BrokenMilk
+          order: 3
+          model: {fileID: 919132149155446097, guid: 59020dbe7246b415688c6e38e7756275, type: 3}
+          photo: {fileID: 2800000, guid: 312096bd749244305909166802830b5e, type: 3}
+          clear: 0
+          block: -1
+          x0: -2
+          x1: 2
+          z: 0
+          foot: {x: 0, y: 0, z: 2}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrophyBenchA
+          order: 0
+          model: {fileID: 919132149155446097, guid: 822f14faa26b14a6cbec64a7e4fb3998, type: 3}
+          photo: {fileID: 2800000, guid: 762665c562bb2417299577d172751fc4, type: 3}
+          clear: 0
+          block: -1
+          x0: 139
+          x1: 149
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrophyBenchB
+          order: 0
+          model: {fileID: 919132149155446097, guid: d6d0dc64b826641f08ad614b9ab9dd9f, type: 3}
+          photo: {fileID: 2800000, guid: 16e802e1f257a4b94bdd774aece6685d, type: 3}
+          clear: 0
+          block: -1
+          x0: 149
+          x1: 163
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrophyBenchC
+          order: 0
+          model: {fileID: 919132149155446097, guid: aa96b3062299945339816b01ce4fe391, type: 3}
+          photo: {fileID: 2800000, guid: 1353b80ac997e410e89e578ab9252382, type: 3}
+          clear: 0
+          block: -1
+          x0: 163
+          x1: 172
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrophyBenchD
+          order: 0
+          model: {fileID: 919132149155446097, guid: d4b96a30b549a4793a3a3427af048e3e, type: 3}
+          photo: {fileID: 2800000, guid: ec5facd6af8694b5193e7dd17d159929, type: 3}
+          clear: 0
+          block: -1
+          x0: 172
+          x1: 180
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrophyFloor
+          order: 0
+          model: {fileID: 919132149155446097, guid: e792f5be7270e4086893c56eaee6c1d2, type: 3}
+          photo: {fileID: 2800000, guid: f3ee639c94740457a961c11d880b73ae, type: 3}
+          clear: 0
+          block: -1
+          x0: 139
+          x1: 149.5
+          z: 0
+          foot: {x: 0, y: 0, z: 0}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrophyCase
+          order: 2
+          model: {fileID: 919132149155446097, guid: b5ddc2ef787b348a089955157ca320ed, type: 3}
+          photo: {fileID: 2800000, guid: 5c08befa1c5474fd9a208e8975a8d8e3, type: 3}
+          clear: 0
+          block: -1
+          x0: 142.6
+          x1: 169.4
+          z: 8.72
+          foot: {x: 156, y: 1.955, z: 8.72}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrophyWall
+          order: 2
+          model: {fileID: 919132149155446097, guid: 18dbcf0bf2d59436e8577500ba99c824, type: 3}
+          photo: {fileID: 2800000, guid: 09eb08982faef4ec39975827b6de72be, type: 3}
+          clear: 0
+          block: -1
+          x0: 139
+          x1: 142.6
+          z: 9.34
+          foot: {x: 139, y: 1.955, z: 9.34}
+          size: {x: 0, y: 0, z: 0}
+        - name: Stand
+          order: 2
+          model: {fileID: 919132149155446097, guid: a2c39b59e669040b7893c29ef3521464, type: 3}
+          photo: {fileID: 2800000, guid: 2b0c8ef86d9b540a68fedf1f60506b36, type: 3}
+          clear: 0
+          block: -1
+          x0: 153.6
+          x1: 158.4
+          z: 7.7
+          foot: {x: 156, y: 2, z: 7.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrophyLeft
+          order: 2
+          model: {fileID: 919132149155446097, guid: f61b99729dd8c4a86b395666392abbd8, type: 3}
+          photo: {fileID: 2800000, guid: 77a9de44b59b04ad283861465ab6b47f, type: 3}
+          clear: 0
+          block: -1
+          x0: 139.35
+          x1: 145.35
+          z: 7.48
+          foot: {x: 142.35, y: 1.955, z: 7.48}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrophyRight
+          order: 2
+          model: {fileID: 919132149155446097, guid: ff45b927104da49bba9334d34578b963, type: 3}
+          photo: {fileID: 2800000, guid: 59bdfe49c55ec4ea1a60912e75a89147, type: 3}
+          clear: 0
+          block: -1
+          x0: 166.7
+          x1: 172.1
+          z: 7.7
+          foot: {x: 169.4, y: 1.955, z: 7.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrophyBitsLeft
+          order: 2
+          model: {fileID: 919132149155446097, guid: 539d6e043e3a8447ba79afc626fa30e2, type: 3}
+          photo: {fileID: 2800000, guid: 538d8308abafa4a418a9c8b27a4545d1, type: 3}
+          clear: 0
+          block: -1
+          x0: 150.9
+          x1: 153.7
+          z: 7.4
+          foot: {x: 152.3, y: 1.955, z: 7.4}
+          size: {x: 0, y: 0, z: 0}
+        - name: TrophyWhistle
+          order: 2
+          model: {fileID: 919132149155446097, guid: e527eda51215042be986c960a57eff03, type: 3}
+          photo: {fileID: 2800000, guid: 37e7294733e344dc5962405b755bdc11, type: 3}
+          clear: 0
+          block: -1
+          x0: 156.7
+          x1: 161.9
+          z: 7.72
+          foot: {x: 159.3, y: 1.955, z: 7.72}
+          size: {x: 0, y: 0, z: 0}
+        - name: HallPass
+          order: 3
+          model: {fileID: 919132149155446097, guid: 62b4937deab2743d1b2609ba8d245dea, type: 3}
+          photo: {fileID: 2800000, guid: 87a201788685a4572b7d0ea333429020, type: 3}
+          clear: 0
+          block: -1
+          x0: -2
+          x1: 2
+          z: 0
+          foot: {x: 0, y: 1, z: 7.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: DetentionSlip
+          order: 3
+          model: {fileID: 919132149155446097, guid: 2716c92401bb046a1905e1a23303e8cf, type: 3}
+          photo: {fileID: 2800000, guid: e7c63ce88f53f4b11a059f0faff2eb0c, type: 3}
+          clear: 0
+          block: -1
+          x0: -2
+          x1: 2
+          z: 0
+          foot: {x: 0, y: 0.8, z: 1.7}
+          size: {x: 0, y: 0, z: 0}
+        - name: Block00
+          order: 1
+          model: {fileID: 919132149155446097, guid: 8f509ae0f8ebd4758b3e21d2a3c27764, type: 3}
+          photo: {fileID: 2800000, guid: f6cbc2005f13b46849e4a1c34f092dcd, type: 3}
+          clear: 0
+          block: 0
+          x0: 2.9
+          x1: 4.5
+          z: 1.8
+          foot: {x: 3.7, y: 3, z: 1.8}
+          size: {x: 1.6, y: 0.6, z: 0.6}
+        - name: Block01
+          order: 1
+          model: {fileID: 919132149155446097, guid: ab7e05144f3904b128e3dd375034d3ee, type: 3}
+          photo: {fileID: 2800000, guid: b0b7be0affdd44399ab6a886cca11a6b, type: 3}
+          clear: 0
+          block: 1
+          x0: 5
+          x1: 6.6
+          z: 3.6
+          foot: {x: 5.8, y: 3, z: 3.6}
+          size: {x: 1.6, y: 0.6, z: 0.6}
+        - name: Block02
+          order: 3
+          model: {fileID: 919132149155446097, guid: 0b5a85d54a2694033adb6a96612b8c6c, type: 3}
+          photo: {fileID: 2800000, guid: 52a647aa3785b4fdead7e2bc6730b1f4, type: 3}
+          clear: 0
+          block: 2
+          x0: 23.6
+          x1: 25.7
+          z: 3.45
+          foot: {x: 24.65, y: 3, z: 3.45}
+          size: {x: 2.1, y: 1.35, z: 1.5}
+        - name: Block03
+          order: 3
+          model: {fileID: 919132149155446097, guid: f687c5bb994804899bc4575c7a9805bd, type: 3}
+          photo: {fileID: 2800000, guid: a724880ad69294d1dac0e5285aeab603, type: 3}
+          clear: 0
+          block: 3
+          x0: 35.2
+          x1: 37.1
+          z: 1.35
+          foot: {x: 36.15, y: 1.4, z: 1.35}
+          size: {x: 1.9, y: 1.3, z: 1.5}
+        - name: Block04
+          order: 1
+          model: {fileID: 919132149155446097, guid: a80d0d4aa43c94931ad40c2acf43c3e6, type: 3}
+          photo: {fileID: 2800000, guid: 0a2393d5107bb413591e59ee01b965df, type: 3}
+          clear: 0
+          block: 4
+          x0: 34
+          x1: 40.2
+          z: 4.8
+          foot: {x: 37.1, y: 1.4, z: 4.8}
+          size: {x: 6.2, y: 1.3, z: 1.6}
+        - name: Block05
+          order: 1
+          model: {fileID: 919132149155446097, guid: de0dddb4058e74140bbc47ed9f139397, type: 3}
+          photo: {fileID: 2800000, guid: f3f80fe2a690649d992641e470060538, type: 3}
+          clear: 0
+          block: 5
+          x0: 40.2
+          x1: 49.8
+          z: 4.8
+          foot: {x: 45, y: 1.4, z: 4.8}
+          size: {x: 9.6, y: 1.3, z: 1.6}
+        - name: Block06
+          order: 1
+          model: {fileID: 919132149155446097, guid: c027db248a86e40a4b88c4970904a3bf, type: 3}
+          photo: {fileID: 2800000, guid: 9feb20095bd514fd891c2eb71bb53f9e, type: 3}
+          clear: 0
+          block: 6
+          x0: 41.1
+          x1: 42.3
+          z: 1.25
+          foot: {x: 41.7, y: 1.4, z: 1.25}
+          size: {x: 1.2, y: 0.85, z: 2.1}
+        - name: Block07
+          order: 3
+          model: {fileID: 919132149155446097, guid: 19ccccad84c8b462b8b294201f8bf124, type: 3}
+          photo: {fileID: 2800000, guid: 88bde48f378694235ad6781bfcbd92cc, type: 3}
+          clear: 0
+          block: 7
+          x0: 44.2
+          x1: 46.1
+          z: 1.05
+          foot: {x: 45.15, y: 1.4, z: 1.05}
+          size: {x: 1.9, y: 1.3, z: 1.5}
+        - name: Block08
+          order: 1
+          model: {fileID: 919132149155446097, guid: 2b061d69638594aedaa83e5a3111b45c, type: 3}
+          photo: {fileID: 2800000, guid: 592d8429594be4e239cd7200b4175696, type: 3}
+          clear: 0
+          block: 8
+          x0: 47.5
+          x1: 48.7
+          z: 2.35
+          foot: {x: 48.1, y: 1.4, z: 2.35}
+          size: {x: 1.2, y: 0.85, z: 1.9}
+        - name: Block09
+          order: 1
+          model: {fileID: 919132149155446097, guid: f8df28e7e85dd42699c02fdd4f1d5124, type: 3}
+          photo: {fileID: 2800000, guid: fc76c883a91fc415299790d1f3964265, type: 3}
+          clear: 0
+          block: 9
+          x0: 71.4
+          x1: 74.2
+          z: 4.7
+          foot: {x: 72.8, y: 3.4, z: 4.7}
+          size: {x: 2.8, y: 1.2, z: 1.6}
+        - name: Block10
+          order: 1
+          model: {fileID: 919132149155446097, guid: 8d9a877cbfc26489492a459920261006, type: 3}
+          photo: {fileID: 2800000, guid: 8499059efe38045a8bb8c21e731a45db, type: 3}
+          clear: 0
+          block: 10
+          x0: 74.2
+          x1: 92.8
+          z: 4.7
+          foot: {x: 83.5, y: 3.4, z: 4.7}
+          size: {x: 18.6, y: 1.2, z: 1.6}
+        - name: Block11
+          order: 1
+          model: {fileID: 919132149155446097, guid: 5660d4e526d494c918d63d8a3420bfab, type: 3}
+          photo: {fileID: 2800000, guid: 16115d3ca68474f5d9ee7e1cd693ea7c, type: 3}
+          clear: 0
+          block: 11
+          x0: 92.8
+          x1: 95.6
+          z: 4.7
+          foot: {x: 94.2, y: 3.4, z: 4.7}
+          size: {x: 2.8, y: 1.2, z: 1.6}
+        - name: Block12
+          order: 1
+          model: {fileID: 919132149155446097, guid: 8f363819196944e9bb46567e1379244e, type: 3}
+          photo: {fileID: 2800000, guid: 5a7957e5cce914db193b34609f0f2ea2, type: 3}
+          clear: 0
+          block: 12
+          x0: 112.4
+          x1: 113.7
+          z: 1.85
+          foot: {x: 113.05, y: 0, z: 1.85}
+          size: {x: 1.3, y: 1.35, z: 1.3}
+        - name: Block13
+          order: 1
+          model: {fileID: 919132149155446097, guid: e5661171a55814f7696f4109f6e380fc, type: 3}
+          photo: {fileID: 2800000, guid: b9e2bf732ddf0485fa8a3b807aab079e, type: 3}
+          clear: 0
+          block: 13
+          x0: 118
+          x1: 129
+          z: 5.15
+          foot: {x: 123.5, y: 0, z: 5.15}
+          size: {x: 11, y: 1.3, z: 1.7}
+        - name: Block14
+          order: 1
+          model: {fileID: 919132149155446097, guid: 1447bc2b0a6774139a0445e5377d0b7b, type: 3}
+          photo: {fileID: 2800000, guid: 8a8b9c12370ed4f5e9c8da60384b69fa, type: 3}
+          clear: 0
+          block: 14
+          x0: 121
+          x1: 122.3
+          z: 1.15
+          foot: {x: 121.65, y: 0, z: 1.15}
+          size: {x: 1.3, y: 1.35, z: 1.3}
+        - name: Block15
+          order: 3
+          model: {fileID: 919132149155446097, guid: 79a91cdb2a28f4362be095eaba72cea2, type: 3}
+          photo: {fileID: 2800000, guid: a371539df00a44584af34eefa9d464d0, type: 3}
+          clear: 0
+          block: 15
+          x0: 133
+          x1: 134.9
+          z: 4.7
+          foot: {x: 133.95, y: 0, z: 4.7}
+          size: {x: 1.9, y: 1.4, z: 1.4}
+        - name: Block16
+          order: 1
+          model: {fileID: 919132149155446097, guid: c5503c9f9c27d44098bad93f35cff779, type: 3}
+          photo: {fileID: 2800000, guid: b1f0089b1bb3e4c2e97a6aa1d94b504c, type: 3}
+          clear: 0
+          block: 16
+          x0: 145.9
+          x1: 150.3
+          z: 4.45
+          foot: {x: 148.1, y: 2, z: 4.45}
+          size: {x: 4.4, y: 1.3, z: 3.1}
+        - name: Block17
+          order: 1
+          model: {fileID: 919132149155446097, guid: f64ed7fb6327f437d9f5121e264f67e0, type: 3}
+          photo: {fileID: 2800000, guid: f4362ac33ab1345b39ecf0b0d7ebf46e, type: 3}
+          clear: 0
+          block: 17
+          x0: 161.7
+          x1: 166.1
+          z: 4.45
+          foot: {x: 163.9, y: 2, z: 4.45}
+          size: {x: 4.4, y: 1.3, z: 3.1}
+        sunMap: {fileID: 2800000, guid: d04b119b88f174a2ab87377e0bcf1c40, type: 3}
+        sunRect:
+          serializedVersion: 2
+          x: -20
+          y: -5.5
+          width: 205
+          height: 12.3
+        backdrops:
+        - {fileID: 2800000, guid: ecb3788f325964810baabebac8dfc9a4, type: 3}
+        - {fileID: 2800000, guid: 082e3315053a44f448335e3d60d25bab, type: 3}
+        - {fileID: 2800000, guid: cb6dd9201dc58401388c46ccce8957de, type: 3}
+        - {fileID: 2800000, guid: dcc5737fb88a74f28a532055f7c34379, type: 3}
+        - {fileID: 2800000, guid: b47d30ee051d34d32aebb6720c1f12e8, type: 3}
+        wallFrom:
+        - -20
+        - 31.5
+        - 62
+        - 96
+        - 139
+        wallAway:
+        - 6
+        - 0
+        - 0
+        - 0
+        - 0
+        treasure: HallPass
+        treasureSize: {x: 2.3, y: 1.3}
+        cameoAt: 109.5
       photoGround: {fileID: 2100000, guid: 10d57802bde3d4916a518c2a66a35ccc, type: 2}
       photo: {fileID: 2100000, guid: 89b4681e7fa8d4b36986c85bee3538a6, type: 2}
       photoCard: {fileID: 2100000, guid: 3662d2e6ec2ab4b609dfb77530541889, type: 2}
       backdrop: {fileID: 2100000, guid: 09af781db1a304115a90b0e912119dfd, type: 2}
       edge: {fileID: 2100000, guid: b061a15f99878478b9611f3b4794e8c0, type: 2}
       film: {fileID: 11400000, guid: 0385e94c5439c46d38a8700e651145d1, type: 2}
-      backdrops:
-      - {fileID: 2800000, guid: 4f4edf0121a084d6b8dd05e75d8feacb, type: 3}
-      - {fileID: 2800000, guid: 40581308bb6024660a17a9f81b968328, type: 3}
-      - {fileID: 2800000, guid: 08d2723ba404e4d6bb9d42bed1725568, type: 3}
-      - {fileID: 2800000, guid: 11e383753c8bd4bb29445491c097ff88, type: 3}
-      - {fileID: 2800000, guid: 81ea966bd07884199bdadac2c32cab7a, type: 3}
       finishes:
       - {fileID: 2100000, guid: a4b8c0c0a42b2498a9b14482ca4db824, type: 2}
       - {fileID: 2100000, guid: 860f74260652f4f5998860f5828878ee, type: 2}
@@ -2551,18 +4913,18 @@ MonoBehaviour:
       - model: {fileID: 919132149155446097, guid: 51c67ebcbe44349e2be51f9fd870c2f4, type: 3}
         color: {fileID: 2800000, guid: 5068f1fd4f50241aabeae709ebb081da, type: 3}
         bumps: {fileID: 2800000, guid: 6c3124f879bab4b48acb8c94e8aec9c2, type: 3}
+      - model: {fileID: 919132149155446097, guid: e5f712c02d7744bbba03baa5e9e5a599, type: 3}
+        color: {fileID: 2800000, guid: fc867bd0177fb4059b4560dd0be3ca02, type: 3}
+        bumps: {fileID: 2800000, guid: 55d7f9eb0dc944ff480b73acc5b6fea2, type: 3}
+      - model: {fileID: 919132149155446097, guid: b1f1a7970700a4c90a7dc205add31ea8, type: 3}
+        color: {fileID: 2800000, guid: 20712f9d88d0b4d888c64d8c3b35a6ad, type: 3}
+        bumps: {fileID: 2800000, guid: 6a6620889eac2484797886f4c5066aa9, type: 3}
       sunColor: {r: 1, g: 0.93, b: 0.81, a: 1}
       sunStrength: 1.45
       sunWay: {x: 0.58, y: -0.74, z: 0.42}
       roomSky: {r: 0.68, g: 0.67, b: 0.68, a: 1}
       roomFloor: {r: 0.47, g: 0.42, b: 0.38, a: 1}
       shade: {r: 0.7, g: 0.66, b: 0.7, a: 1}
-      sunRect:
-        serializedVersion: 2
-        x: -20
-        y: -5.5
-        width: 205
-        height: 12.3
     intro:
       wizard: {fileID: 11400000, guid: 87d6e4fe9d12a40f4b0927b11b161650, type: 2}
       doodle: {fileID: 11400000, guid: afee894fd694346c7a1edc2cea995d54, type: 2}
@@ -2592,6 +4954,8 @@ MonoBehaviour:
     square: {fileID: 21300000, guid: 275f7eca2a0a3486f9f412f3efe7de86, type: 3}
     landingRing: {fileID: 21300000, guid: 218b476a5312c4c059deb523fd70bebd, type: 3}
     inkRing: {fileID: 21300000, guid: c516cdb3366e04ae48592d223a8e18b1, type: 3}
+    whistleRing: {fileID: 21300000, guid: 7971e2a82c3db46a094e59f221ef71ce, type: 3}
+    magnetArc: {fileID: 21300000, guid: 71b5ce64713504467a3475e19c297146, type: 3}
     limb: {fileID: 2800000, guid: e9247a535830b422f9053154c5776b59, type: 3}
     foot: {fileID: 21300000, guid: 6e64b47764bc44c1b959309abbea02df, type: 3}
     fist: {fileID: 21300000, guid: 01a5f73bd17be4c13a583acbcc3132cf, type: 3}
@@ -2604,6 +4968,8 @@ MonoBehaviour:
     sparkle: {fileID: 21300000, guid: 972b8c566a419428cbf59422f35d857f, type: 3}
     puff: {fileID: 21300000, guid: 11b556fac1b834aa8a4292c459e9af02, type: 3}
     heart: {fileID: 21300000, guid: 96029acafeeef4b43b2f39a88f774984, type: 3}
+    chalkDust: {fileID: 21300000, guid: 5999203a1776944159d3207e61951b84, type: 3}
+    crayonStroke: {fileID: 21300000, guid: 02884a382d574449a9ea48abfa357d45, type: 3}
     shield:
     - {fileID: 21300000, guid: 2698b75b3b48a473f9948bdd3df3e0eb, type: 3}
     - {fileID: 21300000, guid: a0d4db9a5420c448eb26100bd9a69068, type: 3}
@@ -2647,7 +5013,6 @@ MonoBehaviour:
     barFrame: {fileID: 21300000, guid: f070d10bb54db4c908c3975b177252ef, type: 3}
     goArrow: {fileID: 21300000, guid: 56c322c7d95404ea898b87102051d5fc, type: 3}
     notePage: {fileID: 21300000, guid: a5c53409009244e2ba462dc7f1b19d59, type: 3}
-    bossFrame: {fileID: 21300000, guid: ab56420a576da46358b46a544723e2b8, type: 3}
     bossFill: {fileID: 21300000, guid: 2073098f3f8324f6e92564650f809fc2, type: 3}
     bossEmpty: {fileID: 21300000, guid: d9bcb15f381c44aeba6f4faf329effa3, type: 3}
     playerCard: {fileID: 21300000, guid: 5363debe00bf040d2acdd42fa3baecc4, type: 3}
@@ -2655,13 +5020,16 @@ MonoBehaviour:
     playerFace: {fileID: 21300000, guid: a8447d1704a054ca8b7a6f003181474d, type: 3}
     captainCard: {fileID: 21300000, guid: 5aedd48e768e742678231571dd13337d, type: 3}
     zoneCard: {fileID: 21300000, guid: 2a767285e08dc4f7b8068cdb6d570b64, type: 3}
+    levelCard: {fileID: 21300000, guid: 130b1cdda09ae41afa402c52c37ea04f, type: 3}
     cardPaused: {fileID: 21300000, guid: 64868b15464de49a9987d150304a3486, type: 3}
     cardHelp: {fileID: 21300000, guid: 0f1309bd15d1747ef8c0c7f4b78f9b3a, type: 3}
     cardOops: {fileID: 21300000, guid: 690e5a288d6134b0b819f0c1b0e8b718, type: 3}
     cardLost: {fileID: 21300000, guid: eaf84d59931374671abd72b2b8e7df98, type: 3}
     cardNobody: {fileID: 21300000, guid: 4272ae113468a4bc5a611239c21a83af, type: 3}
     controlsPage: {fileID: 21300000, guid: 03781c9d83991421c808bb9ef141c457, type: 3}
-    levelOne: {fileID: 21300000, guid: 2c1349d7b9a6347a08b488d102127d0c, type: 3}
+    levelNames:
+    - {fileID: 21300000, guid: 2c1349d7b9a6347a08b488d102127d0c, type: 3}
+    - {fileID: 21300000, guid: 5bce63cf434534b2b91fee26598ad03e, type: 3}
     levelClear: {fileID: 21300000, guid: dc92849b380234419bd06345c7f9e742, type: 3}
     ruler: {fileID: 21300000, guid: d6838a5f255a3460ea431b598be13bd7, type: 3}
     scoreCard: {fileID: 21300000, guid: 6a1a07e14694246278ee9a2f147e71ba, type: 3}
@@ -3102,3 +5470,33 @@ MonoBehaviour:
       - {fileID: 8300000, guid: 93c344088d0604a298b4ef9c60cd4abe, type: 3}
       volume: 0.8
       wobble: 0
+    - name: Flap
+      cue: 71
+      clips:
+      - {fileID: 8300000, guid: 84e7d1d88445445989055247dfb542e0, type: 3}
+      volume: 0.42
+      wobble: 0.06
+    - name: Whistle
+      cue: 69
+      clips:
+      - {fileID: 8300000, guid: b561a2a9cc5264084904658dbd0f5dd9, type: 3}
+      volume: 0.38
+      wobble: 0.01
+    - name: Slide
+      cue: 72
+      clips:
+      - {fileID: 8300000, guid: 6a0f16992b58044a2b9b9e6b94e40878, type: 3}
+      volume: 0.36
+      wobble: 0.04
+    - name: Tumble
+      cue: 73
+      clips:
+      - {fileID: 8300000, guid: 7abe2e40666754ce9b368254223ad381, type: 3}
+      volume: 0.55
+      wobble: 0.05
+    - name: Magnet
+      cue: 70
+      clips:
+      - {fileID: 8300000, guid: aa5ead1aa41cd46ff81825f31c0daf15, type: 3}
+      volume: 0.43
+      wobble: 0.03

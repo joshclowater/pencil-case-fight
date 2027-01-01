@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace PencilCase.Sim
 {
-    /// <summary>Chalk in the air, a paper plane, a rolling marker or a ring of ink. Read it to draw it.</summary>
+    /// <summary>Chalk in the air, a paper plane, something rolling by or a ring that spreads over the floor. Read it to draw it.</summary>
     public sealed class Hazard
     {
         public int Id;

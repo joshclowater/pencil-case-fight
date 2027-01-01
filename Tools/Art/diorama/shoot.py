@@ -183,13 +183,14 @@ def _export(o, name):
     bpy.data.objects.remove(copy)
 
 
-def solid(name, objects, ppu=128, samples=64, origin=(0, 0, 0), sides=True, side_ppu=None, least=0.0, shape=None, floor=None, ground=False, aside=ASIDE):
+def solid(name, objects, ppu=128, samples=64, origin=(0, 0, 0), sides=True, side_ppu=None, least=0.0, shape=None, floor=None, ground=False, aside=ASIDE, whole=False):
     """Photographs a thing and writes Level/<name>.fbx and .jpg. Origin becomes the model's zero point.
 
     shape: simpler objects that take the photographs in the game, for things with a million threads such as a rug.
     floor: how high the floor is where it stands. Then it is seen through the game's own camera; otherwise straight.
     ground: other things stand on it.
     aside: how far beside its end it is seen from. More for what stands at the edge while the screen does not move.
+    whole: also keeps what no camera sees, for things that throw their own shadow in the game. Light would fall through the holes.
     """
     LEVEL.mkdir(parents=True, exist_ok=True)
     only(objects)
@@ -242,7 +243,7 @@ def solid(name, objects, ppu=128, samples=64, origin=(0, 0, 0), sides=True, side
     for f in bm.faces:
         mid = f.calc_center_median()
         ways = range(len(eyes)) if eyes else (seen if sides else seen[:1])
-        if not any(abs(f.normal.dot(away(w, mid) if eyes else w)) > 0.0 and clear(f, w) > 0 for w in ways):
+        if not whole and not any(abs(f.normal.dot(away(w, mid) if eyes else w)) > 0.0 and clear(f, w) > 0 for w in ways):
             gone.append(f)
             continue
         score = []

@@ -15,13 +15,20 @@ namespace PencilCase.PlayTests
     public class ResultsPictures
     {
         [UnityTest]
-        public IEnumerator TheScoresFitEveryNumberOfPlayers([Values(1, 2, 3, 4)] int players)
+        public IEnumerator TheScoresFitEveryNumberOfPlayers([Values(1, 2, 3, 4)] int players) => Scores(0, players);
+
+        [UnityTest]
+        public IEnumerator TheScoresOfLevelTwoHaveTheirOwnHeading() => Scores(1, 3);
+
+        private static IEnumerator Scores(int level, int players)
         {
+            var label = level == 0 ? "results-" : "results-level" + (level + 1) + "-";
             yield return SceneManager.LoadSceneAsync("Game");
             yield return null;
             var runner = Object.FindFirstObjectByType<GameRunner>(); var sim = runner.Sim;
             for (var i = 0; i < players; i++) sim.Join(i, i);
             sim.Begin();
+            if (level > 0) { runner.GoTo(level); sim = runner.Sim; }
             yield return SkipToBoss(sim);
             yield return Beat(sim);
             foreach (var at in players == 4 ? new[] { 0.75f, 1.35f, 2.45f } : new float[0])
@@ -30,7 +37,8 @@ namespace PencilCase.PlayTests
                 Pictures.Shot($"results-at-{at:0.00}");
             }
             while (sim.PhaseTicks < sim.Tuning.ResultsLockTicks + 20) yield return null;
-            Pictures.Shot($"results-{players}"); Pictures.Shot($"results-{players}-macbook", 1512, 982);
+            Pictures.Shot(label + players); Pictures.Shot($"{label}{players}-macbook", 1512, 982);
+            Assert.AreEqual(level == 0 ? "LevelOne" : "LevelTwo", GameObject.Find("HUD").transform.Find("Results/Page/Level").GetComponent<UnityEngine.UI.Image>().sprite.name);
 
             var hud = GameObject.Find("HUD").transform; var cards = 0;
             for (var i = 0; i < GameSim.MaxPlayers; i++)
@@ -47,7 +55,7 @@ namespace PencilCase.PlayTests
             sim.Join(3, 3); yield return null; yield return null;
             StringAssert.Contains("P4", hud.Find("Results/Page/Late").GetComponent<UnityEngine.UI.Text>().text, "joining now is noticed");
             sim.Leave(0); yield return null; yield return null; // Leaving must not upset the card.
-            Pictures.Shot($"results-{players}-changed");
+            Pictures.Shot($"{label}{players}-changed");
         }
 
         /// <summary>A very wide screen is less high, so everything has to shrink to stay in the picture.</summary>
@@ -68,9 +76,9 @@ namespace PencilCase.PlayTests
 
         private static IEnumerator SkipToBoss(GameSim sim)
         {
-            var stage = sim.Stage; var last = sim.Content.Arenas.Length - 1;
+            var stage = sim.Stage; var last = sim.Level.Arenas.Length - 1;
             void Set(string name, object value) => typeof(StageDirector).GetProperty(name).SetValue(stage, value);
-            var x = sim.Content.Arenas[last].LockX;
+            var x = sim.Level.Arenas[last].LockX;
             Set(nameof(StageDirector.ArenaIndex), last); Set(nameof(StageDirector.CameraX), x); Set(nameof(StageDirector.PrevCameraX), x);
             foreach (var s in sim.Slots)
             {

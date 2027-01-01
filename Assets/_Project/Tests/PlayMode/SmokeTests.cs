@@ -25,6 +25,8 @@ namespace PencilCase.PlayTests
         private readonly List<InputDevice> _devices = new List<InputDevice>();
         private GameRunner _runner;
         private GameSim Sim => _runner.Sim;
+        /// <summary>In front of the name of every picture, so that the levels do not overwrite each other's.</summary>
+        private string _prefix = "";
 
         [UnitySetUp]
         public IEnumerator Load()
@@ -34,7 +36,7 @@ namespace PencilCase.PlayTests
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
             yield return null;
-            _runner = UnityEngine.Object.FindFirstObjectByType<GameRunner>();
+            _runner = UnityEngine.Object.FindFirstObjectByType<GameRunner>(); _prefix = "";
             Assert.IsNotNull(Sim, "the game did not start");
         }
 
@@ -320,21 +322,10 @@ namespace PencilCase.PlayTests
             var sound = UnityEngine.Object.FindFirstObjectByType<SoundView>();
             var pads = new[] { Pad(), Pad() }; yield return null;
             if (recorder != null) yield return new WaitForSeconds(4f); // Some of the title tune.
-            else _runner.Speed = 3f; // It is a long level. A recording needs the real speed.
+            else _runner.Speed = 5f; // It is a long level. A recording needs the real speed.
             foreach (var p in pads) yield return Tap(p, GamepadButton.South);
             Sim.Begin();
-            var shots = new HashSet<string>();
-            var end = Time.realtimeSinceStartup + 290f; var frame = 0;
-            while (Sim.Phase != GamePhase.Results)
-            {
-                Assert.Less(Time.realtimeSinceStartup, end, $"stuck in {Sim.Phase} {Sim.Stage.Phase} arena {Sim.Stage.ArenaIndex}");
-                frame++;
-                for (var i = 0; i < 2; i++) Drive(pads[i], Sim.Slots[i], frame + i * 3);
-                Snap(shots);
-                tunes.Add(sound.Playing);
-                yield return null;
-            }
-            Assert.AreEqual(2, Sim.Results.Count);
+            yield return PlayToTheEnd(pads, tunes, sound);
             _runner.Speed = 1f;
             yield return new WaitForSeconds(3.2f);
             Pictures.Shot("9-results");
@@ -347,6 +338,59 @@ namespace PencilCase.PlayTests
             var heard = "SOUND";
             foreach (Cue cue in Enum.GetValues(typeof(Cue))) heard += $" {cue} {sound.Count(cue)}";
             Debug.Log(heard);
+
+            // Everybody goes on together, and nobody has to join again.
+            Assert.AreEqual(0, Sim.LevelIndex);
+            var heroes = new[] { Sim.Slots[0].HeroIndex, Sim.Slots[1].HeroIndex };
+            foreach (var p in pads) Send(p, Vector2.zero);
+            yield return null; yield return null;
+            yield return Tap(pads[1], GamepadButton.South);
+            Assert.AreEqual(1, Sim.LevelIndex, "a button leads on to level 2"); Assert.AreEqual(GamePhase.Playing, Sim.Phase);
+            CollectionAssert.AreEqual(heroes, new[] { Sim.Slots[0].HeroIndex, Sim.Slots[1].HeroIndex });
+            yield return new WaitForSeconds(1.6f);
+            Assert.AreEqual(2, Sim.OccupiedCount); Assert.IsTrue(Sim.Slots[0].Standing && Sim.Slots[1].Standing);
+            Pictures.Shot("level2-0-start");
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TwoPlayersCanFightThroughLevelTwo()
+        {
+            var tunes = new HashSet<Tune>(); var sound = UnityEngine.Object.FindFirstObjectByType<SoundView>();
+            var k = Keys(); var pads = new[] { Pad(), Pad() }; yield return null;
+            foreach (var p in pads) yield return Tap(p, GamepadButton.South);
+            Sim.Begin();
+            yield return Tap(pads[1], GamepadButton.LeftShoulder);
+            var hero = Sim.Slots[1].HeroIndex;
+            yield return Tap(k, Key.F3);
+            Assert.AreEqual(1, Sim.LevelIndex, "F3 jumps ahead"); Assert.AreEqual(2, Sim.OccupiedCount); Assert.AreEqual(hero, Sim.Slots[1].HeroIndex);
+            yield return Tap(k, Key.F2); Assert.IsTrue(Sim.Training);
+            yield return Tap(k, Key.F2); Assert.IsFalse(Sim.Training); Assert.AreEqual(1, Sim.LevelIndex, "and the training room leads back to it");
+            _prefix = "level2-"; _runner.Speed = 5f;
+            yield return PlayToTheEnd(pads, tunes, sound);
+            _runner.Speed = 1f;
+            yield return new WaitForSeconds(3.2f);
+            Pictures.Shot("level2-9-results");
+            CollectionAssert.IsSupersetOf(tunes, new[] { Tune.Stage, Tune.Boss, Tune.Victory });
+            foreach (var p in pads) Send(p, Vector2.zero);
+            yield return null; yield return null;
+            yield return Tap(pads[0], GamepadButton.South);
+            Assert.AreEqual(0, Sim.LevelIndex, "after the last level it begins again"); Assert.AreEqual(GamePhase.Select, Sim.Phase, "with choosing heroes");
+        }
+
+        private IEnumerator PlayToTheEnd(Gamepad[] pads, HashSet<Tune> tunes, SoundView sound)
+        {
+            var shots = new HashSet<string>();
+            var end = Time.realtimeSinceStartup + 280f; var frame = 0;
+            while (Sim.Phase != GamePhase.Results)
+            {
+                Assert.Less(Time.realtimeSinceStartup, end, $"stuck in {Sim.Phase} {Sim.Stage.Phase} arena {Sim.Stage.ArenaIndex}");
+                frame++;
+                for (var i = 0; i < 2; i++) Drive(pads[i], Sim.Slots[i], frame + i * 3);
+                Snap(shots);
+                tunes.Add(sound.Playing);
+                yield return null;
+            }
+            Assert.AreEqual(2, Sim.Results.Count);
         }
 
         private void Drive(Gamepad pad, PlayerSlot s, int frame)
@@ -374,12 +418,12 @@ namespace PencilCase.PlayTests
 
         private void Snap(HashSet<string> done)
         {
-            void Once(string name, bool when) { if (when && done.Add(name)) Pictures.Shot(name); }
+            void Once(string name, bool when) { if (when && done.Add(name)) Pictures.Shot(_prefix + name); }
             var hit = false; var boss = false; var bossWarn = false;
             foreach (var f in Sim.Fighters)
             {
                 hit |= !f.IsHero && f.State == FighterState.Launched && f.Pos.Y > f.Ground + 0.45f;
-                if (f.Def == null || f.Def.Kind != EnemyKind.Boss) continue;
+                if (f.Def == null || f.Def.Rank != EnemyRank.Boss) continue;
                 boss = true; bossWarn |= f.Telegraphing && f.MoveTime > 35f;
             }
             // Every fight a moment after it starts, and every stretch between them.
@@ -388,6 +432,7 @@ namespace PencilCase.PlayTests
             Once($"level-{arena}-boss", boss && arena == 7);
             if (Sim.Stage.Phase == StagePhase.Travel) Once($"level-x{Mathf.FloorToInt(Sim.Stage.CameraX / 7f) * 7:000}", true);
             foreach (var h in Sim.Hazards) Once("hazard-" + h.Kind, h.Age > 20 && Mathf.Abs(h.Pos.X - Sim.Stage.CameraX) < 6f);
+            foreach (var h in Sim.Hazards) Once("warning-" + h.Kind, h.Pos.X > Sim.Stage.CameraX + Sim.Tuning.HalfWidth + 1f && Mathf.Repeat(Time.time * 5f, 1f) < 0.5f);
             foreach (var f in Sim.Fighters)
             {
                 if (f.IsHero) continue;

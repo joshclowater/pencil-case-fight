@@ -6,7 +6,7 @@ namespace PencilCase.Game.Views
 {
     /// <summary>
     /// One solid thing in the room. It is drawn in the same back to front order as the paper characters, so whoever walks behind
-    /// it is behind it, and it can turn see-through. A model that is missing becomes a plain box of the right size.
+    /// it is behind it, and it can turn see-through. A model that is missing becomes a plain box, if it is known how big it should be.
     /// </summary>
     public sealed class Prop
     {
@@ -25,6 +25,7 @@ namespace PencilCase.Game.Views
             Go.transform.SetParent(parent, false);
             var ground = part.order == PartOrder.Ground;
             if (!StandIn.Needed(part.model, part.name)) Object.Instantiate(part.model, Go.transform, false);
+            else if (part.size.x > 0f) Box(part.size);
             _renderers = Go.GetComponentsInChildren<Renderer>(true);
             foreach (var r in _renderers)
             {
@@ -41,15 +42,7 @@ namespace PencilCase.Game.Views
         {
             Go = new GameObject(name);
             Go.transform.SetParent(parent, false);
-            if (StandIn.Needed(art.model, name))
-            {
-                var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Object.Destroy(box.GetComponent<Collider>());
-                box.transform.SetParent(Go.transform, false);
-                box.transform.localScale = size; box.transform.localPosition = new Vector3(0f, size.y * 0.5f, 0f);
-                _tint = Color.HSVToRGB(Mathf.Repeat(name.Length * 0.19f, 1f), 0.35f, 0.8f);
-            }
-            else Object.Instantiate(art.model, Go.transform, false);
+            if (StandIn.Needed(art.model, name)) Box(size); else Object.Instantiate(art.model, Go.transform, false);
             _renderers = Go.GetComponentsInChildren<Renderer>(true);
             foreach (var r in _renderers)
             {
@@ -63,6 +56,15 @@ namespace PencilCase.Game.Views
             if (art.color != null) _block.SetTexture(ColorMapId, art.color);
             if (art.bumps != null) _block.SetTexture(BumpMapId, art.bumps);
             Order = order; Tint = _tint;
+        }
+
+        private void Box(Vector3 size)
+        {
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.Destroy(box.GetComponent<Collider>());
+            box.transform.SetParent(Go.transform, false);
+            box.transform.localScale = size; box.transform.localPosition = new Vector3(0f, size.y * 0.5f, 0f);
+            _tint = Color.HSVToRGB(Mathf.Repeat(Go.name.Length * 0.19f, 1f), 0.35f, 0.8f);
         }
 
         private static Material Finish(DioramaSet set, string slot)

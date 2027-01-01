@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace PencilCase.Game.Hud
 {
     /// <summary>
-    /// The scores after a level. The classroom goes dark, LEVEL 1 CLEAR! is stamped on top like the logo, the team's numbers
+    /// The scores after a level. The classroom goes dark, LEVEL 1 CLEAR! (or whichever it was) is stamped on top like the logo, the team's numbers
     /// are printed on a ruler, and every player gets a card with their hero and what they did best. Built by HudView.
     /// </summary>
     public sealed class ResultsView
@@ -35,7 +35,7 @@ namespace PencilCase.Game.Hud
         private readonly Font _font;
         private readonly RectTransform _all, _page, _top, _big, _ruler, _again;
         private readonly Image _dark;
-        private readonly Text _shout, _late;
+        private readonly Text _shout, _late, _next;
         private readonly Text[] _team = new Text[4];
         private readonly Image[] _scraps = new Image[Scraps];
         private readonly Card[] _cards = new Card[GameSim.MaxPlayers];
@@ -68,17 +68,17 @@ namespace PencilCase.Game.Hud
                 Txt(_ruler, "Label", names[i], 24, new Vector2(x, -27), middle, new Vector2(340, 30), TextAnchor.MiddleCenter, new Color(0.42f, 0.28f, 0.20f));
                 if (i > 0) HudView.Img(_ruler, "Line", art.square, new Color(0.42f, 0.28f, 0.20f, 0.35f), new Vector2(x - 176f, -8), middle, new Vector2(3, 62));
             }
-            _shout = Txt(_page, "Shout", "PENCIL CASE SAVED!", 68, new Vector2(0, 16), bottom, new Vector2(1000, 80), TextAnchor.MiddleCenter, Gold);
+            _shout = Txt(_page, "Shout", "", 68, new Vector2(0, 16), bottom, new Vector2(1000, 80), TextAnchor.MiddleCenter, Gold);
             HudView.Outlined(_shout, Ink, 6f);
             for (var i = 0; i < _cards.Length; i++) _cards[i] = BuildCard(i); // In front of the shout, which they fly past.
-            _top = HudView.Img(_page, "Level", art.levelOne, Color.white, Vector2.zero, top, Size(art.levelOne, TopWide)).rectTransform;
+            _top = HudView.Img(_page, "Level", null, Color.white, Vector2.zero, top, Vector2.zero).rectTransform;
             _big = HudView.Img(_page, "Clear", art.levelClear, Color.white, Vector2.zero, top, Size(art.levelClear, BigWide)).rectTransform;
 
             _again = HudView.Rect(_page, "Again", new Vector2(0, 6), bottom, new Vector2(600, 104));
             HudView.Img(_again, "Card", art.startCard, Color.white, Vector2.zero, middle, new Vector2(590, 114));
             Txt(_again, "Press", "Press", 46, new Vector2(-192, 13), middle, new Vector2(150, 60), TextAnchor.MiddleRight, Ink);
             HudView.Img(_again, "A", art.buttonA, Color.white, new Vector2(-82, 13), middle, new Vector2(62, 62));
-            Txt(_again, "To play", "to play again!", 46, new Vector2(118, 13), middle, new Vector2(330, 60), TextAnchor.MiddleLeft, Ink);
+            _next = Txt(_again, "To play", "", 46, new Vector2(118, 13), middle, new Vector2(330, 60), TextAnchor.MiddleLeft, Ink);
             Txt(_again, "Keys", "or Space on the keyboard", 22, new Vector2(0, -25), middle, new Vector2(560, 28), TextAnchor.MiddleCenter, Pale);
             _late = Txt(_page, "Late", "", 34, new Vector2(-50, 30), new Vector2(1, 0), new Vector2(580, 60), TextAnchor.MiddleRight, Color.white);
             HudView.Outlined(_late, Ink, 4f);
@@ -125,7 +125,7 @@ namespace PencilCase.Game.Hud
             _dark.color = new Color(0.10f, 0.07f, 0.14f, 0.87f * Mathf.Clamp01(_age / 0.3f));
             _page.localScale = Vector3.one * Mathf.Min(1f, high / 1080f); // Very wide screens are not as high.
 
-            // "Level 1" drops in and "Clear!" is stamped next to it, like the logo on the title screen.
+            // The name of the level drops in and "Clear!" is stamped next to it, like the logo on the title screen.
             var drop = 1f - HudView.Bounce(Mathf.Clamp01((_age - TopFrom) / 0.6f));
             _top.anchoredPosition = new Vector2(-322, WordsAt + drop * 420f + Mathf.Sin(t * 1.6f) * 3f);
             _top.localRotation = Quaternion.Euler(0, 0, 1f + Mathf.Sin(t * 1.1f) * 0.7f);
@@ -155,6 +155,9 @@ namespace PencilCase.Game.Hud
         private void Begin(GameSim sim)
         {
             _age = 0f; _stamped = false; Stamps = Papers = 0;
+            var names = _config.art.levelNames; var heading = names[Mathf.Min(sim.LevelIndex, names.Length - 1)];
+            _top.GetComponent<Image>().sprite = heading; _top.sizeDelta = Size(heading, TopWide);
+            _shout.text = sim.Level.Won; _next.text = sim.IsLastLevel ? "to play again!" : "for level " + (sim.LevelIndex + 2) + "!";
             for (var i = 0; i < _cards.Length; i++)
             {
                 var c = _cards[i]; var used = i < sim.Results.Count;

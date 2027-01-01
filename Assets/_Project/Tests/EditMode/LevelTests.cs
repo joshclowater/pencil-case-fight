@@ -10,14 +10,14 @@ namespace PencilCase.Sim.Tests
             new BlockDef { X0 = x0, X1 = x1, Z0 = z0, Z1 = z1, Top0 = top0, Top1 = top1 < 0f ? top0 : top1 };
 
         /// <summary>A hero at X -4 on a flat floor with the given things on it.</summary>
-        private static Rig On(params BlockDef[] blocks) => Rig.Empty(1, c => c.Stage = EnemyTests.Field(blocks));
+        private static Rig On(params BlockDef[] blocks) => Rig.Empty(1, c => c.Levels[0].Stage = EnemyTests.Field(blocks));
 
         [Test]
-        public void TheLevelHasNoHolesAndNoStepTooHigh()
+        public void TheLevelHasNoHolesAndNoStepTooHigh([Values(0, 1)] int level)
         {
             var c = DefaultContent.Create();
             Assert.IsNull(c.Validate());
-            var ground = new Terrain(c.Stage, c.Tuning.Depth); var last = ground.CameraHeight(-10f);
+            var ground = new Terrain(c.Levels[level].Stage, c.Tuning.Depth); var last = ground.CameraHeight(-10f);
             for (var x = -12f; x < 176f; x += 0.05f)
             {
                 for (var z = ground.ZMin(x); z <= ground.ZMax(x); z += 0.1f) Assert.That(ground.Floor(x, z), Is.InRange(0f, 6f));
@@ -31,13 +31,13 @@ namespace PencilCase.Sim.Tests
         public void ALevelThatWouldTrapPlayersIsRefused()
         {
             void Bad(Action<GameContent> edit, string why) { var c = DefaultContent.Create(); edit(c); StringAssert.Contains(why, c.Validate() ?? "nothing"); }
-            Bad(c => c.Stage.Blocks[0].Top0 = c.Stage.Blocks[0].Top1 = 9f, "too high");
-            Bad(c => c.Stage.Ground[9].Y = 3f, "too high");
-            Bad(c => c.Stage.Ground[3].ZMax = 1f, "no room");
-            Bad(c => { foreach (var g in c.Stage.Ground) g.X = Math.Min(g.X, 163f); }, "reach past");
+            Bad(c => c.Levels[0].Stage.Blocks[0].Top0 = c.Levels[0].Stage.Blocks[0].Top1 = 9f, "too high");
+            Bad(c => c.Levels[0].Stage.Ground[9].Y = 3f, "too high");
+            Bad(c => c.Levels[0].Stage.Ground[3].ZMax = 1f, "no room");
+            Bad(c => { foreach (var g in c.Levels[0].Stage.Ground) g.X = Math.Min(g.X, 163f); }, "reach past");
             Bad(c => c.Hazards = new HazardDef[0], "is not defined");
-            Bad(c => c.Stage.Fans[0].Z = 3f, "stands in the way");
-            Bad(c => c.Stage.Fans[0].Reach = 0f, "has no wind");
+            Bad(c => c.Levels[0].Stage.Fans[0].Z = 3f, "stands in the way");
+            Bad(c => c.Levels[0].Stage.Fans[0].Reach = 0f, "has no wind");
         }
 
         [Test]
@@ -83,17 +83,17 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
-        public void TheRampsInTheLevelCanBeWalkedUp()
+        public void TheRampsInTheLevelCanBeWalkedUp([Values(0, 1)] int level)
         {
             var c = DefaultContent.Create(); var ramps = 0;
-            foreach (var b in c.Stage.Blocks)
+            foreach (var b in c.Levels[level].Stage.Blocks)
             {
                 if (b.Top0 == b.Top1) continue;
                 ramps++;
-                var r = new Rig(1, false, 1, x => x.Stage = c.Stage); var f = r.Body(); f.Invuln = 9999; var up = b.Top1 > b.Top0 ? 1 : -1;
+                var r = new Rig(1, false, 1, x => x.Levels[0].Stage = c.Levels[level].Stage); var f = r.Body(); f.Invuln = 9999; var up = b.Top1 > b.Top0 ? 1 : -1;
                 typeof(StageDirector).GetProperty("CameraX").SetValue(r.Sim.Stage, (b.X0 + b.X1) * 0.5f);
-                f.Pos = new Vec3(up > 0 ? b.X0 - 1.2f : b.X1 + 1.2f, 0, (b.Z0 + b.Z1) * 0.5f); Motor.Clamp(f, r.Sim);
-                for (var t = 0; t < 75; t++) r.Press(Btn.None, up);
+                f.Pos = new Vec3(up > 0 ? b.X0 - 0.6f : b.X1 + 0.6f, 0, (b.Z0 + b.Z1) * 0.5f); Motor.Clamp(f, r.Sim);
+                for (var t = 0; t < 75 && (up > 0 ? f.Pos.X < b.X1 : f.Pos.X > b.X0); t++) r.Press(Btn.None, up);
                 Assert.AreEqual(Math.Max(b.Top0, b.Top1), f.Pos.Y, 0.01f, $"ramp at {b.X0}");
             }
             Assert.AreEqual(3, ramps);
@@ -108,7 +108,7 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
-        public void EnemiesHopOverWhateverIsInTheirWay([Values(EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Captain, EnemyKind.Boss)] EnemyKind kind)
+        public void EnemiesHopOverWhateverIsInTheirWay([Values(EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Captain, EnemyKind.Boss, EnemyKind.Swooper, EnemyKind.MagnetImp, EnemyKind.LockerTroll, EnemyKind.HallMonitor)] EnemyKind kind)
         {
             var r = On(Box(-1f, 0.5f, 0f, 5.5f, 1.4f)); r.Body().Invuln = 99999;
             var e = r.AddEnemy(kind, 6.5f); e.Cooldown = 0;
@@ -179,7 +179,7 @@ namespace PencilCase.Sim.Tests
         /// <summary>Wherever a hero stands still, on a wide ledge or a narrow pot, every enemy finds a way to hit it.</summary>
         [Test]
         public void NoLedgeIsASafePlaceToStand(
-            [Values(EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Dasher, EnemyKind.Captain, EnemyKind.Boss)] EnemyKind kind,
+            [Values(EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Dasher, EnemyKind.Captain, EnemyKind.Boss, EnemyKind.Swooper, EnemyKind.MagnetImp, EnemyKind.LockerTroll, EnemyKind.HallMonitor)] EnemyKind kind,
             [Values(0.95f, 1.4f)] float height, [Values(false, true)] bool narrow, [Values(false, true)] bool heroUp, [Values(0f, 0.5f, 1f)] float across)
         {
             float x0 = narrow ? -0.6f : -4f, x1 = narrow ? 0.7f : 4f, z0 = narrow ? 1.6f : 4f, z1 = narrow ? 2.8f : 5.5f;
@@ -207,17 +207,20 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
-        public void EnemiesOnLedgesStandCloseEnoughForAnUppercut()
+        public void EnemiesOnLedgesStandCloseEnoughForAnUppercut([Values(0, 1)] int level)
         {
             var c = DefaultContent.Create(); var checkedAny = false;
-            foreach (var a in c.Arenas) foreach (var w in a.Waves) foreach (var g in w.Groups)
+            foreach (var a in c.Levels[level].Arenas) foreach (var w in a.Waves) foreach (var g in w.Groups)
             {
                 if (!g.Drop) continue;
-                foreach (var b in c.Stage.Blocks)
+                foreach (var b in c.Levels[level].Stage.Blocks)
                 {
                     if (a.LockX + g.X < b.X0 || a.LockX + g.X > b.X1 || g.Z < b.Z0 || g.Z > b.Z1) continue;
                     checkedAny = true;
                     Assert.Less(g.Z - (b.Z0 - 0.15f) + 0.25f, 0.6f + c.Enemy(g.Kind).BodyHalf.Z, a.Name);
+                    // They land side by side, and with four players there are more of them.
+                    var wide = WaveScaler.Scale(g.BaseCount, 4, c.Tuning).Count / 2 * 1.4f;
+                    Assert.GreaterOrEqual(a.LockX + g.X - wide, b.X0, a.Name); Assert.LessOrEqual(a.LockX + g.X + wide, b.X1, a.Name);
                 }
             }
             Assert.IsTrue(checkedAny);
@@ -233,7 +236,7 @@ namespace PencilCase.Sim.Tests
         [Test]
         public void ThePadReachesTheBridge()
         {
-            var r = Rig.Empty(1, c => { c.Stage = EnemyTests.Field(Box(-2f, 3f, 3.5f, 5.5f, 1.4f)); c.Stage.Pads = new[] { new PadDef { X = -3.6f, Z = 4.5f } }; });
+            var r = Rig.Empty(1, c => { c.Levels[0].Stage = EnemyTests.Field(Box(-2f, 3f, 3.5f, 5.5f, 1.4f)); c.Levels[0].Stage.Pads = new[] { new PadDef { X = -3.6f, Z = 4.5f } }; });
             var f = r.Body(); f.Pos = new Vec3(-5f, 0, 4.5f);
             for (var t = 0; t < 75; t++) r.Press(Btn.None, 1);
             Assert.AreEqual(1, r.Count(SimEventType.Bounced));
@@ -245,7 +248,7 @@ namespace PencilCase.Sim.Tests
         {
             float Travel(bool glue, Btn b)
             {
-                var r = Rig.Empty(1, c => { c.Stage = EnemyTests.Field(); if (glue) c.Stage.Surfaces = new[] { new SurfaceDef { Kind = SurfaceKind.Glue, X = 0, Z = 2.75f, HalfX = 50, HalfZ = 50 } }; });
+                var r = Rig.Empty(1, c => { c.Levels[0].Stage = EnemyTests.Field(); if (glue) c.Levels[0].Stage.Surfaces = new[] { new SurfaceDef { Kind = SurfaceKind.Glue, X = 0, Z = 2.75f, HalfX = 50, HalfZ = 50 } }; });
                 var from = r.Body().Pos.X;
                 r.Press(b, 1); for (var t = 0; t < 14; t++) r.Press(Btn.None, 1);
                 return r.Body().Pos.X - from;
@@ -257,7 +260,7 @@ namespace PencilCase.Sim.Tests
         [Test]
         public void WetPaintKeepsFeetSliding()
         {
-            var r = Rig.Empty(1, c => { c.Stage = EnemyTests.Field(); c.Stage.Surfaces = new[] { new SurfaceDef { Kind = SurfaceKind.Paint, X = 0, Z = 2.75f, HalfX = 50, HalfZ = 50 } }; });
+            var r = Rig.Empty(1, c => { c.Levels[0].Stage = EnemyTests.Field(); c.Levels[0].Stage.Surfaces = new[] { new SurfaceDef { Kind = SurfaceKind.Paint, X = 0, Z = 2.75f, HalfX = 50, HalfZ = 50 } }; });
             for (var t = 0; t < 60; t++) r.Press(Btn.None, 1);
             var x = r.Body().Pos.X; r.Tick(20);
             Assert.Greater(r.Body().Pos.X, x + 0.5f, "it does not stop at once");
@@ -266,9 +269,9 @@ namespace PencilCase.Sim.Tests
         }
 
         /// <summary>A hero and a fan behind the path, which blows across it to the left and towards the player.</summary>
-        private static Rig Windy(params BlockDef[] blocks) => Rig.Empty(1, c => { c.Stage = EnemyTests.Field(blocks); c.Stage.Fans = new[] { new FanDef { X = 3f, Z = 6.2f } }; });
+        private static Rig Windy(params BlockDef[] blocks) => Rig.Empty(1, c => { c.Levels[0].Stage = EnemyTests.Field(blocks); c.Levels[0].Stage.Fans = new[] { new FanDef { X = 3f, Z = 6.2f } }; });
 
-        private static void Gust(Rig r, bool blowing) { for (var t = 0; t < 400 && r.Sim.Stage.FanBlowing != blowing; t++) r.Tick(); r.Tick(); Assert.AreEqual(blowing, r.Sim.Stage.FanBlowing); }
+        private static void Gust(Rig r, bool blowing) { for (var t = 0; t < 400 && r.Sim.Stage.Blowing(r.Sim.Stage.Fans[0]) != blowing; t++) r.Tick(); r.Tick(); Assert.AreEqual(blowing, r.Sim.Stage.Blowing(r.Sim.Stage.Fans[0])); }
 
         private static void Put(Fighter f, float x, float z) { f.Pos = f.PrevPos = new Vec3(x, 0f, z); f.Vel = default; f.Ground = 0f; }
 
@@ -331,15 +334,17 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
-        public void TheFanOfTheLevelIsInSightDuringItsFightAndBlowsAcrossIt()
+        public void AFanIsInSightDuringItsFightAndBlowsAcrossIt([Values(0, 1)] int level)
         {
-            var c = DefaultContent.Create(); var t = c.Tuning; Assert.AreEqual(1, c.Stage.Fans.Length); var fan = c.Stage.Fans[0];
-            var arena = Array.Find(c.Arenas, a => Math.Abs(a.LockX - fan.X) < t.HalfWidth); Assert.IsNotNull(arena, "no fight is close enough to see it");
-            Assert.LessOrEqual(Math.Abs(fan.X - arena.LockX), t.HalfWidth); // That far back the picture is wider still, so all of it fits.
-            var ground = new Terrain(c.Stage, t.Depth); int windy = 0, all = 0;
+            var c = DefaultContent.Create(); var t = c.Tuning; var stage = c.Levels[level].Stage;
+            // The first magnet of the hallway is there to be met before the fight.
+            var fans = Array.FindAll(stage.Fans, f => level == 0 || f.X > 75f); Assert.AreEqual(level == 0 ? 1 : 2, fans.Length);
+            var arena = Array.Find(c.Levels[level].Arenas, a => Array.TrueForAll(fans, f => Math.Abs(a.LockX - f.X) <= t.HalfWidth)); // That far back the picture is wider still, so all of it fits.
+            Assert.IsNotNull(arena, "no fight is close enough to see it");
+            var ground = new Terrain(stage, t.Depth); int windy = 0, all = 0;
             for (var x = arena.LockX - t.HalfWidth; x < arena.LockX + t.HalfWidth; x += 0.1f)
-            for (var z = ground.ZMin(x); z < ground.ZMax(x); z += 0.1f) { all++; if (fan.Blows(x, z)) windy++; }
-            Assert.That(windy / (float)all, Is.InRange(0.12f, 0.35f), "enough to matter, with plenty of room beside it");
+            for (var z = ground.ZMin(x); z < ground.ZMax(x); z += 0.1f) { all++; if (Array.Exists(fans, f => f.Blows(x, z))) windy++; }
+            Assert.That(windy / (float)all, Is.InRange(0.12f, 0.42f), "enough to matter, with plenty of room beside it");
         }
 
         [Test]

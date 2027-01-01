@@ -14,6 +14,9 @@ namespace PencilCase.Game.Views
 
         private sealed class Heart { public SpriteRenderer Body, Shadow; public float Age; }
 
+        /// <summary>What a beaten boss goes up in.</summary>
+        private static readonly Color[] Confetti = { new Color(1f, 0.55f, 0.15f), new Color(1f, 0.85f, 0.35f), Color.white, new Color(0.97f, 0.75f, 0.80f), new Color(0.72f, 0.53f, 0.34f) };
+
         private GameConfig _config;
         private ArtSet _art;
         private Effects _effects;
@@ -84,7 +87,10 @@ namespace PencilCase.Game.Views
                     case SimEventType.BlockHit: Shake(0.04f); break;
                     case SimEventType.BlockBroken: Shake(0.14f); break;
                     case SimEventType.HazardLanded: Shake(0.03f); break;
-                    case SimEventType.Ko: _effects.Ko(at); Shake(0.12f); break;
+                    case SimEventType.Ko:
+                        _effects.Ko(at); Shake(0.12f);
+                        foreach (var f in sim.Fighters) if (f.Id == e.Id && f.Def != null && f.Def.Rank == EnemyRank.Boss) _effects.Bits(at + Vector3.up, Confetti, 30, 7f);
+                        break;
                     case SimEventType.Healed: _effects.Hearts(at); break;
                     case SimEventType.Revived: _effects.Hearts(at); _effects.Sparkles(at, 8, Color.white); break;
                     case SimEventType.DroppedIn:
@@ -246,7 +252,7 @@ namespace PencilCase.Game.Views
 
         private void OutlineStage(GameSim sim)
         {
-            var stage = sim.Stage; var ground = stage.Terrain; var x = stage.CameraX; var wide = sim.Tuning.HalfWidth + 1f;
+            var stage = sim.Stage; var ground = stage.Terrain; var x = LookAt ?? stage.CameraX; var wide = sim.Tuning.HalfWidth + 1f;
             // Where the walkable floor begins and ends.
             for (var i = -(int)wide; i < wide; i++)
             {
@@ -272,8 +278,8 @@ namespace PencilCase.Game.Views
             foreach (var f in stage.Fans)
             {
                 if (Mathf.Abs(f.X - x) > wide + f.Reach) continue;
-                var c = stage.FanBlowing ? Color.cyan : Color.gray;
-                Vector3 At(float along, float side) => new Vector3(f.X + FanDef.WayX * along + FanDef.WayZ * side, ground.Base(f.X), f.Z + FanDef.WayZ * along - FanDef.WayX * side);
+                var c = stage.Blowing(f) ? Color.cyan : Color.gray;
+                Vector3 At(float along, float side) => new Vector3(f.X + f.WayX * along + f.WayZ * side, ground.Base(f.X), f.Z + f.WayZ * along - f.WayX * side);
                 Vector3 a = At(0f, -f.Mouth), b = At(0f, f.Mouth), d = At(f.Reach, f.Spread), e = At(f.Reach, -f.Spread);
                 DrawLine(a, b, c); DrawLine(b, d, c); DrawLine(d, e, c); DrawLine(e, a, c);
             }
@@ -286,8 +292,8 @@ namespace PencilCase.Game.Views
             foreach (var h in sim.Hazards)
             {
                 var half = h.Def.Half; var c = new Color(1f, 0.1f, 0.1f, 0.45f);
-                if (h.Kind == HazardKind.Chalk) DrawRect(h.Target.X - half.X, h.Target.X + half.X, h.Target.Z - half.Z, h.Target.Z + half.Z, h.Target.Y, h.Target.Y, Color.red);
-                else if (h.Kind != HazardKind.InkWave) DrawBox(new Box(h.Pos, half), h.Pos.Y - h.Def.Height, c);
+                if (h.Def.Motion == HazardMotion.Lob) DrawRect(h.Target.X - half.X, h.Target.X + half.X, h.Target.Z - half.Z, h.Target.Z + half.Z, h.Target.Y, h.Target.Y, Color.red);
+                else if (h.Def.Motion == HazardMotion.Straight) DrawBox(new Box(h.Pos, half), h.Pos.Y - h.Def.Height, c);
                 else
                 {
                     DrawOval(ViewMap.World(h.Pos), h.Radius + half.X, h.Radius + half.X, Color.red);

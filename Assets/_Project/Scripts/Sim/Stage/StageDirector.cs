@@ -27,7 +27,11 @@ namespace PencilCase.Sim
         /// <summary>True once the second half of the boss fight has begun.</summary>
         public bool BossAngry { get; private set; }
         public bool PadIsUp(PadDef pad) => !pad.Late || BossAngry;
-        public bool FanBlowing => _clock % Math.Max(1, _sim.Tuning.FanCycle) < _sim.Tuning.FanCycle / 2;
+        /// <summary>It blows for the first half of its cycle and then rests.</summary>
+        public bool Blowing(FanDef fan) => CycleOf(fan) < _sim.Tuning.FanCycle / 2;
+        /// <summary>Ticks until its next gust begins, or 0 during one. For warning players.</summary>
+        public int UntilGust(FanDef fan) => Blowing(fan) ? 0 : Math.Max(1, _sim.Tuning.FanCycle) - CycleOf(fan);
+        private int CycleOf(FanDef fan) { var all = Math.Max(1, _sim.Tuning.FanCycle); return ((_clock - fan.Late) % all + all) % all; }
 
         public StagePhase Phase { get; private set; }
         public float CameraX { get; private set; }
@@ -40,7 +44,7 @@ namespace PencilCase.Sim
         public readonly List<Pickup> Pickups = new List<Pickup>();
         public bool ShowGo => Phase == StagePhase.Travel && ArenaIndex > 0;
         public bool Locked => Phase == StagePhase.Fighting || Phase == StagePhase.WaveBreak;
-        public ArenaDef Arena => _sim.Content.Arenas[Math.Min(ArenaIndex, _sim.Content.Arenas.Length - 1)];
+        public ArenaDef Arena => _sim.Level.Arenas[Math.Min(ArenaIndex, _sim.Level.Arenas.Length - 1)];
 
         public StageDirector(GameSim sim) { _sim = sim; }
 
@@ -50,7 +54,7 @@ namespace PencilCase.Sim
             CameraX = PrevCameraX = 0; ArenaIndex = 0; WaveIndex = 0; WaveSerial++;
             _plan.Clear(); Pickups.Clear(); _timer = 0; _lowTicks = 0; _clock = 0; BossAngry = false;
             // The training room is flat and empty.
-            var stage = training ? new StageDef() : _sim.Content.Stage ?? new StageDef();
+            var stage = training ? new StageDef() : _sim.Level.Stage ?? new StageDef();
             Terrain = new Terrain(stage, _sim.Tuning.Depth);
             Surfaces = stage.Surfaces; Pads = stage.Pads; Fans = stage.Fans;
         }
@@ -128,7 +132,7 @@ namespace PencilCase.Sim
                     var g = _plan[i];
                     if (g.Spawned >= g.Target) continue;
                     var e = Spawn(g.Def, g.HpMul, i, g.Spawned++);
-                    if (g.Def.Kind == EnemyKind.Boss) _sim.Emit(SimEventType.BossAppeared, e, null, 0);
+                    if (e.Def.Rank == EnemyRank.Boss) _sim.Emit(SimEventType.BossAppeared, e, null, 0);
                     break;
                 }
                 _spawnTimer = t.SpawnInterval;
@@ -174,7 +178,7 @@ namespace PencilCase.Sim
             var x = CameraX + 1.5f; var z = Terrain.Middle(x);
             foreach (var b in Terrain.Blocks)
             {
-                if (b.Def.Kind != BlockKind.Dictionary || b.Def.X1 < CameraX - _sim.Tuning.HalfWidth || b.Def.X0 > CameraX) continue;
+                if (!b.Def.IsBossStack || b.Def.X1 < CameraX - _sim.Tuning.HalfWidth || b.Def.X0 > CameraX) continue;
                 x = b.Def.X1 - 0.9f; z = (b.Def.Z0 + b.Def.Z1) * 0.5f;
             }
             DropPickup(x, z);
@@ -224,7 +228,7 @@ namespace PencilCase.Sim
             if (WaveIndex < Arena.Waves.Length) { Phase = StagePhase.WaveBreak; _timer = _sim.Tuning.WaveBreakTicks; return; }
 
             ArenaIndex++;
-            if (ArenaIndex >= _sim.Content.Arenas.Length)
+            if (ArenaIndex >= _sim.Level.Arenas.Length)
             {
                 Phase = StagePhase.Cleared;
                 _sim.Emit(SimEventType.StageCleared, null, null, 0);
@@ -243,11 +247,11 @@ namespace PencilCase.Sim
             // Those that drop in land next to each other: in the middle, then left and right of it.
             var x = g.Drop ? CameraX + g.X + (nth + 1) / 2 * (nth % 2 == 0 ? 1.4f : -1.4f) : CameraX + side * (t.HalfWidth + 1.2f);
             var z = g.Drop ? g.Z : _sim.Random.Range(Terrain.ZMin(x) + 0.4f, Terrain.ZMax(x) - 0.4f);
-            var floor = Terrain.Floor(x, z);
+            var floor = Terrain.Floor(x, z); var flies = def.Hover > 0f;
             var f = new Fighter
             {
                 Id = _sim.NextId(), Def = def, BodyHalf = def.BodyHalf, MaxHp = def.MaxHp * hpMul, Hp = def.MaxHp * hpMul,
-                Pos = new Vec3(x, floor + (g.Drop ? 6f : 0f), z), Ground = floor, Dropping = g.Drop,
+                Pos = new Vec3(x, floor + (g.Drop ? 6f : def.Hover), z), Ground = floor, Dropping = g.Drop && !flies, // What flies comes down by itself.
                 Facing = -side, EnterTicks = g.Drop ? 0 : t.EnterTicks, GroupIndex = group,
                 Cooldown = _sim.Random.Range(20, 70)
             };
@@ -279,7 +283,8 @@ namespace PencilCase.Sim
             }
         }
 
-        private static readonly EnemyKind[] Sparring = { EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Tosser, EnemyKind.Dasher, EnemyKind.Captain };
+        private static readonly EnemyKind[] Sparring = { EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Tosser, EnemyKind.Dasher, EnemyKind.Captain,
+            EnemyKind.Swooper, EnemyKind.MagnetImp, EnemyKind.LockerTroll };
         private int _partner;
 
         /// <summary>Three punchbags and one real enemy, for judging feel without playing the stage.</summary>

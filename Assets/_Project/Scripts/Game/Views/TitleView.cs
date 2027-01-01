@@ -77,7 +77,7 @@ namespace PencilCase.Game.Views
             _villains.Add(Villain(EnemyKind.Grunt, -12.6f, 4.0f, 1, 3.6f));
 
             _caseShadow = Draw.Sprite(transform, "Case Shadow", _config.art.shadow, _config.art.cutout, ViewMap.ShadowOrder, new Color(0.20f, 0.11f, 0.06f, 0.3f));
-            _case = new Prop(transform, _config.art.diorama, _config.art.diorama.Find("PencilCase") ?? new LevelPart { name = "PencilCase" }, 0);
+            _case = new Prop(transform, _config.art.diorama, _config.art.diorama.Find(0, "PencilCase") ?? new LevelPart { name = "PencilCase" }, 0);
             CarryCase();
         }
 

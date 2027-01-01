@@ -1,6 +1,9 @@
 # Pencil Case Fight
 
-A kid-friendly couch co-op belt-scroller for 1 to 4 players. A villain stole the pencil case; four sketchbook heroes go and get it back.
+A kid-friendly couch co-op belt-scroller for 1 to 4 players. Villains keep stealing things; four sketchbook heroes go and get them back.
+
+1. **The Great Desk Escape:** across the classroom, from the desk to the art table, after Scribble Cat and the pencil case.
+2. **Hall Pass Havoc:** out of the door and down the hallway, from the chalkboard to the trophy case, after the Hall Monitor and the golden hall pass.
 
 - **Engine:** Unity 6000.3.31f1 (6.3 LTS), 3D URP, Input System
 - **Release order:** Mac prototype, then Steam, then Xbox (GDK). There is no Xbox code yet.
@@ -39,7 +42,7 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 - **Revive:** stand next to a teammate who is down.
 - **Big enemies:** they shrug off hits and swing right through them. Block or dodge first, then hit them while they are tired.
 
-**F1** shows the real hit boxes and state. **F2** switches between the stage and a training room.
+**F1** shows the real hit boxes and state. **F2** switches between the level and a training room. **F3** jumps to the next level while somebody is playing, and from the last one back to the first; everybody keeps their seat and hero.
 
 ## Tune
 
@@ -50,19 +53,19 @@ Everything is in `Assets/_Project/Config` and can be changed while playing.
 - **GameConfig.asset > Content:** shared health, move timings, enemies, waves, and `WaveMultiplier` for 1 to 4 players.
 - **How enemies take hits** (Content > Enemies): `Stubborn` swings through everything until it is tired, `TiredTicks` is how long that opening lasts, and `CommitFrom` on a move is the moment light hits stop interrupting it.
 
-### The level
+### The levels
 
-The whole stage is data, under **GameConfig.asset > Content > Stage** and **Arenas**. The starting layout is in `DefaultContent.cs`.
+Both levels are data, under **GameConfig.asset > Content > Levels**. They are played one after the other, and each one (a `LevelDef`) has a name, what the scores say when it is won, a **Stage** and its **Arenas**. The starting layouts are in `DefaultContent.cs` and, for the hallway, `DefaultHallway.cs`.
 
 - **Ground:** the floor as a line of points. Two points at the same X make a step, and `ZMin` and `ZMax` make the path narrower or wider. There is a floor everywhere, so nobody can fall out of the level.
 - **Blocks:** things to walk around, jump on or break. A different `Top0` and `Top1` make a ramp. `Hits` makes it breakable.
-- **Surfaces and Pads:** glue, wet paint and the springy erasers.
-- **Fans:** a fan stands behind the path and pushes heroes and enemies who are in front of it. `Reach`, `Mouth` and `Spread` are the length of its wind and half its width at both ends. **F1** shows it. How hard and how often it blows is `FanPush` and `FanCycle` under Tuning.
-- **Arenas:** where each fight is, its waves, and the markers and paper planes that come with it.
+- **Surfaces and Pads:** glue, wet paint, water and the springy erasers.
+- **Fans:** a fan stands behind the path and pushes heroes and enemies who are in front of it. `Reach`, `Mouth` and `Spread` are the length of its wind and half its width at both ends. **F1** shows it. How hard and how often it blows is `FanPush` and `FanCycle` under Tuning. With the `Kind` Magnet it is a magnet on the wall that looks straight at the player: `Force` above 0 pushes, below 0 pulls, and `Late` lets two of them take turns. Its shimmer starts 40 ticks before each gust.
+- **Arenas:** where each fight is, its waves, and what rolls, slides or flies through it. The last one is against the boss.
 
 Layouts are checked when the game starts: a step too high to jump, a gap or a missing enemy is reported instead of trapping players.
 
-After changing `DefaultContent.cs`, run **Pencil Case > Reset Rules To Defaults** to copy it into GameConfig. That replaces any rule changes made in the Inspector.
+After changing `DefaultContent.cs` or `DefaultHallway.cs`, run **Pencil Case > Reset Rules To Defaults** to copy it into GameConfig. That replaces any rule changes made in the Inspector.
 
 ## Code
 
@@ -96,30 +99,34 @@ python3 Tools/Art/cut_parts.py
 ```
 
 - **Enemies:** the same, with `Tools/Art/cut_enemies.py`, the drawings in `Art/Enemies` and **Pencil Case > Reset Enemy Rigs To Defaults**. Their attack poses are in `EnemyMoves.cs`.
+- **Effects and boss names:** `Tools/Art/draw_effects.py` draws the whistle ring, the crayon stroke, the shimmer of the magnets and the chalk dust. `Tools/Art/letter_boss_frame.py` letters the name on each boss's health bar (`bossFrame` in the look of an enemy).
 - **Paper rim:** every character gets its white cut-out edge and its shadow from its own drawing, in `Edge.shader`. A new drawing needs nothing extra.
 - **Tails and arms:** a part with a `line` bends along it and stretches only in length, so a paw or flame never changes size.
 - **Sprite sheets or 3D models:** make a prefab with a component that extends `FighterView` and set it as `viewPrefab`.
-- **Pose sheets:** run the `PoseSheets` play mode test with the `PCF_SHOTS` environment variable set to a folder. It draws every character in every pose. `AttackFilms` saves every hero's attacks and movements tick by tick, which is where ugly in-between frames show up.
+- **Pose sheets:** run the `PoseSheets` play mode test with the `PCF_SHOTS` environment variable set to a folder. It draws every character in every pose. `AttackFilms` saves the attacks and movements of every hero and every enemy tick by tick, which is where ugly in-between frames show up.
 
-- **The score screen:** `Tools/Art/results_art.py` draws LEVEL 1 CLEAR!, the ruler, the cards and the heroes as stickers with the same crayon (needs Python 3 with numpy and Pillow). Run it after changing a drawing in `Art/Heroes`. What each title is given for is in `Mvp.cs`, and the `ResultsPictures` play mode test takes a picture for every number of players:
+- **The score screen:** `Tools/Art/results_art.py` draws LEVEL 1, LEVEL 2, CLEAR!, the ruler, the cards and the heroes as stickers with the same crayon (needs Python 3 with numpy and Pillow). Run it after changing a drawing in `Art/Heroes`. What each title is given for is in `Mvp.cs`, and the `ResultsPictures` play mode test takes a picture for every number of players:
 
 ```bash
 python3 Tools/Art/results_art.py
 ```
 
-### The classroom
+### The school
 
-The world is a miniature 3D classroom, and only the characters are flat. Everything is under **GameConfig.asset > Art > Diorama**, and the files are in `Assets/_Project/Art/Diorama`.
+The world is a miniature 3D school, and only the characters are flat. Everything is under **GameConfig.asset > Art > Diorama**, and the files are in `Assets/_Project/Art/Diorama`.
 
-- **Level:** the whole level is built in Blender out of real things at one scale (1 unit is 5 cm), lit by one sun through a row of windows, and then photographed piece by piece from where the game's camera is. The game shows those photographs on simple models, so its light is already in the pictures. Only the shadows of whoever moves are added while playing.
-- **Backdrops:** one wide picture per zone for the wall behind everything.
-- **Props:** the chalk, the marker and the blades of the fan. They roll and spin, so they are lit while the game runs.
+- **Levels:** each level is built in Blender out of real things at one scale (1 unit is 5 cm), lit by one sun through a row of windows, and then photographed piece by piece from where the game's camera is. The game shows those photographs on simple models, so its light is already in the pictures. Only the shadows of whoever moves are added while playing.
+- **Scale:** the heroes are paper figures 10 cm tall in a real world, so everything has its real size. The sizes are in `SIZES` in `Tools/Art/diorama/real.py`, and `level.py --sizes` measures the models. Big things run off the screen, and an obstacle is a real thing of the size that is needed, never a big thing made small. **Read [docs/level_design.md](docs/level_design.md) before adding anything to a level.**
+- **Backdrops:** one wide picture per zone for the wall behind everything. `wallAway` is how far behind the path each one stands.
+- **Treasure:** what the boss of a level stole, how big it is, and where he runs past with it (`cameoAt`).
+- **Props:** the chalk, the marker, the blades of the fan, the tennis ball and the apple. They roll, spin and bounce, so they are lit while the game runs.
 - **Light:** the sun and the shade for the characters are sliders in the same place. The lens and its focus are in `Settings/Film.asset`.
 
 What stands where:
 
 - **Obstacles** come from the rules in `GameConfig.asset`. After moving one, run **Pencil Case > Export Level For Blender** and take new photographs. Until then the game stretches the old one to its new place, but its shadow stays behind.
 - **Things that only decorate** are listed in `sets()` in `Tools/Art/diorama/level.py`. The models are in the `things_*.py` files next to it.
+- **The hallway** has one file per zone, `hall_*.py`, with everything in it: its floor, what decorates it, its obstacles and its far wall. `hallway.py` puts them together.
 
 To take photographs you need Blender 5, and Python 3 with numpy and Pillow. Get the free (CC0) wood, cloth and plaster scans once:
 
@@ -127,7 +134,7 @@ To take photographs you need Blender 5, and Python 3 with numpy and Pillow. Get 
 python3 Tools/Art/diorama/fetch_materials.py
 ```
 
-Then photograph everything (about half an hour), or name the parts you changed:
+Then photograph everything (about half an hour), or name the parts or props you changed:
 
 ```bash
 python3 Tools/Art/diorama/photograph.py
@@ -137,9 +144,15 @@ python3 Tools/Art/diorama/photograph.py
 python3 Tools/Art/diorama/photograph.py Block10 SillB
 ```
 
-Afterwards run **Pencil Case > Set Up Project**. `level.py` can also show a quick preview of any spot and find things that pass through each other; how is at the top of that file. The walls come from `backdrops_books.py` and `backdrops_room.py`.
+For the hallway, with or without names:
 
-To see every part of the level without playing it, run the `StagePictures` play mode test with `PCF_SHOTS` set to a folder.
+```bash
+python3 Tools/Art/diorama/photograph.py --level 2
+```
+
+Afterwards run **Pencil Case > Set Up Project**. `level.py` can also show a quick preview of any spot and find things that pass through each other; how is at the top of that file. The walls come from `backdrops_books.py`, `backdrops_room.py` and, for the hallway, `backdrops_hall.py`.
+
+To see every part of both levels without playing them, run the `StagePictures` play mode test with `PCF_SHOTS` set to a folder.
 
 ### The opening scene
 

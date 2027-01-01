@@ -9,14 +9,21 @@ namespace PencilCase.Sim
     {
         None, Jab1, Jab2, Hook, Finisher, Launcher, Sweep, DashAttack, Air1, Air2, Air3, Dive,
         GruntSwing = 13, BruteSmash, BossSlam, BossCharge,
-        HopperLeap, TosserThrow, DasherDash, CaptainSlam, CaptainSweep, BossInkSlam
+        HopperLeap, TosserThrow, DasherDash, CaptainSlam, CaptainSweep, BossInkSlam,
+        SwooperSwoop, ImpTug, WhistleSlam, WhistleBlast, SlipToss
     }
 
     /// <summary>Saved by number in GameConfig, so add new ones at the end.</summary>
-    public enum EnemyKind { Grunt, Brute, Boss, Dummy, Hopper, Tosser, Dasher, Captain }
+    public enum EnemyKind { Grunt, Brute, Boss, Dummy, Hopper, Tosser, Dasher, Captain, Swooper, MagnetImp, LockerTroll, HallMonitor }
+
+    /// <summary>A captain is the big one halfway through a level. A boss waits at the end of it, and gets angry when it is half beaten.</summary>
+    public enum EnemyRank { Minion, Captain, Boss }
 
     /// <summary>Things that fly, roll or spread across the stage and hurt heroes. Saved by number, so add new ones at the end.</summary>
-    public enum HazardKind { None, Chalk, PaperPlane, Marker, InkWave }
+    public enum HazardKind { None, Chalk, PaperPlane, Marker, InkWave, FeltEraser, TennisBall, Apple, WhistleWave, DetentionSlip }
+
+    /// <summary>How a hazard gets around: lobbed at a spot on the floor, straight along the path, or spreading as a ring.</summary>
+    public enum HazardMotion { Lob, Straight, Ring }
 
     /// <summary>The only things that differ between heroes. All are multipliers around 1.</summary>
     [Serializable]
@@ -69,13 +76,23 @@ namespace PencilCase.Sim
         public HazardKind Throws;
         /// <summary>Only what it throws can hurt. The hit itself is just for timing.</summary>
         public bool ThrowOnly;
+        /// <summary>How many it lets go, and the ticks between them. Things that fly straight go out side by side instead, if ThrowGap is 0.</summary>
+        public int ThrowCount = 1, ThrowGap;
+        /// <summary>
+        /// Above 0 it drags heroes towards itself between PullFrom and PullTo, from as far as PullRange away. Slower than running.
+        /// Blocking holds on and dodging slips out, like in the wind.
+        /// </summary>
+        public float PullSpeed, PullFrom, PullTo, PullRange;
         public HitDef[] Hits;
+
+        public bool Pulls(float moveTime) => PullSpeed > 0f && moveTime >= PullFrom && moveTime < PullTo;
     }
 
     [Serializable]
     public class EnemyDef
     {
         public EnemyKind Kind;
+        public EnemyRank Rank;
         public float MaxHp = 40f, Speed = 2.5f;
         public Vec3 BodyHalf;
         /// <summary>For bosses. Takes damage but never flinches, is never launched, never freezes in hitstop and survives an Ultimate.</summary>
@@ -91,13 +108,24 @@ namespace PencilCase.Sim
         public int BonkTicks;
         public float AttackRange = 1.4f;
         public int CooldownMin = 50, CooldownMax = 110;
+        /// <summary>Above 0 it flies this high above whatever is below it. It only comes down to attack, or when it is hit.</summary>
+        public float Hover;
         public MoveDef[] Moves;
+        /// <summary>For captains and bosses: the moves it goes through over and over, so its rhythm can be learned, and the same once it is angry.</summary>
+        public MoveId[] Rhythm = new MoveId[0], AngryRhythm = new MoveId[0];
+
+        public MoveDef Move(MoveId id)
+        {
+            foreach (var m in Moves) if (m.Id == id) return m;
+            return null;
+        }
     }
 
     [Serializable]
     public class HazardDef
     {
         public HazardKind Kind;
+        public HazardMotion Motion;
         /// <summary>Half its size. For chalk, how far the splash reaches where it lands. For ink, X is half the width of the ring and Y its height.</summary>
         public Vec3 Half;
         public float Speed;
@@ -160,12 +188,13 @@ namespace PencilCase.Sim
     }
 
     /// <summary>Saved by number, so add new ones at the end.</summary>
-    public enum GroundKind { Desk, Notebook, Textbook, Ruler, Rug, Backpack, Sill, Easel, ArtTable, BookStair, Sketchbook }
+    public enum GroundKind { Desk, Notebook, Textbook, Ruler, Rug, Backpack, Sill, Easel, ArtTable, BookStair, Sketchbook, ChalkTray, Yardstick, CubbyBench, Crate, Locker, Binder, Linoleum, BenchStep, TrophyBench }
 
     [Serializable] public class ZoneDef { public string Name; public float FromX; }
 
     /// <summary>What a block looks like. Saved by number, so add new ones at the end.</summary>
-    public enum BlockKind { Eraser, Pencil, CrayonBox, Lunchbox, RulerRamp, ToyBlock, PlantPot, Paperclip, BookBridge, Palette, SketchbookTerrace, Dictionary }
+    public enum BlockKind { Eraser, Pencil, CrayonBox, Lunchbox, RulerRamp, ToyBlock, PlantPot, Paperclip, BookBridge, Palette, SketchbookTerrace, Dictionary,
+        ChalkStick, ChalkBox, PinBox, ClipboardRamp, NotebookPile, FlashCards, PlannerRamp, LockerShelf, FountainBasin, PaperCup, MilkCarton, Yearbooks }
 
     /// <summary>
     /// Something solid standing on the floor: heroes walk around it, jump over it or stand on it. Low ones are simply
@@ -182,39 +211,52 @@ namespace PencilCase.Sim
         public int Hits;
         /// <summary>A heart is hidden inside.</summary>
         public bool Heart;
+        /// <summary>The boss runs into these, and when it gets angry a heart drops on top of one.</summary>
+        public bool IsBossStack => Kind == BlockKind.Dictionary || Kind == BlockKind.Yearbooks;
     }
 
-    /// <summary>Glue slows walking down, Paint is slippery. Neither hurts. Saved by number.</summary>
-    public enum SurfaceKind { Glue, Paint }
+    /// <summary>Glue slows walking down, Paint and Water are slippery. None of them hurts. Saved by number.</summary>
+    public enum SurfaceKind { Glue, Paint, Water }
     [Serializable] public class SurfaceDef { public SurfaceKind Kind; public float X, Z, HalfX, HalfZ; }
 
     /// <summary>A springy eraser that throws heroes into the air. Late ones only pop up once the boss gets angry.</summary>
     [Serializable] public class PadDef { public float X, Z, Half = 0.75f, Speed = 12.5f; public bool Late; }
 
+    /// <summary>Saved by number. The push of both is the same: see FanDef.</summary>
+    public enum FanKind { DeskFan, Magnet }
+
     /// <summary>
-    /// A desk fan that stands at X and Z, behind the path, and blows in gusts. It pushes heroes and enemies alike, but only those
-    /// in front of it: its wind is a beam that gets a little wider on the way and ends after Reach. It never hurts.
+    /// Something that stands at X and Z, behind the path, and moves heroes and enemies alike in gusts, but only those in front
+    /// of it: its wind is a beam that gets a little wider on the way and ends after Reach. It never hurts. A desk fan blows at an
+    /// angle across the path. A magnet looks straight out of the wall, and pushes away or, with a Force below 0, pulls in.
     /// </summary>
     [Serializable]
     public class FanDef
     {
-        /// <summary>How far every fan is turned to the left from facing the player, in degrees. Its photograph is taken like this, see loose() in level.py.</summary>
+        /// <summary>How far every desk fan is turned to the left from facing the player, in degrees. Its photograph is taken like this, see loose() in level.py.</summary>
         public const float Turn = 52f;
-        /// <summary>Which way the wind goes.</summary>
-        public static readonly float WayX = -(float)Math.Sin(Turn * Math.PI / 180.0), WayZ = -(float)Math.Cos(Turn * Math.PI / 180.0);
         /// <summary>Whoever jumps higher than this is above the wind.</summary>
         public const float Tall = 2.6f;
 
+        public FanKind Kind;
         public float X, Z, Reach = 9f;
         /// <summary>Half the width of the wind at the fan and at the far end.</summary>
         public float Mouth = 0.9f, Spread = 1.5f;
+        /// <summary>Times Tuning.FanPush. Below 0 it pulls.</summary>
+        public float Force = 1f;
+        /// <summary>How many ticks later than the others its gusts come, so that two of them can take turns.</summary>
+        public int Late;
+
+        /// <summary>Which way it looks.</summary>
+        public float WayX => Kind == FanKind.Magnet ? 0f : -(float)Math.Sin(Turn * Math.PI / 180.0);
+        public float WayZ => Kind == FanKind.Magnet ? -1f : -(float)Math.Cos(Turn * Math.PI / 180.0);
 
         public float HalfWidthAt(float along) => Mouth + (Spread - Mouth) * along / Reach;
 
         public bool Blows(float x, float z)
         {
-            float dx = x - X, dz = z - Z, along = dx * WayX + dz * WayZ;
-            return along >= 0f && along <= Reach && Math.Abs(dx * WayZ - dz * WayX) <= HalfWidthAt(along);
+            float wayX = WayX, wayZ = WayZ, dx = x - X, dz = z - Z, along = dx * wayX + dz * wayZ;
+            return along >= 0f && along <= Reach && Math.Abs(dx * wayZ - dz * wayX) <= HalfWidthAt(along);
         }
     }
 
@@ -228,6 +270,17 @@ namespace PencilCase.Sim
         public SurfaceDef[] Surfaces = new SurfaceDef[0];
         public PadDef[] Pads = new PadDef[0];
         public FanDef[] Fans = new FanDef[0];
+    }
+
+    /// <summary>One whole level: the place, and the fights in it from left to right. The last one is against the boss.</summary>
+    [Serializable]
+    public class LevelDef
+    {
+        public string Name = "";
+        /// <summary>What the scores say once the boss is beaten and the treasure is back.</summary>
+        public string Won = "";
+        public StageDef Stage = new StageDef();
+        public ArenaDef[] Arenas = new ArenaDef[0];
     }
 
     [Serializable]
@@ -332,8 +385,8 @@ namespace PencilCase.Sim
         public MoveDef[] HeroMoves;
         public EnemyDef[] Enemies;
         public HazardDef[] Hazards = new HazardDef[0];
-        public ArenaDef[] Arenas;
-        public StageDef Stage = new StageDef();
+        /// <summary>Played one after the other.</summary>
+        public LevelDef[] Levels = new LevelDef[0];
 
         public MoveDef HeroMove(MoveId id)
         {
@@ -356,7 +409,7 @@ namespace PencilCase.Sim
         /// <summary>Returns a readable problem, or null when the content is playable.</summary>
         public string Validate()
         {
-            if (Tuning == null || HeroMoves == null || Enemies == null || Arenas == null) return "GameConfig has empty sections.";
+            if (Tuning == null || HeroMoves == null || Enemies == null || Levels == null) return "GameConfig has empty sections.";
             for (var id = MoveId.Jab1; id <= MoveId.Dive; id++)
             {
                 var found = false;
@@ -374,15 +427,30 @@ namespace PencilCase.Sim
             foreach (var e in Enemies)
             {
                 if (e.Moves == null) return e.Kind + " has no moves.";
+                if (e.Rank != EnemyRank.Minion && (e.Rhythm == null || e.Rhythm.Length == 0)) return e.Kind + " has no rhythm.";
+                if (e.Rhythm != null) foreach (var id in e.Rhythm) if (e.Move(id) == null) return e.Kind + " does not know " + id + ".";
+                if (e.AngryRhythm != null) foreach (var id in e.AngryRhythm) if (e.Move(id) == null) return e.Kind + " does not know " + id + ".";
                 foreach (var m in e.Moves)
                 {
                     if (m.Hits == null || m.Hits.Length == 0 || m.Duration <= 0) return m.Id + " has no hits or no duration.";
                     if (m.Throws != HazardKind.None && !Has(m.Throws)) return "Hazard " + m.Throws + " is not defined.";
+                    if (m.ThrowGap > 0 && m.Hits[0].From + (m.ThrowCount - 1) * m.ThrowGap > m.Duration) return m.Id + " is over before it lets go of everything.";
                 }
             }
-            if (Arenas.Length == 0) return "The stage has no arenas.";
+            if (Levels.Length == 0) return "There are no levels.";
+            foreach (var l in Levels)
+            {
+                var problem = l == null ? "It is empty." : Check(l);
+                if (problem != null) return Levels.Length == 1 ? problem : (l == null || l.Name == "" ? "Level " + (Array.IndexOf(Levels, l) + 1) : l.Name) + ": " + problem;
+            }
+            return null;
+        }
+
+        private string Check(LevelDef level)
+        {
+            if (level.Arenas == null || level.Arenas.Length == 0) return "The stage has no arenas.";
             var x = -1f;
-            foreach (var a in Arenas)
+            foreach (var a in level.Arenas)
             {
                 if (a.LockX <= x) return "Arena LockX values must increase.";
                 x = a.LockX;
@@ -399,7 +467,7 @@ namespace PencilCase.Sim
                     if (!Has(c.Kind)) return "Hazard " + c.Kind + " is not defined.";
                     else if (c.Times > 1 && c.Every < 1) return "A cue that repeats needs Every.";
             }
-            return Stage == null ? null : CheckStage(x);
+            return level.Stage == null ? null : CheckStage(level.Stage, x);
         }
 
         private bool Has(HazardKind kind)
@@ -421,11 +489,11 @@ namespace PencilCase.Sim
         }
 
         /// <summary>Makes sure nobody can get stuck: the floor has no gaps, and every step can be made with a single jump.</summary>
-        private string CheckStage(float lastLock)
+        private string CheckStage(StageDef stage, float lastLock)
         {
-            if (Stage.Ground == null || Stage.Zones == null || Stage.Blocks == null || Stage.Surfaces == null || Stage.Pads == null || Stage.Fans == null) return "The stage has empty sections.";
-            var g = Stage.Ground;
-            if (g.Length == 0) return Stage.Blocks.Length + Stage.Surfaces.Length + Stage.Pads.Length + Stage.Fans.Length == 0 ? null : "The stage has things on it but no Ground.";
+            if (stage.Ground == null || stage.Zones == null || stage.Blocks == null || stage.Surfaces == null || stage.Pads == null || stage.Fans == null) return "The stage has empty sections.";
+            var g = stage.Ground;
+            if (g.Length == 0) return stage.Blocks.Length + stage.Surfaces.Length + stage.Pads.Length + stage.Fans.Length == 0 ? null : "The stage has things on it but no Ground.";
             var jump = Tuning.JumpVelocity * Tuning.JumpVelocity / (2f * Tuning.Gravity) - 0.2f; // A little less than a perfect jump.
             for (var i = 0; i < g.Length; i++)
             {
@@ -438,18 +506,18 @@ namespace PencilCase.Sim
                 if (run == 0f && (g[i].ZMin != g[i - 1].ZMin || g[i].ZMax != g[i - 1].ZMax)) return "The belt changes width suddenly at X " + g[i].X + ".";
             }
             if (g[0].X > -Tuning.HalfWidth - 4f || g[g.Length - 1].X < lastLock + Tuning.HalfWidth + 4f) return "The Ground must reach past both ends of the stage.";
-            var terrain = new Terrain(Stage, Tuning.Depth);
-            for (var i = 0; i < Stage.Blocks.Length; i++)
+            var terrain = new Terrain(stage, Tuning.Depth);
+            for (var i = 0; i < stage.Blocks.Length; i++)
             {
-                var b = Stage.Blocks[i];
+                var b = stage.Blocks[i];
                 if (b.X1 <= b.X0 || b.Z1 <= b.Z0) return "Block " + i + " (" + b.Kind + ") has no size.";
                 if (Math.Min(b.Top0 - terrain.Base(b.X0), b.Top1 - terrain.Base(b.X1)) > jump) return "Block " + i + " (" + b.Kind + ") is too high to jump onto.";
                 if (Math.Max(b.Top0 - terrain.Base(b.X0), b.Top1 - terrain.Base(b.X1)) <= 0f) return "Block " + i + " (" + b.Kind + ") is under the floor.";
             }
-            foreach (var s in Stage.Surfaces) if (s.HalfX <= 0f || s.HalfZ <= 0f) return "A " + s.Kind + " has no size.";
-            foreach (var f in Stage.Fans)
+            foreach (var s in stage.Surfaces) if (s.HalfX <= 0f || s.HalfZ <= 0f) return "A " + s.Kind + " has no size.";
+            foreach (var f in stage.Fans)
             {
-                if (f.Reach <= 0f || f.Mouth <= 0f || f.Spread <= 0f) return "The fan at X " + f.X + " has no wind.";
+                if (f.Reach <= 0f || f.Mouth <= 0f || f.Spread <= 0f || f.Force == 0f) return "The fan at X " + f.X + " has no wind.";
                 if (f.Z <= terrain.ZMax(f.X)) return "The fan at X " + f.X + " stands in the way. It belongs behind the path.";
             }
             return null;

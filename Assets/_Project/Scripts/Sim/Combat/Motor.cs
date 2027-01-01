@@ -18,7 +18,7 @@ namespace PencilCase.Sim
             f.Bumped = false;
             var t = sim.Tuning;
             var wasAir = f.Airborne;
-            if (wasAir && f.State != FighterState.Ultimate)
+            if (wasAir && f.State != FighterState.Ultimate && !f.Flying)
             {
                 var g = t.Gravity * (f.IsHero ? 1f : 1f + t.JuggleGravityPerHit * f.ComboHits);
                 f.Vel.Y -= g * Dt;
@@ -28,7 +28,7 @@ namespace PencilCase.Sim
             Slide(f, x * Dt, 0f, sim);
             Limit(f, sim, true);
             Slide(f, 0f, z * Dt, sim);
-            Blow(f, sim);
+            Blow(f, sim); Tug(f, sim);
             f.Pos.Y += f.Vel.Y * Dt;
             StepOut(f, sim);
             Limit(f, sim, false);
@@ -101,19 +101,49 @@ namespace PencilCase.Sim
         }
 
         /// <summary>
-        /// The wind of a fan carries along whoever is in front of it, hero or enemy. Blocking holds on, dodging and charging
-        /// slip through, and the boss is too heavy.
+        /// The wind of a fan, or the pull of a magnet, carries along whoever is in front of it, hero or enemy. Blocking holds on,
+        /// dodging and charging slip through, and the boss is too heavy.
         /// </summary>
         private static void Blow(Fighter f, GameSim sim)
         {
-            if (!sim.Stage.FanBlowing || f.Armored || f.Hurtling || f.State == FighterState.Block || f.State == FighterState.Dodge || f.State == FighterState.Launched || f.State == FighterState.Dead) return;
+            if (sim.Stage.Fans.Length == 0 || f.Armored || f.Hurtling || f.State == FighterState.Block || f.State == FighterState.Dodge || f.State == FighterState.Launched || f.State == FighterState.Dead) return;
             foreach (var fan in sim.Stage.Fans)
             {
-                if (!fan.Blows(f.Pos.X, f.Pos.Z) || f.Pos.Y > sim.Stage.Terrain.Base(f.Pos.X) + FanDef.Tall) continue;
-                var bumped = f.Bumped; var push = sim.Tuning.FanPush * Dt;
-                Slide(f, FanDef.WayX * push, FanDef.WayZ * push, sim);
-                f.Bumped = bumped; // Being blown against something is not walking into it, or charging enemies would knock themselves out.
+                if (!sim.Stage.Blowing(fan) || !fan.Blows(f.Pos.X, f.Pos.Z) || f.Pos.Y > sim.Stage.Terrain.Base(f.Pos.X) + FanDef.Tall) continue;
+                var push = sim.Tuning.FanPush * fan.Force * Dt;
+                Carry(f, fan.WayX * push, fan.WayZ * push, sim);
             }
+        }
+
+        /// <summary>Moved by something else. Being blown against a wall is not walking into it, or charging enemies would knock themselves out.</summary>
+        private static void Carry(Fighter f, float dx, float dz, GameSim sim)
+        {
+            var bumped = f.Bumped;
+            Slide(f, dx, dz, sim);
+            f.Bumped = bumped;
+        }
+
+        /// <summary>
+        /// Little magnets drag every hero near them closer, but never right up to themselves. Blocking and dodging resist them like
+        /// the wind. Several together pull no harder than one, so walking away always works.
+        /// </summary>
+        private static void Tug(Fighter f, GameSim sim)
+        {
+            if (!f.IsHero || !sim.Slots[f.Slot].Standing || !f.CanBeHit || f.State == FighterState.Block || f.State == FighterState.Dodge || f.State == FighterState.Launched) return;
+            const float near = 0.9f;
+            float x = 0f, z = 0f, most = 0f;
+            foreach (var by in sim.Fighters)
+            {
+                if (by.IsHero || by.State != FighterState.Attack || by.Freeze > 0 || !by.Move.Pulls(by.MoveTime)) continue;
+                float dx = by.Pos.X - f.Pos.X, dz = by.Pos.Z - f.Pos.Z; var far = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (far <= near || far > by.Move.PullRange || Math.Abs(f.Pos.Y - by.Pos.Y) > 1.5f) continue;
+                var step = Math.Min(by.Move.PullSpeed * Dt, far - near);
+                x += dx / far * step; z += dz / far * step; most = Math.Max(most, step);
+            }
+            var all = (float)Math.Sqrt(x * x + z * z);
+            if (all <= 0f) return;
+            var share = Math.Min(1f, most / all);
+            Carry(f, x * share, z * share, sim);
         }
 
         private static void Settle(Fighter f, bool wasAir, GameSim sim)
@@ -191,7 +221,7 @@ namespace PencilCase.Sim
             {
                 var a = list[i]; var b = list[j];
                 if (a.IsHero || b.IsHero || a.State != FighterState.Free || b.State != FighterState.Free || a.Freeze > 0 || b.Freeze > 0) continue;
-                if (a.Airborne || b.Airborne) continue;
+                if (a.Flying != b.Flying || !a.Flying && (a.Airborne || b.Airborne)) continue;
                 var dx = b.Pos.X - a.Pos.X; var dz = b.Pos.Z - a.Pos.Z;
                 if (Math.Abs(dx) > 0.8f || Math.Abs(dz) > 0.5f) continue;
                 var push = dz >= 0 ? 0.015f : -0.015f;
