@@ -27,6 +27,7 @@ namespace PencilCase.Game.Config
         public Sprite[] shield;
         [Header("Title")] public Sprite logoTop, logoBig, buttonA, buttonY;
         [Header("HUD")] public Sprite card, rounded, sketch, pad, barBack, barFill, barFrame, goArrow, notePage, bossFrame, bossFill, bossEmpty;
+        [Header("Scores")] public Sprite levelOne, levelClear, ruler, scoreCard, burst, ribbon, star;
 
         /// <summary>A picture from one of the lists, or null when the list is too short.</summary>
         public static T Pick<T>(T[] list, int i) where T : UnityEngine.Object => list != null && i >= 0 && i < list.Length ? list[i] : null;

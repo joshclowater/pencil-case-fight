@@ -263,6 +263,8 @@ namespace PencilCase.Sim
         public int EnemyKnockdownTicks = 30, EnemyWakeInvuln = 16;
         public int VictimFreezeCooldown = 6;
 
+        /// <summary>Longest pause between two hits of one streak.</summary>
+        public int StreakTicks = 120;
         public int JuggleCap = 12, JuggleCapPerExtraPlayer = 2;
         public float JuggleGravityPerHit = 0.08f, JuggleLaunchDecay = 0.92f, JugglePop = 5f, AirHitFloat = 2.5f;
 

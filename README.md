@@ -93,6 +93,12 @@ python3 Tools/Art/cut_parts.py
 - **Sprite sheets or 3D models:** make a prefab with a component that extends `FighterView` and set it as `viewPrefab`.
 - **Pose sheets:** run the `PoseSheets` play mode test with the `PCF_SHOTS` environment variable set to a folder. It draws every character in every pose. `AttackFilms` saves every hero's attacks and movements tick by tick, which is where ugly in-between frames show up.
 
+- **The score screen:** `Tools/Art/results_art.py` draws LEVEL 1 CLEAR!, the ruler, the cards and the heroes as stickers (needs Python 3 with numpy and Pillow). Run it after changing a drawing in `Art/Heroes`. What each title is given for is in `Mvp.cs`, and the `ResultsPictures` play mode test takes a picture for every number of players:
+
+```bash
+python3 Tools/Art/results_art.py
+```
+
 ### The classroom
 
 The world is a miniature 3D classroom, and only the characters are flat. Everything is under **GameConfig.asset > Art > Diorama**, and the files are in `Assets/_Project/Art/Diorama`.

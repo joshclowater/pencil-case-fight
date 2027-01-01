@@ -22,6 +22,7 @@ namespace PencilCase.Game.Config
 
         [Header("Look")]
         [Tooltip("Portrait for the HUD and title screen.")] public Sprite sprite;
+        [Tooltip("The same with a white paper edge, for the scores. Made by Tools/Art/results_art.py.")] public Sprite sticker;
         [Tooltip("The drawing and its joints.")] public PuppetRig rig;
         [Tooltip("Optional. Replaces the puppet with your own view, such as an animated 3D model.")]
         public FighterView viewPrefab;

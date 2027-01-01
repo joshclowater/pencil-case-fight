@@ -222,5 +222,49 @@ namespace PencilCase.Sim.Tests
             Assert.IsTrue(rows[0].IsMvp); Assert.IsTrue(rows[1].IsMvp); Assert.IsFalse(rows[2].IsMvp);
             Assert.AreEqual("Best Buddy", rows[2].Title);
         }
+
+        [Test]
+        public void NobodyIsPraisedForTheSameThing()
+        {
+            var r = Rig.Empty(4);
+            // The first is best at everything, and the last has only just joined.
+            r.Slot(0).Stats = new PlayerStats { KOs = 40, Damage = 900, Hits = 200, BestStreak = 30 };
+            r.Slot(1).Stats = new PlayerStats { KOs = 20, Damage = 500, Hits = 150, BestStreak = 12 };
+            r.Slot(2).Stats = new PlayerStats { KOs = 10, Damage = 300, Hits = 90, BestStreak = 20 };
+            var rows = Mvp.Build(r.Sim.Slots, r.Sim.Tuning);
+            CollectionAssert.AllItemsAreUnique(rows.ConvertAll(x => x.Title));
+            Assert.AreEqual(Feat.None, rows[3].Feat);
+            for (var i = 0; i < 3; i++) Assert.Greater(Mvp.Amount(rows[i].Stats, rows[i].Feat), 0f);
+            Assert.AreEqual(System.Enum.GetValues(typeof(Feat)).Length, Mvp.Titles.Length);
+        }
+
+        [Test]
+        public void StreaksEndWhenHurtOrTooSlow()
+        {
+            var r = Rig.Empty(2);
+            for (var i = 0; i < 3; i++) r.Sim.CountHit(r.Body());
+            r.HurtHero(0, 1);
+            for (var i = 0; i < 2; i++) r.Sim.CountHit(r.Body());
+            Assert.AreEqual(2, r.Slot().Streak);
+            r.Tick(r.Sim.Tuning.StreakTicks - 1); Assert.AreEqual(2, r.Slot().Streak);
+            r.Tick(); Assert.AreEqual(0, r.Slot().Streak);
+            r.Sim.CountHit(r.Body(1));
+            Assert.AreEqual(5, r.Slot().Stats.Hits); Assert.AreEqual(3, r.Slot().Stats.BestStreak);
+            Assert.AreEqual(6, r.Sim.Team.Hits); Assert.AreEqual(3, r.Sim.Team.BestStreak);
+        }
+
+        [Test]
+        public void TheTeamKeepsWhatALeaverDidAndThePauseIsFree()
+        {
+            var r = Rig.Empty(2);
+            var foe = r.AddEnemy(EnemyKind.Grunt, 3f);
+            r.Sim.Hurt(foe, r.Body(1), 9999f);
+            r.Sim.Leave(1);
+            Assert.AreEqual(1, r.Sim.Team.KOs);
+            r.Hold(Btn.Start); r.Tick();
+            Assert.AreEqual(PauseReason.Player, r.Sim.Paused);
+            var before = r.Sim.Team.Ticks; r.Tick(30);
+            Assert.AreEqual(before, r.Sim.Team.Ticks);
+        }
     }
 }

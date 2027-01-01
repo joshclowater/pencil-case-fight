@@ -98,7 +98,7 @@ namespace PencilCase.Game
             if (!onTitle) _hud.ShowHelp = false; else if (InputHub.HelpPressed()) _hud.ShowHelp = !_hud.ShowHelp;
             _title.Render(onTitle);
             _hud.Render(_sim, gameCamera);
-            _sound.Render(_sim, _hud.ShowHelp, _hud.TitleStamped);
+            _sound.Render(_sim, _hud.ShowHelp, _hud.TitleStamped, _hud.Results);
         }
 
         private void CopyStats()

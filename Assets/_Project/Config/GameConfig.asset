@@ -48,6 +48,7 @@ MonoBehaviour:
       EnemyKnockdownTicks: 30
       EnemyWakeInvuln: 16
       VictimFreezeCooldown: 6
+      StreakTicks: 120
       JuggleCap: 12
       JuggleCapPerExtraPlayer: 2
       JuggleGravityPerHit: 0.08
@@ -2580,6 +2581,13 @@ MonoBehaviour:
     bossFrame: {fileID: 21300000, guid: ab56420a576da46358b46a544723e2b8, type: 3}
     bossFill: {fileID: 21300000, guid: 2073098f3f8324f6e92564650f809fc2, type: 3}
     bossEmpty: {fileID: 21300000, guid: d9bcb15f381c44aeba6f4faf329effa3, type: 3}
+    levelOne: {fileID: 21300000, guid: 2c1349d7b9a6347a08b488d102127d0c, type: 3}
+    levelClear: {fileID: 21300000, guid: dc92849b380234419bd06345c7f9e742, type: 3}
+    ruler: {fileID: 21300000, guid: d6838a5f255a3460ea431b598be13bd7, type: 3}
+    scoreCard: {fileID: 21300000, guid: 6a1a07e14694246278ee9a2f147e71ba, type: 3}
+    burst: {fileID: 21300000, guid: e3c50ad39ebe74b3ba82a4db03814fde, type: 3}
+    ribbon: {fileID: 21300000, guid: 99982d38fe48541ae8c7eaaeefc0e71a, type: 3}
+    star: {fileID: 21300000, guid: bc1006d807c724911852a7204e8a4d40, type: 3}
   playerColors:
   - {r: 0.95, g: 0.35, b: 0.35, a: 1}
   - {r: 0.3, g: 0.6, b: 0.95, a: 1}

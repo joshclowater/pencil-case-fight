@@ -19,6 +19,7 @@ MonoBehaviour:
   attackSpeed: 1
   attackRange: 1
   sprite: {fileID: 21300000, guid: 621959b6cb09a46ef89ea3a8a866d3ad, type: 3}
+  sticker: {fileID: 21300000, guid: 1612a6ac11ba94b98a5e064c2801efd6, type: 3}
   rig: {fileID: 11400000, guid: e446467df9b4c43469f87f994794a9b7, type: 2}
   viewPrefab: {fileID: 0}
   ultimateMusic: {fileID: 8300000, guid: 9dcb1cbfd9bd148aebe0ba27fce42c7e, type: 3}

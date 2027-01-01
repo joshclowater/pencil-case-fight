@@ -277,6 +277,7 @@ namespace PencilCase.EditorTools
                 var n = i; var hero = c.heroes[i];
                 if (hero == null) { Notes.Add("PROBLEM: hero slot " + (i + 1) + " in GameConfig is empty."); continue; }
                 if (hero.sprite == null) hero.sprite = Art("Heroes/" + files[i]);
+                if (hero.sticker == null) hero.sticker = Art("Results/" + files[i]);
                 if (hero.rig == null) hero.rig = Make(Root + "Config/Rigs/" + files[i] + ".asset", () => HeroRig(n));
                 EditorUtility.SetDirty(hero);
             }
@@ -314,6 +315,8 @@ namespace PencilCase.EditorTools
             Fill(ref a.barBack, "Hud/BarBack"); Fill(ref a.barFill, "Hud/BarFill"); Fill(ref a.barFrame, "Hud/BarFrame");
             Fill(ref a.goArrow, "Hud/GoArrow"); Fill(ref a.notePage, "Hud/Page");
             Fill(ref a.bossFrame, "Hud/BossFrame"); Fill(ref a.bossFill, "Hud/BossFill"); Fill(ref a.bossEmpty, "Hud/BossEmpty");
+            Fill(ref a.levelOne, "Results/LevelOne"); Fill(ref a.levelClear, "Results/Clear"); Fill(ref a.ruler, "Results/Ruler"); Fill(ref a.scoreCard, "Results/ScoreCard");
+            Fill(ref a.burst, "Results/Burst"); Fill(ref a.ribbon, "Results/Ribbon"); Fill(ref a.star, "Results/Star");
             Fill(ref a.logoTop, "Title/LogoTop"); Fill(ref a.logoBig, "Title/LogoBig");
             Fill(ref a.buttonA, "Title/ButtonA"); Fill(ref a.buttonY, "Title/ButtonY");
             EditorUtility.SetDirty(c);

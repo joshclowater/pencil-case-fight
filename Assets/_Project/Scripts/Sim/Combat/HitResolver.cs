@@ -109,7 +109,7 @@ namespace PencilCase.Sim
                 a.AirJumps = Math.Max(a.AirJumps, 1);
                 if (p.Move != MoveId.Dive) a.Vel.Y = Math.Max(a.Vel.Y, t.AirHitFloat);
             }
-            if (a.IsHero) sim.AddMeter(a, h.Meter);
+            if (a.IsHero) { sim.AddMeter(a, h.Meter); sim.CountHit(a); }
 
             var shrugs = v.ShrugsOff(h); // Asked first, because being hurt can change its state.
             var damage = h.Damage * a.Stats.AttackPower * (shrugs && !v.Armored && v.Def.Stubborn ? t.StubbornDamage : 1f);

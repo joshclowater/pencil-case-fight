@@ -45,6 +45,7 @@ namespace PencilCase.Game.Hud
         private float _zoneAge;
         private Text _zoneText;
         private Text _cardTitle, _cardBody, _cardHint;
+        private ResultsView _results;
         private readonly StringBuilder _sb = new StringBuilder();
 
         public bool ShowDebug;
@@ -52,6 +53,9 @@ namespace PencilCase.Game.Hud
         public bool ShowHelp;
         /// <summary>"Fight!" has landed on the title screen.</summary>
         public bool TitleStamped => _titleOut <= 0f && _titleAge >= StampedAt;
+
+        /// <summary>The scores after a level.</summary>
+        public ResultsView Results => _results;
 
         public void Init(GameConfig config)
         {
@@ -88,6 +92,7 @@ namespace PencilCase.Game.Hud
 
             BuildTitle();
             BuildCard();
+            _results = new ResultsView(this, config, _root);
             _debug = Txt(_root, "Debug", "", 20, new Vector2(16, 16), new Vector2(0, 0), new Vector2(1400, 260), TextAnchor.LowerLeft, Ink);
         }
 
@@ -97,7 +102,7 @@ namespace PencilCase.Game.Hud
             RenderTitle(sim.Phase == GamePhase.Title);
             for (var i = 0; i < _panels.Length; i++)
             {
-                _panels[i].Root.gameObject.SetActive(sim.Phase != GamePhase.Title);
+                _panels[i].Root.gameObject.SetActive(sim.Phase != GamePhase.Title && sim.Phase != GamePhase.Results);
                 RenderPanel(_panels[i], sim, sim.Slots[i]);
             }
             for (var i = 0; i < _rings.Length; i++) RenderRing(i, sim, cam, playing);
@@ -108,6 +113,7 @@ namespace PencilCase.Game.Hud
             RenderBossBars(sim);
             RenderZone(sim);
             RenderCard(sim);
+            _results.Render(sim);
             RenderDebug(sim);
         }
 
@@ -269,7 +275,6 @@ namespace PencilCase.Game.Hud
             p.Glow.color = full ? new Color(1f, 0.82f, 0.25f, 0.35f + 0.5f * pulse) : Color.clear;
             p.State.text =
                 s.StartHeld > sim.Tuning.StartTapTicks ? "Keep holding to leave..." :
-                sim.Phase == GamePhase.Results ? "Ready!" :
                 s.Away ? "Controller lost: press A on any pad" :
                 s.Vital == Vital.Downed ? (s.BeingRevived ? "Getting up!" : "Help! Stand next to me") :
                 s.Vital == Vital.Out ? "Back in " + Mathf.CeilToInt(s.OutTicks / 60f) :
@@ -289,7 +294,7 @@ namespace PencilCase.Game.Hud
             _rings[i].fillAmount = s.BeingRevived ? s.ReviveTicks / (float)sim.Tuning.ReviveTicks : s.DownedTicks / (float)sim.Tuning.DownedTicks;
         }
 
-        // ---- Centre card: title, pause, continue, results ----
+        // ---- Centre card: how to play, pause, continue ----
 
         private void BuildCard()
         {
@@ -353,10 +358,12 @@ namespace PencilCase.Game.Hud
             return Img(_title, label, sprite, Color.white, Vector2.zero, new Vector2(0.5f, 1f), new Vector2(width, width * size.y / size.x)).rectTransform;
         }
 
-        private static void Outlined(Text t)
+        private static void Outlined(Text t) => Outlined(t, new Color(1f, 0.98f, 0.92f), 3f);
+
+        internal static void Outlined(Text t, Color color, float width)
         {
             var o = t.gameObject.AddComponent<RoundOutline>();
-            o.Color = new Color(1f, 0.98f, 0.92f); o.Width = 3f;
+            o.Color = color; o.Width = width;
         }
 
         private void RenderTitle(bool on)
@@ -389,7 +396,7 @@ namespace PencilCase.Game.Hud
             _playersTip.anchoredPosition = new Vector2(40, 40 - tips);
         }
 
-        private static float Bounce(float x)
+        internal static float Bounce(float x)
         {
             if (x < 0.3636f) return 7.5625f * x * x;
             if (x < 0.7273f) { x -= 0.5455f; return 7.5625f * x * x + 0.75f; }
@@ -418,9 +425,7 @@ namespace PencilCase.Game.Hud
                 case GamePhase.Continue:
                     Card("OOPS!", "Everybody fell down.\nNo problem, you can always keep going.", sim.PhaseTicks > sim.Tuning.ContinueLockTicks ? "Press any button to jump back in!" : "");
                     return;
-                case GamePhase.Results:
-                    Card("PENCIL CASE SAVED!", ResultsText(sim), sim.PhaseTicks > sim.Tuning.ResultsLockTicks ? "Press any button to play again!" : "");
-                    return;
+                case GamePhase.Results: _card.SetActive(false); return; // ResultsView shows the scores.
             }
             switch (sim.Paused)
             {
@@ -429,20 +434,6 @@ namespace PencilCase.Game.Hud
                 case PauseReason.AllControllersLost: Card("CONTROLLER LOST", "Your spot, hero and score are safe.", "Reconnect it, or press A on another pad"); return;
             }
             _card.SetActive(false);
-        }
-
-        private string ResultsText(GameSim sim)
-        {
-            _sb.Clear();
-            foreach (var r in sim.Results)
-            {
-                var c = ColorUtility.ToHtmlStringRGB(_config.playerColors[r.Slot] * 0.85f);
-                _sb.Append("<color=#").Append(c).Append("><b>P").Append(r.Slot + 1).Append(' ').Append(_config.heroes[r.HeroIndex].displayName).Append("</b></color>   ")
-                   .Append(r.Title).Append(r.IsMvp ? "   <color=#E0A020><b>MVP!</b></color>" : "").Append('\n')
-                   .Append("<size=26>KOs ").Append(r.Stats.KOs).Append("     Damage ").Append(Mathf.RoundToInt(r.Stats.Damage))
-                   .Append("     Revives ").Append(r.Stats.Revives).Append("     Team heals ").Append(Mathf.RoundToInt(r.Stats.TeamHeals)).Append("</size>\n");
-            }
-            return _sb.ToString();
         }
 
         private void RenderDebug(GameSim sim)
@@ -465,7 +456,7 @@ namespace PencilCase.Game.Hud
 
         // ---- Small builders ----
 
-        private static RectTransform Rect(RectTransform parent, string name, Vector2 pos, Vector2 anchor, Vector2 size)
+        internal static RectTransform Rect(RectTransform parent, string name, Vector2 pos, Vector2 anchor, Vector2 size)
         {
             var r = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
             r.SetParent(parent, false);
@@ -474,7 +465,7 @@ namespace PencilCase.Game.Hud
             return r;
         }
 
-        private static Image Img(RectTransform parent, string name, Sprite sprite, Color color, Vector2 pos, Vector2 anchor, Vector2 size)
+        internal static Image Img(RectTransform parent, string name, Sprite sprite, Color color, Vector2 pos, Vector2 anchor, Vector2 size)
         {
             var i = Rect(parent, name, pos, anchor, size).gameObject.AddComponent<Image>();
             i.sprite = sprite; i.color = color; i.raycastTarget = false;
@@ -483,7 +474,7 @@ namespace PencilCase.Game.Hud
 
         private static void Fill(Image bar, float value) => bar.fillAmount = Mathf.MoveTowards(bar.fillAmount, Mathf.Clamp01(value), Time.unscaledDeltaTime * 2.5f);
 
-        private Text Txt(RectTransform parent, string name, string text, int size, Vector2 pos, Vector2 anchor, Vector2 box, TextAnchor align, Color color)
+        internal Text Txt(RectTransform parent, string name, string text, int size, Vector2 pos, Vector2 anchor, Vector2 box, TextAnchor align, Color color)
         {
             var t = Rect(parent, name, pos, anchor, box).gameObject.AddComponent<Text>();
             t.font = _font; t.text = text; t.fontSize = size; t.alignment = align; color.a = 1f; t.color = color;
