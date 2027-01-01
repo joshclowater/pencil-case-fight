@@ -88,6 +88,18 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
+        public void TheStoryStartsTheTeamsScoreAtZero()
+        {
+            var sim = Make(); sim.Join(0); sim.Begin(); Run(sim, sim.Tuning.IntroTicks + 50);
+            Assert.AreEqual(GamePhase.Playing, sim.Phase); Assert.Greater(sim.Team.Ticks, 0);
+            sim.Team.KOs = 7; sim.Team.Hits = 30; sim.Slots[0].Streak = 9;
+            Run(sim, sim.Tuning.StartHoldLeaveTicks + 1, Btn.Start); Assert.AreEqual(GamePhase.Title, sim.Phase); sim.Join(0); sim.Begin();
+            Assert.AreEqual(GamePhase.Intro, sim.Phase); Assert.AreEqual(0, sim.Team.KOs); Assert.AreEqual(0, sim.Team.Hits); Assert.AreEqual(0, sim.Slots[0].Streak);
+            Run(sim, sim.Tuning.IntroTicks);
+            Assert.AreEqual(GamePhase.Playing, sim.Phase); Assert.LessOrEqual(sim.Team.Ticks, 1, "watching is not playing time");
+        }
+
+        [Test]
         public void AnyButtonShowsHowToSkipForAWhile()
         {
             var sim = Make();
