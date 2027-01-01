@@ -223,7 +223,8 @@ namespace PencilCase.Game.Hud
             if (_bolt == null)
             {
                 _bolt = Rect(_root, "Lightning", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero).gameObject.AddComponent<RawImage>();
-                _bolt.texture = _art.intro.bolt; _bolt.raycastTarget = false; _bolt.rectTransform.pivot = new Vector2(0.5f, 0.05f); // It strikes a little above the lower edge of its picture. _bolt.transform.SetAsFirstSibling();
+                _bolt.texture = _art.intro.bolt; _bolt.raycastTarget = false; _bolt.rectTransform.pivot = new Vector2(0.5f, 0.05f); // It strikes a little above the lower edge of its picture.
+                _bolt.transform.SetAsFirstSibling();
             }
             Vector2 On(Vector3 at) { RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, cam.WorldToScreenPoint(at), null, out var p); return p; }
             var low = On(foot); var size = On(foot + Vector3.up * high).y - low.y;
@@ -261,8 +262,8 @@ namespace PencilCase.Game.Hud
                 _skipRing.type = Image.Type.Filled; _skipRing.fillMethod = Image.FillMethod.Radial360; _skipRing.fillOrigin = (int)Image.Origin360.Top; _skipRing.fillClockwise = true;
                 _skipA = Img(_skipDial, "A", _art.buttonA, Color.white, Vector2.zero, middle, new Vector2(70, 70)).gameObject;
                 _skipCap = Img(_skipDial, "Key", _art.skipKey, Color.white, Vector2.zero, middle, new Vector2(72, 72)).gameObject;
-                _skipLetter = Txt((RectTransform)_skipCap.transform, "Letter", "", 20, Vector2.zero, middle, new Vector2(72, 72), TextAnchor.MiddleCenter, Ink);
-                Outlined(Txt(_skip, "Text", "Skip", 38, new Vector2(116, 0), left, new Vector2(98, 60), TextAnchor.MiddleLeft, Ink));
+                _skipLetter = Txt(_letters, (RectTransform)_skipCap.transform, "Letter", "", 20, Vector2.zero, middle, new Vector2(72, 72), TextAnchor.MiddleCenter, Ink);
+                Outlined(Txt(_letters, _skip, "Text", "Skip", 44, new Vector2(116, 0), left, new Vector2(98, 60), TextAnchor.MiddleLeft, Ink));
             }
             var on = sim.Phase == GamePhase.Intro && sim.SkipWanted && sim.Paused == PauseReason.None;
             _skipShown = Mathf.MoveTowards(_skipShown, on ? 1f : 0f, Time.unscaledDeltaTime * 6f);
@@ -270,7 +271,7 @@ namespace PencilCase.Game.Hud
             if (_skipShown <= 0f) return;
             _skipFade.alpha = _skipShown;
             var key = !string.IsNullOrEmpty(SkipKey); _skipA.SetActive(!key); _skipCap.SetActive(key);
-            if (key) { _skipLetter.text = SkipKey; _skipLetter.fontSize = SkipKey.Length > 1 ? 20 : 46; }
+            if (key) { _skipLetter.text = SkipKey; _skipLetter.fontSize = SkipKey.Length > 1 ? 20 : 50; }
             var held = sim.Phase == GamePhase.Intro ? sim.SkipHeld : 0f;
             // It runs back quickly when somebody lets go, instead of vanishing.
             _skipRing.fillAmount = held > _skipRing.fillAmount ? held : Mathf.MoveTowards(_skipRing.fillAmount, held, Time.unscaledDeltaTime * 4f);

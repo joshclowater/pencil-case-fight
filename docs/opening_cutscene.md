@@ -1,6 +1,6 @@
 # Opening cutscene: "The Unfinished Wizard"
 
-Status: **built.** Plays in zone 1 of level 1, between the title screen and the first fight. 52 seconds, no words, can be skipped. How to change it is in the [README](../README.md#the-opening-scene).
+Status: **built.** Plays in zone 1 of level 1, between the character select screen and the first fight. 52 seconds, no words, can be skipped. How to change it is in the [README](../README.md#the-opening-scene).
 
 ![Storyboard](images/opening_cutscene/storyboard.jpg)
 
@@ -137,13 +137,14 @@ The grunts are waiting at the first fight, with a friend: its first wave is thre
 
 | Situation | What happens |
 |---|---|
-| **Start from the title** | The cutscene plays, every time. |
+| **Start from the title** | Everyone chooses a hero first. Then the cutscene plays, every time. The press that begins does not count as a wish to skip. |
 | **Skip** | Any player who has joined holds **A / Space / .** for a second and a half. Any button brings up **A Skip** at the bottom right, with the key of whoever pressed it, and it goes away again after three seconds. While the button is held, a ring around it fills clockwise; a full circle skips. The press that joined the game does not count. |
 | **After a skip** | Quick fade to the first frame of the level, with everyone in the right place. |
-| **Joining during the cutscene** | Works as always. That player's hero stays instead of running off, and gets its ring in part 8. |
+| **Joining during the cutscene** | Works as always, with the first hero nobody has chosen. That hero stays instead of running off, and gets its ring in part 8. |
 | **Pause** | Works, and stops picture and sound together. |
 | **Fewer than four players** | Heroes nobody plays nod too, then run off to the left while the camera pulls back. Anyone who joins later drops in as today. |
-| **"Play again" after the scores, and the training room** | No cutscene. |
+| **"Play again" after the scores** | Back to choosing heroes, and then straight into the level. |
+| **Training room** | No cutscene. |
 
 **Flashing light:** exactly one flash, fading over about half a second, with no flicker. Part of the audience is small children, so this is a fixed rule and not a matter of taste.
 
@@ -164,7 +165,7 @@ An idea for the whole game that turns his reason into something players can see.
 
 ## How it is built
 
-- **Rules:** a phase of its own, `GamePhase.Intro`, between `Title` and `Playing`. Joining, leaving and pausing keep working while the world stands still. `GameRunner` asks for it; the rule tests never see it.
+- **Rules:** a phase of its own, `GamePhase.Intro`, between `Select` and `Playing`; `GameSim.StoryNext` says whether it comes. Joining, leaving and pausing keep working while the world stands still. `GameRunner` asks for it; the rule tests never see it.
 - **Picture:** `IntroView` acts the scene out with the same puppets as the game, from one clock. It ends with everybody exactly where the level begins, so the last picture of the scene and the first of the game are the same.
 - **Camera:** it slides and zooms but never turns, because the level is made of photographs taken from the game's angle.
 - **Dark room:** the sunlight is part of those photographs, so a second set of film settings darkens and cools the whole picture.

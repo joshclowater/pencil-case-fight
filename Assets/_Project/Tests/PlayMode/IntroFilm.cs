@@ -10,6 +10,8 @@ using PencilCase.Game.Sound;
 using PencilCase.Game.Views;
 using PencilCase.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace PencilCase.PlayTests
@@ -21,7 +23,7 @@ namespace PencilCase.PlayTests
     /// </summary>
     public class IntroFilm
     {
-        private const int Rate = 30;
+        private const int Rate = 30, Begin = Rate * 9 / 2;
 
         [UnityTest, Timeout(600000)]
         public IEnumerator TheOpeningSceneFromStartToFinish()
@@ -29,6 +31,9 @@ namespace PencilCase.PlayTests
             var dir = Environment.GetEnvironmentVariable("PCF_FILM"); var film = !string.IsNullOrEmpty(dir);
             if (film) Directory.CreateDirectory(dir);
             if (!int.TryParse(Environment.GetEnvironmentVariable("PCF_FILM_EVERY"), out var every)) every = 1;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var pads = new[] { InputSystem.AddDevice<Gamepad>(), InputSystem.AddDevice<Gamepad>() };
             GameRunner.SkipIntro = false;
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Game");
             yield return null;
@@ -38,11 +43,19 @@ namespace PencilCase.PlayTests
             Time.captureDeltaTime = 1f / Rate; runner.FilmStep = 1f / Rate;
             try
             {
-                // A breath of the title, then two players press start. The last bit is the level itself.
+                // A breath of the title, then two players press start and choose. The last bit is the level itself.
                 var end = 1000000; var tune = "";
                 for (frame = 0; frame < end; frame++)
                 {
-                    if (frame == Rate * 3 / 2) { sim.Join(0, 0); sim.Join(1, 1); Assert.AreEqual(GamePhase.Intro, sim.Phase); }
+                    // Join, look around, choose, and then the first one begins.
+                    for (var i = 0; i < 2; i++)
+                    {
+                        var late = i * 8;
+                        if (frame == Rate * 3 / 2 + late || frame == Rate * 3 + late || i == 0 && frame == Begin) InputSystem.QueueStateEvent(pads[i], new GamepadState().WithButton(GamepadButton.South));
+                        if (frame == Rate * 3 / 2 + late + 4 || frame == Rate * 3 + late + 4 || i == 0 && frame == Begin + 4) InputSystem.QueueStateEvent(pads[i], new GamepadState());
+                    }
+                    if (frame == Begin - 1) Assert.IsTrue(sim.CanBegin, "both have chosen");
+                    if (frame == Begin + 3) Assert.AreEqual(GamePhase.Intro, sim.Phase);
                     if (sim.Phase == GamePhase.Playing && end > 100000) end = frame + Rate * 2;
                     Assert.Less(frame, Rate * 90, "the scene never ends");
                     yield return null;
@@ -54,7 +67,7 @@ namespace PencilCase.PlayTests
                 Assert.IsTrue(sim.SawIntro);
                 for (var i = 0; i < 2; i++) Assert.AreEqual(PartyRules.StartSpots[i], sim.Slots[i].Body.Pos.X, 0.01f);
             }
-            finally { Time.captureDeltaTime = 0f; GameRunner.SkipIntro = true; }
+            finally { Time.captureDeltaTime = 0f; GameRunner.SkipIntro = true; foreach (var p in pads) InputSystem.RemoveDevice(p); }
         }
     }
 }

@@ -44,6 +44,14 @@ namespace PencilCase.PlayTests
         private static void Send(Gamepad p, params GamepadButton[] buttons) { var s = new GamepadState(); foreach (var b in buttons) s = s.WithButton(b); InputSystem.QueueStateEvent(p, s); }
         private static IEnumerator Tap(Gamepad p, GamepadButton b) { Send(p, b); yield return null; yield return null; Send(p); yield return null; yield return null; }
 
+        /// <summary>Press start, take the first hero, and begin.</summary>
+        private IEnumerator Start(Gamepad p)
+        {
+            yield return Tap(p, GamepadButton.South); Assert.AreEqual(GamePhase.Select, Sim.Phase);
+            yield return Tap(p, GamepadButton.South); Assert.IsTrue(Sim.AllReady); yield return new WaitForSeconds(0.7f);
+            yield return Tap(p, GamepadButton.South); Assert.AreEqual(GamePhase.Intro, Sim.Phase, "after the heroes comes the story");
+        }
+
         private static IEnumerator Until(Func<bool> done, float seconds, string what)
         {
             var end = Time.realtimeSinceStartup + seconds;
@@ -54,8 +62,7 @@ namespace PencilCase.PlayTests
         public IEnumerator HoldingASkipsAndEverybodyStandsReady()
         {
             var a = Pad(); var b = Pad(); yield return null;
-            yield return Tap(a, GamepadButton.South);
-            Assert.AreEqual(GamePhase.Intro, Sim.Phase); Assert.IsFalse(Sim.SkipWanted, "the join press is not a wish to skip");
+            yield return Start(a); Assert.IsFalse(Sim.SkipWanted, "the press that begins is not a wish to skip");
             yield return new WaitForSeconds(2f);
             Assert.AreEqual(Tune.Intro, _sound.Playing);
             yield return Tap(b, GamepadButton.South);
@@ -90,7 +97,7 @@ namespace PencilCase.PlayTests
         {
             var k = InputSystem.AddDevice<Keyboard>(); _devices.Add(k); k.MakeCurrent(); yield return null;
             IEnumerator Press(params Key[] keys) { InputSystem.QueueStateEvent(k, new KeyboardState(keys)); yield return null; yield return null; }
-            yield return Press(Key.Space); yield return Press();
+            yield return Press(Key.Space); yield return Press(); Sim.Begin(); yield return null;
             Assert.AreEqual(GamePhase.Intro, Sim.Phase); yield return new WaitForSeconds(0.5f);
             Assert.IsNull(GameObject.Find("Skip"), "nothing is in the way until somebody presses something");
             yield return Press(Key.Space); yield return new WaitForSeconds(0.7f);
@@ -103,7 +110,7 @@ namespace PencilCase.PlayTests
         public IEnumerator PausingHoldsThePictureAndTheMusic()
         {
             var a = Pad(); yield return null;
-            yield return Tap(a, GamepadButton.South); yield return new WaitForSeconds(1.5f);
+            yield return Start(a); yield return new WaitForSeconds(1.5f);
             Send(a, GamepadButton.Start); yield return new WaitForSeconds(0.1f); Send(a); yield return new WaitForSeconds(0.2f);
             Assert.AreEqual(PauseReason.Player, Sim.Paused);
             var ticks = Sim.IntroTicks; Pictures.Shot("intro-paused");
@@ -127,7 +134,7 @@ namespace PencilCase.PlayTests
             var a = Pad(); yield return null;
             for (var round = 0; round < 2; round++)
             {
-                yield return Tap(a, GamepadButton.South); Assert.AreEqual(GamePhase.Intro, Sim.Phase, "round " + round);
+                yield return Start(a);
                 yield return new WaitForSeconds(0.5f);
                 Send(a, GamepadButton.Start); yield return Until(() => Sim.Phase == GamePhase.Title, 4f, "holding Menu leaves"); Send(a); yield return null; yield return null;
                 Assert.IsNull(GameObject.Find("Opening Scene"));
@@ -137,7 +144,7 @@ namespace PencilCase.PlayTests
         [UnityTest, Timeout(120000)]
         public IEnumerator PlayingAloneOrAsFourEndsOnTheRightSpots([Values(1, 4)] int players)
         {
-            for (var i = 0; i < players; i++) Sim.Join(i);
+            for (var i = 0; i < players; i++) Sim.Join(i); Sim.Begin();
             Time.captureDeltaTime = 1f / 15f; _runner.FilmStep = 1f / 15f; var shot = false;
             try
             {

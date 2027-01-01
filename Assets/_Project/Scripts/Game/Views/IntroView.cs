@@ -137,7 +137,9 @@ namespace PencilCase.Game.Views
                 _page.gameObject.SetActive(!flat);
                 _page.position = sim.Phase == GamePhase.Title ? Vector3.down * Desk : Vector3.zero; // The title is acted out at height 0.
             }
-            if (!intro) { PaintPage(sim.Phase == GamePhase.Title ? 0f : 1000f, sim.Phase == GamePhase.Title); return null; }
+            // While they choose, the page is still as it was before the story. Only after it there are gaps.
+            var before = sim.Phase == GamePhase.Title || sim.StoryNext;
+            if (!intro) { PaintPage(before ? 0f : 1000f, before); return null; }
 
             _time = Story((sim.IntroTicks + (dt > 0f ? alpha : 0f)) / 60f);
             while (_next < _cues.Count && _cues[_next].At <= _time) _cues[_next++].Do();
