@@ -31,6 +31,7 @@ namespace PencilCase.EditorTools
         public static void Run()
         {
             Notes.Clear();
+            if (TooOld()) return;
             foreach (var d in new[] { "Config", "Prefabs", "Materials", "Settings", "Scenes" }) Directory.CreateDirectory(Root + d);
             AssetDatabase.Refresh();
             if (PlayerSettings.companyName == "DefaultCompany") PlayerSettings.companyName = "Pencil Case";
@@ -50,6 +51,16 @@ namespace PencilCase.EditorTools
             var problem = config.content.Validate();
             if (problem != null) Notes.Add("PROBLEM: GameConfig: " + problem);
             Debug.Log("Pencil Case setup finished.\n" + (Notes.Count == 0 ? "Everything was already in place." : string.Join("\n", Notes)));
+        }
+
+        /// <summary>Saving a config from before there were several levels would throw away its stage and fights, so nothing is touched then.</summary>
+        private static bool TooOld()
+        {
+            var old = AssetDatabase.LoadAssetAtPath<GameConfig>(ConfigPath);
+            if (old == null || old.content == null || old.content.Levels != null && old.content.Levels.Length > 0) return false;
+            Debug.LogError("PROBLEM: This GameConfig has no levels. In an older one the Stage and Arenas were directly under Content; now they belong to Content > Levels. " +
+                           "Nothing was changed. Take GameConfig.asset from main and put your own changes in again, or run Pencil Case > Reset Rules To Defaults.");
+            return true;
         }
 
         [MenuItem("Pencil Case/Reset Rules To Defaults", priority = 50)]
@@ -290,6 +301,8 @@ namespace PencilCase.EditorTools
             {
                 var kind = e.kind;
                 if (e.rig == null) e.rig = Make(EnemyRigPath(kind), () => RigDefaults.Enemy(kind, Picture));
+                if (string.IsNullOrEmpty(e.title)) e.title = Title(kind);
+                if (kind == EnemyKind.Boss) Fill(ref e.bossFrame, "Hud/BossFrame"); else if (kind == EnemyKind.HallMonitor) Fill(ref e.bossFrame, "Hud/BossFrameHallMonitor");
             }
 
             foreach (var hero in c.heroes)
@@ -304,6 +317,8 @@ namespace PencilCase.EditorTools
             DioramaSetup.Fill(a.diorama ??= new DioramaSet(), Notes);
             Fill(ref a.square, "Effects/Square");
             Fill(ref a.landingRing, "Effects/LandingRing"); Fill(ref a.inkRing, "Effects/InkRing");
+            Fill(ref a.whistleRing, "Effects/WhistleRing"); Fill(ref a.magnetArc, "Effects/MagnetArc");
+            Fill(ref a.chalkDust, "Effects/ChalkDust"); Fill(ref a.crayonStroke, "Effects/CrayonStroke");
             Fill(ref a.foot, "Characters/Foot"); Fill(ref a.fist, "Characters/Fist"); Fill(ref a.claw, "Characters/Claw");
             Fill(ref a.shadow, "Effects/Shadow"); Fill(ref a.playerRing, "Effects/PlayerRing"); Fill(ref a.swing, "Effects/Swing");
             Fill(ref a.danger, "Effects/Danger"); Fill(ref a.hitStar, "Effects/HitStar"); Fill(ref a.sparkle, "Effects/Sparkle");
@@ -313,10 +328,23 @@ namespace PencilCase.EditorTools
             Fill(ref a.card, "Hud/Card"); Fill(ref a.rounded, "Hud/Rounded"); Fill(ref a.sketch, "Hud/Sketch"); Fill(ref a.pad, "Hud/Pad");
             Fill(ref a.barBack, "Hud/BarBack"); Fill(ref a.barFill, "Hud/BarFill"); Fill(ref a.barFrame, "Hud/BarFrame");
             Fill(ref a.goArrow, "Hud/GoArrow"); Fill(ref a.notePage, "Hud/Page");
-            Fill(ref a.bossFrame, "Hud/BossFrame"); Fill(ref a.bossFill, "Hud/BossFill"); Fill(ref a.bossEmpty, "Hud/BossEmpty");
+            Fill(ref a.bossFill, "Hud/BossFill"); Fill(ref a.bossEmpty, "Hud/BossEmpty");
             Fill(ref a.logoTop, "Title/LogoTop"); Fill(ref a.logoBig, "Title/LogoBig");
             Fill(ref a.buttonA, "Title/ButtonA"); Fill(ref a.buttonY, "Title/ButtonY");
             EditorUtility.SetDirty(c);
+        }
+
+        /// <summary>The name over its health bar. Only captains and bosses have one of their own.</summary>
+        private static string Title(EnemyKind kind)
+        {
+            switch (kind)
+            {
+                case EnemyKind.Captain: return "CAPTAIN SCRIBBLE";
+                case EnemyKind.Boss: return "SCRIBBLE CAT";
+                case EnemyKind.LockerTroll: return "THE LOCKER TROLL";
+                case EnemyKind.HallMonitor: return "THE HALL MONITOR";
+                default: return "";
+            }
         }
 
         private static AudioClip Clip(string name)

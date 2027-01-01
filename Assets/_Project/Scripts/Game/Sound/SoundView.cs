@@ -32,6 +32,8 @@ namespace PencilCase.Game.Sound
         private GamePhase _phase;
         private bool _paused, _help, _stamped;
         private int _tick, _lastHop = -HopGap;
+        private FanDef[] _fans;
+        private bool[] _gusts;
 
         public Tune Playing => _music.Playing;
         public AudioClip Music => _music.Clip;
@@ -61,7 +63,7 @@ namespace PencilCase.Game.Sound
                 else
                 {
                     _memory[f.Id] = was = new Memory();
-                    if (!f.IsHero && f.Def.Kind == EnemyKind.Captain) _cues.Play(Cue.BossAppear, 0f, CaptainPitch);
+                    if (!f.IsHero && f.Def.Rank == EnemyRank.Captain) _cues.Play(Cue.BossAppear, 0f, CaptainPitch);
                 }
                 was.State = f.State; was.Move = f.Move; was.StateTicks = f.StateTicks; was.MoveTime = f.MoveTime;
                 was.AirJumps = f.AirJumps; was.Airborne = f.Airborne; was.Seen = _tick;
@@ -70,6 +72,7 @@ namespace PencilCase.Game.Sound
             foreach (var m in _memory) if (m.Value.Seen != _tick) _gone.Add(m.Key);
             foreach (var id in _gone) _memory.Remove(id);
 
+            Magnets(sim);
             for (var i = 0; i < _meters.Length; i++)
             {
                 var s = sim.Slots[i]; var full = sim.Tuning.MeterMax;
@@ -97,14 +100,19 @@ namespace PencilCase.Game.Sound
                     break;
                 case SimEventType.Resisted: _cues.Play(Cue.Clank, pan, e.Value >= Effects.BigHit ? 0.8f : 1f); break;
                 case SimEventType.Bonked: _cues.Play(Cue.Bonk, pan); break;
-                case SimEventType.BossEnraged: _cues.Play(Cue.Roar, pan); break;
+                case SimEventType.BossEnraged: _cues.Play(Cue.Roar, pan, VoiceOf(e.Id, sim)); break;
                 case SimEventType.Bounced: _cues.Play(Cue.Boing, pan); break;
                 case SimEventType.BlockHit: _cues.Play(Cue.Crack, pan); break;
-                case SimEventType.BlockBroken: _cues.Play(Cue.Smash, pan); break;
+                case SimEventType.BlockBroken:
+                    // A carton is soft, and there is milk in it.
+                    var milk = sim.Level.Stage.Blocks[(int)e.Value].Kind == BlockKind.MilkCarton;
+                    _cues.Play(Cue.Smash, pan, milk ? 0.78f : 1f);
+                    if (milk) _cues.Play(Cue.Splat, pan, 0.75f);
+                    break;
                 case SimEventType.HazardSpawned: Appear((HazardKind)(int)e.Value, pan); break;
                 case SimEventType.HazardLanded: _cues.Play(Cue.Splat, pan); break;
                 // Chalk bursts, paper crumples.
-                case SimEventType.HazardBatted: _cues.Play((int)e.Value == (int)HazardKind.PaperPlane ? Cue.Page : Cue.Splat, pan, 1.3f); break;
+                case SimEventType.HazardBatted: _cues.Play(Paper((HazardKind)(int)e.Value) ? Cue.Page : Cue.Splat, pan, 1.3f); break;
                 case SimEventType.Blocked: _cues.Play(Cue.Block, pan); break;
                 case SimEventType.Ko: _cues.Play(Cue.Ko, pan); break;
                 case SimEventType.Downed: if (sim.Phase != GamePhase.Continue) _cues.Play(Cue.Downed, pan); break;
@@ -134,10 +142,37 @@ namespace PencilCase.Game.Sound
             switch (kind)
             {
                 case HazardKind.Chalk: _cues.Play(Cue.Throw, pan); break;
-                case HazardKind.PaperPlane: _cues.Play(Cue.Whoosh, pan); break;
+                case HazardKind.PaperPlane: case HazardKind.DetentionSlip: _cues.Play(Cue.Whoosh, pan); break;
                 case HazardKind.Marker: _cues.Play(Cue.Roll, pan); break;
                 case HazardKind.InkWave: _cues.Play(Cue.Ink, pan); break;
+                case HazardKind.WhistleWave: _cues.Play(Cue.Whistle, pan); break; // Once for every ring, so once for every jump.
+                case HazardKind.FeltEraser: _cues.Play(Cue.Slide, pan); break;
+                case HazardKind.TennisBall: _cues.Play(Cue.Tumble, pan); break;
+                case HazardKind.Apple: _cues.Play(Cue.Tumble, pan, 0.62f); break; // Heavier and not hollow, so lower and duller than the ball.
             }
+        }
+
+        private static bool Paper(HazardKind kind) => kind == HazardKind.PaperPlane || kind == HazardKind.DetentionSlip;
+
+        /// <summary>
+        /// The locker magnets on the screen, at the start of each gust. Those that start together make one sound from between
+        /// them. One that comes into sight halfway through a gust waits for its next one.
+        /// </summary>
+        private void Magnets(GameSim sim)
+        {
+            var fans = sim.Stage.Fans; var fresh = fans != _fans;
+            if (fresh) { _fans = fans; _gusts = new bool[fans.Length]; }
+            var starting = 0; float pan = 0f, force = 0f;
+            for (var i = 0; i < fans.Length; i++)
+            {
+                var gust = sim.Stage.Blowing(fans[i]); var began = gust && !_gusts[i] && !fresh;
+                _gusts[i] = gust;
+                if (!began || fans[i].Kind != FanKind.Magnet || Mathf.Abs(fans[i].X - sim.Stage.CameraX) > sim.Tuning.HalfWidth) continue;
+                starting++; force += fans[i].Force;
+                pan += Pan(new Vec3(fans[i].X, 0f, fans[i].Z), sim);
+            }
+            // A push sounds a little higher than a pull, so that the two can be told apart.
+            if (starting > 0) _cues.Play(Cue.Magnet, pan / starting, force > 0f ? 1.12f : 0.95f);
         }
 
         /// <summary>Whether something else happened to the same fighter in this tick.</summary>
@@ -165,16 +200,20 @@ namespace PencilCase.Game.Sound
             }
             else if (attacking)
             {
-                var strike = f.Move.Hits[0].From;
-                if (began) _cues.Play(f.Armored ? Cue.BossWindup : Cue.Windup, pan, Voice(f.Def.Kind));
+                var strike = f.Move.Hits[0].From; var pull = f.Move.PullFrom;
+                // The Hall Monitor blows the whistle instead of growling, a little lower than for a ring, which needs a jump.
+                if (began) _cues.Play(f.Move.Id == MoveId.WhistleSlam ? Cue.Whistle : f.Armored ? Cue.BossWindup : Cue.Windup, pan, Voice(f.Def.Kind));
+                else if (f.Move.PullSpeed > 0f && was.MoveTime < pull && f.MoveTime >= pull) _cues.Play(Cue.Magnet, pan, 1.3f); // Much smaller than the ones in the lockers.
                 else if (was.MoveTime < strike && f.MoveTime >= strike) Strike(f, pan);
             }
             // Little hops only. A real leap is an attack and sounds like one.
             else if (Hopping(f) && !was.Airborne && f.Vel.Y > 0f && _tick - _lastHop >= HopGap) { _lastHop = _tick; _cues.Play(Cue.Hop, pan); }
 
-            if (!was.Airborne || f.Airborne || Hopping(f)) return;
-            var flopped = f.State == FighterState.Knockdown || f.State == FighterState.Dead || f.State == FighterState.Downed;
-            _cues.Play(flopped ? Cue.Thud : Cue.Land, pan);
+            // Something with wings only comes down to the floor for good when it is knocked there, and it weighs next to nothing.
+            if (!was.Airborne || f.Airborne || Hopping(f) || f.Flying) return;
+            var winged = !f.IsHero && f.Def.Hover > 0f;
+            var flopped = winged || f.State == FighterState.Knockdown || f.State == FighterState.Dead || f.State == FighterState.Downed;
+            _cues.Play(flopped ? Cue.Thud : Cue.Land, pan, winged ? 1.3f : 1f);
         }
 
         private static bool Hopping(Fighter f) => !f.IsHero && f.Def.Kind == EnemyKind.Hopper && f.State == FighterState.Free;
@@ -188,22 +227,35 @@ namespace PencilCase.Game.Sound
                 case EnemyKind.Hopper: return 1.3f;
                 case EnemyKind.Tosser: return 1.12f;
                 case EnemyKind.Captain: return CaptainPitch;
+                case EnemyKind.Swooper: return 1.4f;
+                case EnemyKind.MagnetImp: return 1.2f;
+                case EnemyKind.LockerTroll: return 1.12f;
+                case EnemyKind.HallMonitor: return 0.9f;
                 default: return 1f;
             }
+        }
+
+        private static float VoiceOf(int id, GameSim sim)
+        {
+            foreach (var f in sim.Fighters) if (f.Id == id && !f.IsHero) return Voice(f.Def.Kind);
+            return 1f;
         }
 
         /// <summary>The moment an enemy's attack lets go.</summary>
         private void Strike(Fighter f, float pan)
         {
             if (f.Move.ThrowOnly) return; // What it threw makes the sound.
+            var voice = Voice(f.Def.Kind);
             switch (f.Move.Id)
             {
-                case MoveId.BossSlam: case MoveId.BossInkSlam: _cues.Play(Cue.BossSlam, pan); break;
-                case MoveId.BossCharge: _cues.Play(Cue.BossCharge, pan); break;
-                case MoveId.CaptainSlam: _cues.Play(Cue.BossSlam, pan, CaptainPitch); break;
-                case MoveId.CaptainSweep: _cues.Play(Cue.BossCharge, pan, CaptainPitch * 1.15f); break; // Short and scratchy.
+                case MoveId.BossSlam: case MoveId.BossInkSlam: case MoveId.CaptainSlam: case MoveId.WhistleSlam: _cues.Play(Cue.BossSlam, pan, voice); break;
+                case MoveId.BossCharge: _cues.Play(Cue.BossCharge, pan, voice); break;
+                case MoveId.CaptainSweep: _cues.Play(Cue.BossCharge, pan, voice * 1.15f); break; // Short and scratchy.
+                case MoveId.WhistleBlast: break; // The ring it lets go in the same moment whistles.
                 case MoveId.DasherDash: _cues.Play(Cue.Dash, pan); break;
                 case MoveId.HopperLeap: _cues.Play(Cue.SwingBig, pan, 1.2f); break;
+                case MoveId.SwooperSwoop: _cues.Play(Cue.Flap, pan); break;
+                case MoveId.ImpTug: _cues.Play(Cue.SwingBig, pan, 1.1f); break;
                 default: _cues.Play(Cue.SwingBig, pan); break;
             }
         }
@@ -220,7 +272,7 @@ namespace PencilCase.Game.Sound
 
         private static bool BossWave(GameSim sim)
         {
-            foreach (var g in sim.Stage.Arena.Waves[sim.Stage.WaveIndex].Groups) if (g.Kind == EnemyKind.Boss || g.Kind == EnemyKind.Captain) return true;
+            foreach (var g in sim.Stage.Arena.Waves[sim.Stage.WaveIndex].Groups) if (sim.Content.Enemy(g.Kind).Rank != EnemyRank.Minion) return true;
             return false;
         }
 
@@ -243,7 +295,7 @@ namespace PencilCase.Game.Sound
         {
             if (sim.Phase == GamePhase.Title) return Tune.Title;
             if (sim.Phase == GamePhase.Results || sim.Stage.Phase == StagePhase.Cleared) return Tune.Victory;
-            foreach (var f in sim.Fighters) if (!f.IsHero && f.Alive && f.Def.Kind == EnemyKind.Boss) return Tune.Boss;
+            foreach (var f in sim.Fighters) if (!f.IsHero && f.Alive && f.Def.Rank == EnemyRank.Boss) return Tune.Boss;
             return Tune.Stage;
         }
 

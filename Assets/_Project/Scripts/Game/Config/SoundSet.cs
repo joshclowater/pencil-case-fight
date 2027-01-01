@@ -10,7 +10,8 @@ namespace PencilCase.Game.Config
         BossWindup, BossSlam, BossCharge, BossAppear,
         Join, Leave, DropIn, Swap, Heal, Pickup, MeterReady, UltimateStart, UltimateFire, Downed, Revived,
         WaveStart, WaveClear, Go, Oops, Pause, Page, Stamp, NotReady,
-        Clank, Bonk, Roar, Boing, Crack, Smash, Throw, Splat, Whoosh, Roll, Ink, Hop, Dash
+        Clank, Bonk, Roar, Boing, Crack, Smash, Throw, Splat, Whoosh, Roll, Ink, Hop, Dash,
+        Whistle, Magnet, Flap, Slide, Tumble
     }
 
     [Serializable]

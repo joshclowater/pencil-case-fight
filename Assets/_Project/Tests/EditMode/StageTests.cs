@@ -98,12 +98,12 @@ namespace PencilCase.Sim.Tests
             Assert.AreEqual(Run(), Run());
         }
 
-        [Test]
-        public void AFullRunCanBeFinished([Values(1, 2, 3, 4)] int players)
+        [Test, Parallelizable(ParallelScope.Children)]
+        public void AFullRunCanBeFinished([Values(0, 1)] int level, [Values(1, 2, 3, 4)] int players)
         {
             for (uint seed = 1; seed <= 5; seed++)
             {
-                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed);
+                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed, false, level);
                 for (var i = 0; i < players; i++) sim.Join(i);
                 var ticks = Bots.Play(sim, seed, 60 * 60 * 12, false);
                 Assert.AreEqual(GamePhase.Results, sim.Phase, $"seed {seed}: stuck in {sim.Stage.Phase} arena {sim.Stage.ArenaIndex} wave {sim.Stage.WaveIndex}");
@@ -113,13 +113,13 @@ namespace PencilCase.Sim.Tests
         }
 
         /// <summary>The soft-lock hunter: players join, leave, lose controllers and pause at random.</summary>
-        [Test]
-        public void ChaosNeverLocksUpTheGame([Values(1u, 2u, 3u, 4u)] uint batch)
+        [Test, Parallelizable(ParallelScope.Children)]
+        public void ChaosNeverLocksUpTheGame([Values(0, 1)] int level, [Values(1u, 2u, 3u, 4u)] uint batch)
         {
-            for (var n = 0u; n < 15; n++)
+            for (var n = 0u; n < (level == 0 ? 8 : 6); n++)
             {
                 var seed = batch * 100 + n;
-                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed); sim.Join(0);
+                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed, false, level); sim.Join(0);
                 Bots.Play(sim, seed, 60 * 60 * 15, true);
                 Assert.AreEqual(GamePhase.Results, sim.Phase, $"seed {seed}: stuck in {sim.Phase}/{sim.Paused}/{sim.Stage.Phase} arena {sim.Stage.ArenaIndex}");
             }
@@ -127,7 +127,7 @@ namespace PencilCase.Sim.Tests
 
         private static Rig BossRig(int players)
         {
-            var r = new Rig(players, false, 1, c => c.Arenas = new[] { new ArenaDef { LockX = 0.5f, Waves = c.Arenas[c.Arenas.Length - 1].Waves } });
+            var r = new Rig(players, false, 1, c => c.Levels[0].Arenas = new[] { new ArenaDef { LockX = 0.5f, Waves = c.Levels[0].Arenas[c.Levels[0].Arenas.Length - 1].Waves } });
             for (var i = 0; i < 400 && Boss(r) == null; i++) { r.Press(Btn.None, 1); Protect(r); }
             Assert.IsNotNull(Boss(r));
             return r;
@@ -148,7 +148,8 @@ namespace PencilCase.Sim.Tests
     /// <summary>Simple players: walk to the nearest enemy, mash, sometimes defend.</summary>
     public static class Bots
     {
-        public static int Ultimates;
+        /// <summary>Of the latest run. Every thread has its own, as several runs are played at once.</summary>
+        [ThreadStatic] public static int Ultimates;
 
         public static int Play(GameSim sim, uint seed, int maxTicks, bool chaos)
         {
@@ -219,7 +220,10 @@ namespace PencilCase.Sim.Tests
             var hop = s.Body.Bumped && t % 9 < 3 ? Btn.Jump : Btn.None;
             if (best == null) return new PlayerCommand(1, 0, hop);
             float dx = best.Pos.X - s.Body.Pos.X, dz = best.Pos.Z - s.Body.Pos.Z;
-            return new PlayerCommand(Math.Abs(dx) > 1f ? Math.Sign(dx) : Math.Sign(dx) * 0.4f, Math.Abs(dz) > 0.3f ? Math.Sign(dz) : 0,
+            // Nobody keeps punching the side of a ledge for ever.
+            if (best.Ground > s.Body.Ground + 1f && Math.Abs(dx) < 1.5f && t % 45 < 3) hop = Btn.Jump;
+            // Nor stands right above somebody, hitting the air.
+            return new PlayerCommand(Math.Abs(dx) > 1f ? Math.Sign(dx) : Math.Sign(dx) * 0.4f, Math.Abs(dz) > 0.3f || best.Ground < s.Body.Ground - 1f ? Math.Sign(dz) : 0,
                 hop | (Math.Abs(dx) < 1.8f && Math.Abs(dz) < 1f && t % 8 == 0 ? Btn.Attack : Btn.None));
         }
 

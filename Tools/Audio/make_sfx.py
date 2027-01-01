@@ -404,6 +404,68 @@ def Dash(n, rng):
     return mix(n, (zip_up, 0, 0.75), (wheels, 0, 1.1), (thump(at(0.09), 280, 170, 0.016), 0, 0.7))
 
 
+# ---- The hallway ----
+
+@sound(0.46, top=5000, fade_out=0.04)
+def Whistle(n, rng):
+    # A toy pea whistle, an octave below a real one, because it is heard twice in a row. The pea opens and shuts the
+    # hole as it spins, which shakes pitch and loudness together. That is the "trrr" that tells it from any chime.
+    pea = sine(glide(25, 31, n), RATE)
+    f = 1500 * path(n, (0, 0.8), (0.03, 1), (0.36, 1.03), (0.46, 0.86)) * (1 + 0.045 * pea)
+    tone = sine(f, RATE) + 0.16 * sine(2 * f, RATE) + 0.3 * sine(f * 0.5, RATE)
+    breath = breeze(f, rng, 0.35)
+    level = path(n, (0, 0), (0.015, 1), (0.1, 0.8), (0.34, 0.95), (0.46, 0))
+    return np.tanh(1.1 * tone + 0.3 * breath) * (0.68 + 0.32 * pea) * level
+
+
+@sound(0.55, top=3500, fade_out=0.08)
+def Magnet(n, rng):
+    # "Wubwubwub": a hum that opens and closes its mouth, each time a little less. The thin ring on top makes it steel.
+    wub = 0.5 - 0.5 * np.cos(2 * np.pi * 6.5 * secs(n / RATE, RATE))
+    hum = np.tanh(sing(glide(118, 150, n), (glide(300, 240, n) + 520 * wub, 220, 1), (230, 160, 0.6)))
+    steel = sum(g * sine(f, RATE, n) for f, g in ((523, 1), (523 * 2.76, 0.35))) * decay(n, RATE, 0.11, 0.02)
+    return squash((hum * (0.18 + 0.82 * wub) + 0.28 * steel) * path(n, (0, 1), (0.2, 0.9), (0.55, 0)), 2.4)
+
+
+@sound(0.58, top=5500, fade_out=0.06)
+def Flap(n, rng):
+    # Four beats of paper wings, each quicker than the last, and then the dive itself.
+    parts = [(breeze(glide(900, 2100, n), rng, 0.5) * hump(n, 0.75, 4), 0, 0.6)]
+    for i, t in enumerate((0, 0.115, 0.215, 0.3)):
+        m = at(0.075)
+        beat = breeze(glide(1900, 750, m), rng, 0.6) * (0.5 + 1.2 * np.maximum(0, hiss(m, rng, 40, 250))) * hump(m, 0.18)
+        parts += [(beat, at(t), 1.1 - 0.1 * i), (thump(m, 300, 190, 0.012, 1), at(t), 0.2)]
+    return np.tanh(1.3 * mix(n, *parts))
+
+
+@sound(1.5, top=3000, fade_out=0.2)
+def Slide(n, rng):
+    # Soft felt, so no knocks at all: long strokes that lean into the rail, over the hollow hum of the wood under it.
+    stroke = 0.35 + 0.65 * (0.5 - 0.5 * np.cos(2 * np.pi * 2.9 * secs(n / RATE, RATE))) ** 0.8
+    felt = breeze(450 + 650 * stroke, rng, 0.5) * (0.85 + 0.5 * hiss(n, rng, 25, 90))
+    rail = hiss(n, rng, 130, 300)
+    return squash((felt + 0.5 * rail) * stroke * path(n, (0, 0.1), (0.35, 1), (1.0, 0.9), (1.5, 0)), 2.6)
+
+
+@sound(1.3, top=4000, fade_out=0.12)
+def Tumble(n, rng):
+    # A tennis ball: "pock, pock, pock-pock-pock". Rubber gives and springs back, so each falls in pitch, the air inside
+    # answers a little higher, and the felt takes the edge off. Each bounce is shorter than the last, and then it rolls.
+    def pock(hard):
+        m = at(0.11)
+        skin = thump(m, 430 + 90 * hard, 215, 0.017, 1.6)
+        air = sine(glide(640, 560, m), RATE) * decay(m, RATE, 0.013, 0.001)
+        felt = hiss(m, rng, 400, 1700) * decay(m, RATE, 0.006, 0.0008)
+        return skin + 0.5 * air + 0.55 * hard * felt
+    parts, t = [], 0.0
+    for i in range(7):
+        hard = 0.82 ** i
+        parts.append((pock(hard), at(t), 0.35 + 0.65 * hard))
+        t += 0.27 * 0.84 ** i
+    rolling = hiss(n, rng, 160, 620) * (0.7 + 0.3 * sine(7.5, RATE, n)) * path(n, (0, 0), (0.55, 0.1), (1.0, 0.32), (1.3, 0))
+    return squash(mix(n, *parts, (rolling, 0, 1)), 1.8)
+
+
 # ---- Moments ----
 
 def tune(n, notes, **kind):

@@ -6,19 +6,20 @@ using Terrain = PencilCase.Sim.Terrain; // Unity has one too.
 namespace PencilCase.Game.Views
 {
     /// <summary>
-    /// Reminds everyone what this is about: now and then Scribble Cat dashes ahead with the stolen pencil case. Only a show, like
+    /// Reminds everyone what this is about: now and then the boss of the level dashes ahead with what was stolen. Only a show, like
     /// the title. The rules know nothing about it, and it never appears together with the real boss.
     /// </summary>
     public sealed class CameoView : MonoBehaviour
     {
-        private const float Tick = 1f / 60f, Speed = 8.5f, Longest = 6f, SecondAt = 121f;
+        private const float Tick = 1f / 60f, Speed = 8.5f, Longest = 6f;
 
         private GameConfig _config;
         private Effects _effects;
         private Fighter _boss;
         private PuppetFighterView _view;
-        private Prop _case;
-        private SpriteRenderer _caseShadow;
+        private Prop _treasure;
+        private SpriteRenderer _treasureShadow;
+        private LevelArt _look;
         private Terrain _terrain;
         private GamePhase _phase = GamePhase.Title;
         private float _time, _age, _dust;
@@ -29,15 +30,15 @@ namespace PencilCase.Game.Views
         /// <summary>DeltaTime is 0 while the game is paused.</summary>
         public void Render(GameSim sim, float cameraX, float dt)
         {
-            // Every run has its own terrain. Coming from the title, TitleView already shows the boss running off with the case.
+            // Every run has its own terrain.
             var fresh = _terrain != sim.Stage.Terrain;
-            if (fresh) { End(); _terrain = sim.Stage.Terrain; _second = false; }
+            if (fresh) { End(); _terrain = sim.Stage.Terrain; _second = false; _look = _config.art.diorama.Level(sim.LevelIndex); }
             var start = fresh && sim.Phase == GamePhase.Playing;
             _phase = sim.Phase;
             if (_terrain.Flat || sim.Phase == GamePhase.Title) { End(); return; }
-            if (!_second && cameraX >= SecondAt) { _second = true; start = true; }
+            if (!_second && _look.cameoAt > 0f && cameraX >= _look.cameoAt) { _second = true; start = true; }
             if (HasBoss(sim)) { End(); return; }
-            if (start) Begin(cameraX + sim.Tuning.HalfWidth * 0.6f);
+            if (start) Begin(cameraX + sim.Tuning.HalfWidth * 0.6f, BossOf(sim.Level));
             if (_boss == null) return;
 
             _age += dt;
@@ -45,7 +46,7 @@ namespace PencilCase.Game.Views
             if (_boss.Pos.X > cameraX + sim.Tuning.HalfWidth + 2.8f || _age > Longest) { End(); return; }
             var alpha = _time / Tick;
             _view.Render(_boss, null, alpha, dt);
-            CarryCase(ViewMap.World(_boss.PrevPos, _boss.Pos, alpha));
+            Carry(ViewMap.World(_boss.PrevPos, _boss.Pos, alpha));
             if (dt <= 0f || (_dust -= dt) > 0f || _boss.Airborne) return;
             _dust = 0.08f;
             _effects.Dust(ViewMap.World(_boss.Pos) + Vector3.left * 0.6f, -1.6f, 1);
@@ -53,14 +54,23 @@ namespace PencilCase.Game.Views
 
         private static bool HasBoss(GameSim sim)
         {
-            foreach (var f in sim.Fighters) if (f.Def != null && f.Def.Kind == EnemyKind.Boss) return true;
+            foreach (var f in sim.Fighters) if (f.Def != null && f.Def.Rank == EnemyRank.Boss) return true;
             return false;
         }
 
-        private void Begin(float x)
+        /// <summary>Whoever waits at the end of this level, or null.</summary>
+        private EnemyDef BossOf(LevelDef level)
+        {
+            foreach (var w in level.Arenas[level.Arenas.Length - 1].Waves)
+                foreach (var g in w.Groups) { var def = _config.content.Enemy(g.Kind); if (def.Rank == EnemyRank.Boss) return def; }
+            return null;
+        }
+
+        private void Begin(float x, EnemyDef def)
         {
             End();
-            var def = _config.content.Enemy(EnemyKind.Boss); var z = _terrain.Middle(x); var floor = _terrain.Floor(x, z);
+            if (def == null) return;
+            var z = _terrain.Middle(x); var floor = _terrain.Floor(x, z);
             _boss = new Fighter { Id = 100, Def = def, BodyHalf = def.BodyHalf, Hp = 100, MaxHp = 100, Facing = 1, Vel = new Vec3(Speed, 0, 0), Pos = new Vec3(x, floor, z), Ground = floor };
             _boss.PrevPos = _boss.Pos;
             _view = new GameObject("Cameo Boss").AddComponent<PuppetFighterView>();
@@ -68,8 +78,9 @@ namespace PencilCase.Game.Views
             _view.HidePlayerMarks = true;
             _view.Setup(_config, _boss, null, _effects);
             var art = _config.art;
-            _caseShadow = Draw.Sprite(transform, "Case Shadow", art.shadow, art.cutout, ViewMap.ShadowOrder, new Color(0.20f, 0.11f, 0.06f, 0.3f));
-            _case = new Prop(transform, art.diorama, art.diorama.Find("PencilCase") ?? new LevelPart { name = "PencilCase" }, 0);
+            _treasureShadow = Draw.Sprite(transform, "Treasure Shadow", art.shadow, art.cutout, ViewMap.ShadowOrder, new Color(0.20f, 0.11f, 0.06f, 0.3f));
+            var size = new Vector3(_look.treasureSize.x, _look.treasureSize.y, 0.3f);
+            _treasure = new Prop(transform, art.diorama, _look.Find(_look.treasure) ?? new LevelPart { name = _look.treasure, order = PartOrder.Loose, size = size }, 0);
             _time = _age = _dust = 0f;
         }
 
@@ -104,21 +115,21 @@ namespace PencilCase.Game.Views
             return f.Pos.Y;
         }
 
-        private void CarryCase(Vector3 at)
+        private void Carry(Vector3 at)
         {
             var bob = Mathf.Abs(Mathf.Sin(Time.time * 11f)) * 0.2f;
             var held = at + new Vector3(2.1f, 1.05f + bob, -0.02f);
-            _case.Place(held - Vector3.up * 0.55f, Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 14f) * 7f - 8f), Vector3.one);
-            _case.Order = ViewMap.Order(at.z) + 4;
-            StandIn.Flat(_caseShadow, new Vector3(held.x, _terrain.Floor(held.x, at.z), at.z), 1.7f, 0.8f);
-            _caseShadow.sortingOrder = ViewMap.OnFloor(_terrain, _caseShadow.transform.position, ViewMap.ShadowOrder);
+            _treasure.Place(held - Vector3.up * (_look.treasureSize.y * 0.5f), Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 14f) * 7f - 8f), Vector3.one);
+            _treasure.Order = ViewMap.Order(at.z) + 4;
+            StandIn.Flat(_treasureShadow, new Vector3(held.x, _terrain.Floor(held.x, at.z), at.z), 1.7f, 0.8f);
+            _treasureShadow.sortingOrder = ViewMap.OnFloor(_terrain, _treasureShadow.transform.position, ViewMap.ShadowOrder);
         }
 
         public void End()
         {
             if (_boss == null) return;
             _boss = null;
-            Destroy(_view.gameObject); Destroy(_case.Go); Destroy(_caseShadow.gameObject);
+            Destroy(_view.gameObject); Destroy(_treasure.Go); Destroy(_treasureShadow.gameObject);
         }
     }
 }

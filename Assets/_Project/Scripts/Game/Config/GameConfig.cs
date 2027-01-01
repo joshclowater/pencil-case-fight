@@ -11,6 +11,8 @@ namespace PencilCase.Game.Config
         public EnemyKind kind;
         public PuppetRig rig;
         public FighterView viewPrefab;
+        [Tooltip("Captains and bosses only: the name over their health bar.")] public string title;
+        [Tooltip("Bosses only: the big frame, with the name painted on it. Without one the bar is a paper card with the title.")] public Sprite bossFrame;
     }
 
     /// <summary>Shared drawings. Filled in by the setup command.</summary>
@@ -20,13 +22,13 @@ namespace PencilCase.Game.Config
         public Material cutout, puppet;
         public DioramaSet diorama = new DioramaSet();
         public Sprite square;
-        [Header("Marks on the floor")] public Sprite landingRing, inkRing;
+        [Header("Marks on the floor")] public Sprite landingRing, inkRing, whistleRing, magnetArc;
         [Header("Limbs")] public Texture2D limb;
         public Sprite foot, fist, claw;
-        [Header("Effects")] public Sprite shadow, playerRing, swing, danger, hitStar, sparkle, puff, heart;
+        [Header("Effects")] public Sprite shadow, playerRing, swing, danger, hitStar, sparkle, puff, heart, chalkDust, crayonStroke;
         public Sprite[] shield;
         [Header("Title")] public Sprite logoTop, logoBig, buttonA, buttonY;
-        [Header("HUD")] public Sprite card, rounded, sketch, pad, barBack, barFill, barFrame, goArrow, notePage, bossFrame, bossFill, bossEmpty;
+        [Header("HUD")] public Sprite card, rounded, sketch, pad, barBack, barFill, barFrame, goArrow, notePage, bossFill, bossEmpty;
 
         /// <summary>A picture from one of the lists, or null when the list is too short.</summary>
         public static T Pick<T>(T[] list, int i) where T : UnityEngine.Object => list != null && i >= 0 && i < list.Length ? list[i] : null;

@@ -32,6 +32,7 @@ namespace PencilCase.PlayTests
             var cam = runner.Sim != null ? Camera.main : null;
             runner.enabled = false;
             GameObject.Find("Belt View").SetActive(false);
+            GameObject.Find("Title View").SetActive(false);
             var effects = new Effects(root, config.art);
 
             var rows = enemies ? Enum.GetValues(typeof(EnemyKind)).Length : config.heroes.Length;
@@ -74,8 +75,8 @@ namespace PencilCase.PlayTests
             yield return null;
             var config = UnityEngine.Object.FindFirstObjectByType<GameRunner>().Config;
             Assert.IsNull(config.content.Validate());
-            Assert.AreEqual(DefaultContent.Create().Arenas.Length, config.content.Arenas.Length);
-            Assert.Greater(config.content.Stage.Ground.Length, 0);
+            Assert.AreEqual(DefaultContent.Create().Levels.Length, config.content.Levels.Length);
+            foreach (var level in config.content.Levels) Assert.Greater(level.Stage.Ground.Length, 0);
             foreach (EnemyKind kind in Enum.GetValues(typeof(EnemyKind)))
             {
                 Assert.IsNotNull(config.content.Enemy(kind));
@@ -282,7 +283,7 @@ namespace PencilCase.PlayTests
         {
             var heroMoves = new[] { MoveId.Jab1, MoveId.Jab2, MoveId.Hook, MoveId.Launcher, MoveId.Finisher, MoveId.Sweep };
             var ticks = 24; var y = f.Pos.Y; float until = 0;
-            void Move(MoveDef m, float to) { f.StartMove(m); until = to; ticks = Mathf.CeilToInt(to); }
+            void Move(MoveDef m, float to) { f.Aim = new Vec3(f.Pos.X + 1.2f, 0f, 0f); f.StartMove(m); until = to; ticks = Mathf.CeilToInt(to); }
             switch (col)
             {
                 case 0: break;

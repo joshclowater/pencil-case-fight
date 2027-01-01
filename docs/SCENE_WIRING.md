@@ -33,7 +33,7 @@ In `Diorama`:
 | `Materials/PhotoGround.mat`, `Photo.mat`, `PhotoCard.mat` | New materials using `PencilCase/Photo`: Kind **Floor**, **Solid** and **Card**. The last two need Render Queue **Transparent**, and the card Depth test **Always** |
 | `Materials/Backdrop.mat`, `Materials/Edge.mat` | New materials using `PencilCase/Backdrop` and `PencilCase/Edge` |
 | `Settings/Film.asset` | Volume profile with **Depth Of Field** (Bokeh, focus 20, focal length 300, aperture 5.6) and a light **Vignette** |
-| `Config/Rigs/*.asset` (12) | *Create > Pencil Case > Puppet Rig*. The joints come from `RigDefaults.cs`, so let the setup command make these |
+| `Config/Rigs/*.asset` (16) | *Create > Pencil Case > Puppet Rig*. The joints come from `RigDefaults.cs`, so let the setup command make these |
 | `Config/Hero_*.asset` (4) | *Create > Pencil Case > Character Profile*. Set name, sliders, portrait sprite and rig |
 | `Config/GameConfig.asset` | *Create > Pencil Case > Game Config*. Its move, enemy and wave numbers come from `DefaultContent.cs` and its volumes from `SoundDefaults.cs`, so let the setup command make this one |
 | `Prefabs/SeatInput.prefab` | Empty object with **Player Input** and **Seat Input** |

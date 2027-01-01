@@ -3,6 +3,7 @@
 
     python3 Tools/Art/diorama/photograph.py                 everything
     python3 Tools/Art/diorama/photograph.py Desk Block03    only parts whose names start like this, or "SunMap"
+    python3 Tools/Art/diorama/photograph.py --level 2       the same for level 2, with or without names
 
 Blender's graphics code sometimes crashes while it starts up, or hands back a picture that is nearly black. Neither is worth
 anybody's attention: whatever is missing or looks wrong is simply taken again, up to four times. Two Blenders share the work,
@@ -23,7 +24,8 @@ import numpy as np
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-LEVEL = HERE.parents[2] / "Assets/_Project/Art/Diorama/Level"
+NUMBER = sys.argv[sys.argv.index("--level") + 1] if "--level" in sys.argv else "1"
+LEVEL = HERE.parents[2] / "Assets/_Project/Art/Diorama" / ("Level" if NUMBER == "1" else "Level" + NUMBER)
 BLENDER = os.environ.get("BLENDER") or shutil.which("blender") or "/Applications/Blender.app/Contents/MacOS/Blender"
 TRIES, BATCH = 4, 7
 BLENDERS, APART = int(os.environ.get("PCF_BLENDERS", 2)), 12  # How many at once, and the seconds between two starts.
@@ -36,11 +38,11 @@ def blender(*args):
     with _door:
         time.sleep(max(0, _last[0] + APART - time.time()))
         _last[0] = time.time()
-    p = subprocess.Popen([BLENDER, "-b", "--factory-startup", "-P", str(HERE / "level.py"), "--", *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen([BLENDER, "-b", "--factory-startup", "-P", str(HERE / "level.py"), "--", "--level", NUMBER, *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     for line in p.stdout:
-        m = re.search(r"\b(?:SOLID|CARD|SUN|PART) ?(\w*)", line)
+        m = re.search(r"\b(?:SOLID|CARD|SUN|PART|LIT|PARTIAL) ?(\w*)", line)
         if m and not line.startswith("Traceback"):
-            done.append(m.group(1))
+            done.append("LIT " + m.group(1) if line.startswith("LIT") else m.group(1))
             print("   " + line.strip(), flush=True)
         elif re.search(r"Error|Traceback|line \d+, in", line):
             print("   " + line.rstrip(), flush=True)
@@ -59,10 +61,18 @@ def looks_wrong(name):
 
 
 def main(names):
-    every = [n for n in blender("--list")[0] if n]
+    listed = [n for n in blender("--list")[0] if n]
+    every, props = [n for n in listed if not n.startswith("LIT ")], [n[4:] for n in listed if n.startswith("LIT ")]
     if not every:
         sys.exit("level.py could not even list its parts; see the error above.")
+    unknown = [w for w in names if w != "SunMap" and not any(n.startswith(w) for n in every + props)]
+    if unknown:
+        sys.exit("There is no part whose name starts like this: " + " ".join(unknown))
     wanted = [n for n in every if not names or any(n.startswith(w) for w in names)]
+    # These are not photographed but modelled, all of them in a few seconds.
+    lit = not names or any(n.startswith(w) for n in props for w in names)
+    if lit and not any(blender("--lit")[1] for _ in range(TRIES)):
+        sys.exit("Could not make the props: " + " ".join(props))
     for turn in range(TRIES):
         if not wanted:
             break
@@ -88,4 +98,5 @@ def main(names):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    at = sys.argv.index("--level") if "--level" in sys.argv else len(sys.argv)
+    main(sys.argv[1:at] + sys.argv[at + 2:])

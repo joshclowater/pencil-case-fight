@@ -12,7 +12,8 @@ namespace PencilCase.Game.Views
         /// <summary>The body below is posed here. Otherwise it stands, walks and tumbles like everyone else.</summary>
         public bool Body;
         public float Tilt, Push, Hop, Wide, Tall;  // Wide and Tall are added to a scale of 1.
-        public float Step;                         // The leading foot reaches forward and the other one back.
+        public float Step, Trail;                  // The leading foot reaches forward and the other one back. Trail lets both hang back.
+        public float Wing;                         // Both wings at once. Positive lifts them.
         public float Ear, Hat, HatUp, Board, Hand; // Ears fold outwards, hats tip and jump, the board tips by itself.
         public float Arm, Raise, Reach;            // The arm that throws or strikes. Raise moves its shoulder up, in pixels.
         public float Wrist, Round;                 // Turns what it holds. Round 0-1 carries it past the front of the body to the other side.
@@ -24,6 +25,7 @@ namespace PencilCase.Game.Views
         {
             b.Step = Mathf.Lerp(a.Step, b.Step, t); b.Ear = Mathf.Lerp(a.Ear, b.Ear, t); b.Hat = Mathf.Lerp(a.Hat, b.Hat, t); b.HatUp = Mathf.Lerp(a.HatUp, b.HatUp, t);
             b.Board = Mathf.Lerp(a.Board, b.Board, t); b.Hand = Mathf.Lerp(a.Hand, b.Hand, t); b.Arm = Mathf.Lerp(a.Arm, b.Arm, t); b.Raise = Mathf.Lerp(a.Raise, b.Raise, t);
+            b.Trail = Mathf.Lerp(a.Trail, b.Trail, t); b.Wing = Mathf.Lerp(a.Wing, b.Wing, t);
             b.Reach = Mathf.Lerp(a.Reach, b.Reach, t); b.Wrist = Mathf.Lerp(a.Wrist, b.Wrist, t); b.Round = Mathf.Lerp(a.Round, b.Round, t);
             return b;
         }
@@ -48,13 +50,34 @@ namespace PencilCase.Game.Views
                 case FighterState.Attack when f.Move != null: Attack(f, clock, ref p); break;
                 case FighterState.Tired: Rest(f, clock, ref p); break;
                 case FighterState.Roar: Roar(f.StateTicks + Lead, roar, clock, ref p); break;
+                case FighterState.Free when f.Flying: Flutter(f, clock, ref p); break;
                 case FighterState.Free when f.Dropping && f.Airborne: Fall(clock, ref p); break;
                 case FighterState.Free when f.Def != null && f.Def.Kind == EnemyKind.Hopper: LittleHop(f, clock, ref p); break;
                 case FighterState.Hitstun: case FighterState.Launched: case FighterState.Dead:
-                    p.Ear = 30f; p.Hat = -14f; p.HatUp = 22f; p.Arm = 26f + Mathf.Sin(clock * 32f) * 16f; p.Raise = 130f; p.Hand = 40f + Mathf.Sin(clock * 29f) * 16f; p.Wrist = 20f; p.Loose = true; break;
-                case FighterState.Knockdown: p.Ear = 24f; p.Hat = 8f; p.Arm = p.Hand = 24f; p.Loose = true; break;
+                    p.Ear = 30f; p.Hat = -14f; p.HatUp = 22f; p.Arm = 26f + Mathf.Sin(clock * 32f) * 16f; p.Raise = 130f; p.Hand = 40f + Mathf.Sin(clock * 29f) * 16f; p.Wrist = 20f; p.Loose = true;
+                    p.Wing = 20f + Mathf.Sin(clock * 37f) * 34f; break;
+                case FighterState.Knockdown: p.Wing = -24f; p.Ear = 24f; p.Hat = 8f; p.Arm = p.Hand = 24f; p.Loose = true; break;
             }
+            Suit(f, ref p);
             return p;
+        }
+
+        /// <summary>The poses are made for the captain and his ruler. Others stand and hold their things a little differently.</summary>
+        private static void Suit(Fighter f, ref EnemyPose p)
+        {
+            if (f.Def == null) return;
+            switch (f.Def.Kind)
+            {
+                case EnemyKind.LockerTroll: // Its arm is bent upwards and the sock leans back, where his arm is level and the ruler leans forward.
+                    var far = f.State == FighterState.Tired ? 1f : f.State != FighterState.Attack || f.Move == null ? 0f
+                        : Ramp(f.MoveTime, 0f, f.Move.Hits[0].From * 0.5f) * (1f - Ramp(f.MoveTime, f.Move.Hits[0].To + 2f, f.Move.Duration));
+                    p.Arm -= 29f * far; p.Wrist -= 31f * far;
+                    break;
+                case EnemyKind.HallMonitor:
+                    p.Raise *= 0.2f; // His arms are in front of him, so a shoulder that slides would show.
+                    if (f.State == FighterState.Tired) { p.Arm = -112f; p.Wrist = -12f; } // Too tired to hold the clipboard up.
+                    break;
+            }
         }
 
         private static void Idle(ref EnemyPose p, float clock, float walk, bool moving)
@@ -109,6 +132,7 @@ namespace PencilCase.Game.Views
                     p.Hop = Mathf.Abs(Mathf.Sin(clock * 24f)) * 0.16f * hit * (1f - back);
                     p.Tall = Go(-0.1f, -0.06f); p.Wide = Go(0.07f, 0.06f); p.Ear = Go(24f, 38f);
                     p.Step = Mathf.Lerp(Tremble(18f) * 18f, Mathf.Sin(clock * 30f) * 38f, hit) * (1f - back);
+                    p.Arm = Go(26f, -34f) + Tremble(50f) * 3f; p.Wrist = Go(10f, 22f); p.Hand = Go(44f, 20f) + Mathf.Sin(clock * 30f) * 24f * hit * (1f - back);
                     return;
 
                 case MoveId.HopperLeap: HopperLeap(f, m, from, to, end, clock, ref p); return;
@@ -141,6 +165,24 @@ namespace PencilCase.Game.Views
                     p.Tilt = Go(-11f, 12f) + Tremble(44f); p.Push = Go(-0.22f, 0.4f); p.Tall = Go(-0.08f, -0.1f); p.Wide = Go(0.04f, 0.1f);
                     p.Step = Go(20f, 24f); p.Hand = Go(30f, 36f); p.Hat = Go(-8f, 12f);
                     p.Raise -= 65f * Mathf.Sin(p.Round * Mathf.PI); // Below the eyes on its way past the face.
+                    return;
+
+                case MoveId.SwooperSwoop: Swoop(m, from, to, end, clock, ref p); return;
+                case MoveId.ImpTug: Tug(f.Move, m, from, to, end, clock, ref p); return;
+
+                case MoveId.WhistleSlam: // Up on its toes with the clipboard high, then down on the floor with all it has.
+                    Slam(m, from, to, end, 1f, 1.9f, 1.05f, clock, ref p);
+                    When(from * 0.55f, from - 4f, from + 1f, to + 3f);
+                    p.Arm = Go(52f, -104f) + Tremble(44f) * 2f; p.Wrist = Go(26f, 20f); p.Reach = Go(0.1f, 0.15f); p.Hand = Go(96f, 30f) + Tremble(40f) * 4f;
+                    return;
+
+                case MoveId.WhistleBlast: Blast(f.Move, m, from, end, clock, ref p); return;
+
+                case MoveId.SlipToss: // Winds the clipboard up behind its head and flicks the slips off it.
+                    When(from * 0.6f, from - 4f, from + 3f, to + 8f);
+                    p.Arm = Go(58f, -52f) + Tremble(46f) * 3f; p.Wrist = Go(38f, -34f); p.Reach = Go(0f, 0.28f); p.Hand = Go(34f, 58f);
+                    p.Tilt = Go(-15f, 17f); p.Push = Go(-0.28f, 0.42f); p.Hop = 0.16f * Arc(m, from - 7f, from + 2f);
+                    p.Tall = Go(0.05f, -0.08f); p.Wide = Go(-0.02f, 0.08f); p.Step = Go(18f, 28f);
                     return;
             }
             // Anything new gets a plain lean until it has its own pose here.
@@ -191,6 +233,71 @@ namespace PencilCase.Game.Views
             }
         }
 
+        /// <summary>Flaps, bobs up and down between the beats and leans into wherever it is going, with its feet hanging behind.</summary>
+        private static void Flutter(Fighter f, float clock, ref EnemyPose p)
+        {
+            p.Body = true;
+            var beat = clock * 13f; var ahead = Mathf.Clamp(f.Vel.X * f.Facing / 3.6f, -1f, 1f); var climb = Mathf.Clamp(f.Vel.Y / 4f, -1f, 1f);
+            p.Wing = 4f + Mathf.Sin(beat) * (30f + 8f * Mathf.Max(0f, climb));
+            p.Hop = Mathf.Cos(beat) * 0.045f + Mathf.Sin(clock * 2.3f) * 0.07f; // Each beat of the wings lifts it a little.
+            p.Tall = Mathf.Cos(beat) * 0.022f; p.Wide = -p.Tall;
+            p.Tilt = ahead * 15f - climb * 6f + Mathf.Sin(clock * 1.7f) * 3f;
+            p.Trail = ahead * 26f + Mathf.Sin(clock * 2.3f - 1.1f) * 9f; p.Step = Mathf.Sin(clock * 3.1f) * 7f;
+        }
+
+        /// <summary>Rears up with its wings high, drops with them swept back, then spreads them and sails up again.</summary>
+        private static void Swoop(float m, float from, float to, float end, float clock, ref EnemyPose p)
+        {
+            if (m < from)
+            {
+                float up = Ramp(m, 0f, from * 0.55f), tip = Ramp(m, from - 6f, from);
+                p.Tilt = Mathf.Lerp(-32f * up, 24f, tip); p.Push = Mathf.Lerp(-0.3f * up, 0f, tip) + Mathf.Sin(clock * 52f) * 0.02f * up;
+                p.Wing = Mathf.Lerp(Mathf.Lerp(Mathf.Sin(clock * 13f) * 30f, 50f, up) + Mathf.Sin(clock * 40f) * 4f * up, 62f, tip);
+                p.Tall = 0.07f * up; p.Wide = -0.04f * up; p.Trail = Mathf.Lerp(-26f * up, 30f, tip); p.Step = 10f * up;
+                return;
+            }
+            float down = (m - from) / (to - from), pull = Ramp(down, 0.38f, 0.72f), rest = Ramp(m, to - 2f, end);
+            p.Tilt = Mathf.Lerp(Mathf.Lerp(36f, -25f, pull), 0f, rest); p.Push = Mathf.Lerp(0.12f, 0f, pull);
+            p.Tall = Mathf.Lerp(-0.1f, 0.06f, pull) * (1f - rest); p.Wide = Mathf.Lerp(0.14f, 0f, pull);
+            // Two hard beats carry it back up.
+            var beats = Mathf.Sin((m - (from + (to - from) * 0.5f)) * 0.42f + 1.2f) * 40f;
+            p.Wing = Mathf.Lerp(66f, Mathf.Lerp(beats, 4f + Mathf.Sin(clock * 13f) * 30f, rest), pull);
+            p.Trail = Mathf.Lerp(Mathf.Lerp(54f, -30f, pull), 0f, rest); p.Step = 8f * (1f - pull);
+        }
+
+        /// <summary>
+        /// Leans back on one leg until both poles point at the hero, and shakes while it drags. Then it lets itself fall forward
+        /// and butts.
+        /// </summary>
+        private static void Tug(MoveDef move, float m, float from, float to, float end, float clock, ref EnemyPose p)
+        {
+            float aim = Ramp(m, 0f, move.PullFrom), butt = Ramp(m, move.PullTo, from + 1f), rest = Ramp(m, to + 2f, end);
+            var pull = aim * (1f - butt); var heave = Mathf.Sin((m - move.PullFrom) * 0.38f);
+            float Go(float a, float b) => Mathf.Lerp(Mathf.Lerp(a * aim, b, butt), 0f, rest);
+            p.Tilt = Go(-50f - 4f * heave, 27f); p.Push = Go(-0.12f - 0.05f * heave, 0.72f) + Mathf.Sin(clock * 64f) * 0.035f * pull;
+            p.Hop = 0.5f * Mathf.Abs(Mathf.Sin(p.Tilt * Mathf.Deg2Rad)) + 0.3f * Arc(m, move.PullTo - 1f, from + 1f); // Whichever pole is lower stays on the floor.
+            p.Tall = Go(0.03f * heave, -0.08f); p.Wide = Go(-0.05f * heave, 0.12f);
+            p.Step = Go(-3f - 5f * heave, 20f); // The poles squeeze together with every tug.
+            p.Arm = Go(74f + 12f * heave, 34f) + Mathf.Sin(clock * 46f) * 5f * pull; p.Hand = Go(66f - 12f * heave, 62f) + Mathf.Sin(clock * 43f) * 5f * pull;
+        }
+
+        /// <summary>Before each blast it fills up like a balloon and leans back, then everything goes out at once.</summary>
+        private static void Blast(MoveDef move, float m, float from, float end, float clock, ref EnemyPose p)
+        {
+            var last = from + (move.ThrowCount - 1) * move.ThrowGap; var full = 0f; var blow = 0f;
+            for (var i = 0; i < move.ThrowCount; i++)
+            {
+                var due = from + i * move.ThrowGap; var start = i == 0 ? 4f : due - move.ThrowGap + 18f;
+                full = Mathf.Max(full, Ramp(m, start, due - 8f) * (1f - Ramp(m, due - 2f, due + 2f)));
+                blow = Mathf.Max(blow, Ramp(m, due - 2f, due + 2f) * (1f - Ramp(m, due + 8f, i == move.ThrowCount - 1 ? end : due + 20f)));
+            }
+            var tremble = Mathf.Sin(clock * 60f) * full;
+            p.Tilt = -17f * full + 16f * blow; p.Push = -0.26f * full + 0.34f * blow + tremble * 0.025f;
+            p.Tall = 0.12f * full - 0.13f * blow + tremble * 0.012f; p.Wide = 0.27f * full - 0.04f * blow - tremble * 0.012f;
+            p.Step = 12f * full + 24f * blow; p.Hop = m < last + 4f ? 0.05f * blow : 0f;
+            p.Arm = 30f * full - 46f * blow; p.Wrist = 16f * full - 20f * blow; p.Hand = 30f * full + 74f * blow;
+        }
+
         /// <summary>Stretches along the way it flies: leaning back on the way up and diving on the way down.</summary>
         private static void Fly(float speed, float much, ref EnemyPose p)
         {
@@ -230,6 +337,7 @@ namespace PencilCase.Game.Views
             p.Wide = Mathf.Lerp(Mathf.Lerp(0.12f * pull, 0.24f, burst), 0f, calm) - Mathf.Sin(clock * 38f) * 0.03f * shake;
             p.Push = Mathf.Sin(clock * 74f) * 0.06f * shake; p.Tilt = Mathf.Lerp(Mathf.Lerp(8f * pull, -7f, burst), 0f, calm);
             p.Ear = Mathf.Lerp(20f * pull, 34f + Mathf.Sin(clock * 40f) * 6f, burst) * (1f - calm); p.Step = 16f * shake;
+            p.Arm = -12f * pull * (1f - burst) + (30f + Mathf.Sin(clock * 44f) * 6f) * shake; p.Hand = -14f * pull * (1f - burst) + (78f + Mathf.Sin(clock * 41f) * 8f) * shake;
         }
 
         private static void Fall(float clock, ref EnemyPose p)

@@ -11,33 +11,43 @@ namespace PencilCase.Sim
         /// <summary>How far outside the screen things start, so there is always time to see them coming.</summary>
         private const float Lead = 4f;
         private const float ChalkArc = 2.6f;
+        /// <summary>Between two things thrown side by side. Wide enough to stand between them.</summary>
+        private const float LaneGap = 2.2f;
 
         /// <summary>Lets go of whatever the current move throws.</summary>
         public static void Throw(Fighter f, GameSim sim)
         {
-            var kind = f.Move.Throws;
-            if (kind == HazardKind.InkWave)
+            var kind = f.Move.Throws; var def = sim.Content.Hazard(kind); var ground = sim.Stage.Terrain;
+            switch (def.Motion)
             {
-                // Always along the page, even from on top of the books, so that one jump clears it.
-                Add(kind, new Vec3(f.Pos.X + f.Facing * 1.2f, sim.Stage.Terrain.Base(f.Pos.X), f.Pos.Z), sim, f);
-                return;
+                case HazardMotion.Ring:
+                    // Always along the floor, even from on top of the books, so that one jump clears it.
+                    Add(kind, new Vec3(f.Pos.X + f.Facing * 1.2f, ground.Base(f.Pos.X), f.Pos.Z), 0, sim, f);
+                    break;
+                case HazardMotion.Straight:
+                    // One down the lane of whoever it is meant for, and any others beside it, on the side with more room.
+                    var x = f.Pos.X + f.Facing * 0.8f; var side = f.Aim.Z < ground.Middle(x) ? 1f : -1f;
+                    for (var i = 0; i < (f.Move.ThrowGap > 0 ? 1 : Math.Max(1, f.Move.ThrowCount)); i++)
+                        Add(kind, new Vec3(x, ground.Base(x) + def.Height, MathS.Clamp(f.Aim.Z + side * LaneGap * i, ground.ZMin(x), ground.ZMax(x))), f.Facing, sim, f);
+                    break;
+                default:
+                    Add(kind, new Vec3(f.Pos.X + f.Facing * 0.5f, f.Pos.Y + 1.9f, f.Pos.Z), 0, sim, f).Target = f.Aim;
+                    break;
             }
-            var z = Add(kind, new Vec3(f.Pos.X + f.Facing * 0.5f, f.Pos.Y + 1.9f, f.Pos.Z), sim, f);
-            z.Target = f.Aim;
         }
 
         /// <summary>Comes in from the right edge of the screen.</summary>
         public static void Roll(HazardKind kind, float z, GameSim sim)
         {
             var x = sim.Stage.CameraX + sim.Tuning.HalfWidth + Lead;
-            Add(kind, new Vec3(x, sim.Stage.Terrain.Base(x) + sim.Content.Hazard(kind).Height, z), sim, null);
+            Add(kind, new Vec3(x, sim.Stage.Terrain.Base(x) + sim.Content.Hazard(kind).Height, z), -1, sim, null);
         }
 
-        private static Hazard Add(HazardKind kind, Vec3 at, GameSim sim, Fighter from)
+        private static Hazard Add(HazardKind kind, Vec3 at, int way, GameSim sim, Fighter from)
         {
             var def = sim.Content.Hazard(kind);
             var h = new Hazard { Id = sim.NextId(), Def = def, Pos = at, PrevPos = at, From = at, Target = at };
-            if (kind == HazardKind.PaperPlane || kind == HazardKind.Marker) h.Vel = new Vec3(-def.Speed, 0, 0);
+            h.Vel = new Vec3(way * def.Speed, 0, 0);
             sim.Hazards.Add(h);
             sim.Emit(SimEventType.HazardSpawned, h.Id, from, (float)kind, at);
             return h;
@@ -49,10 +59,10 @@ namespace PencilCase.Sim
             {
                 h.Age++;
                 h.PrevPos = h.Pos;
-                switch (h.Kind)
+                switch (h.Def.Motion)
                 {
-                    case HazardKind.Chalk: Chalk(h, sim); break;
-                    case HazardKind.InkWave: Ink(h, sim); break;
+                    case HazardMotion.Lob: Lob(h, sim); break;
+                    case HazardMotion.Ring: Spread(h, sim); break;
                     default: Fly(h, sim); break;
                 }
                 if (!h.Gone && h.Def.CanBeBatted && Batted(h, sim)) h.Gone = true;
@@ -61,7 +71,7 @@ namespace PencilCase.Sim
             sim.Hazards.RemoveAll(h => h.Gone);
         }
 
-        private static void Chalk(Hazard h, GameSim sim)
+        private static void Lob(Hazard h, GameSim sim)
         {
             var t = Math.Min(1f, h.Age / (float)h.Def.Life);
             h.Pos = new Vec3(h.From.X + (h.Target.X - h.From.X) * t, h.From.Y + (h.Target.Y - h.From.Y) * t + ChalkArc * 4f * t * (1f - t),
@@ -81,19 +91,23 @@ namespace PencilCase.Sim
         private static void Fly(Hazard h, GameSim sim)
         {
             h.Pos.X += h.Vel.X * Motor.Dt;
-            h.Pos.Y = sim.Stage.Terrain.Base(h.Pos.X) + h.Def.Height;
-            if (h.Pos.X < sim.Stage.CameraX - sim.Tuning.HalfWidth - 1.5f) { h.Gone = true; return; }
+            // Up at once, but down a step only as fast as things fall.
+            var floor = sim.Stage.Terrain.Base(h.Pos.X) + h.Def.Height;
+            h.Vel.Y -= sim.Tuning.Gravity * Motor.Dt; h.Pos.Y += h.Vel.Y * Motor.Dt;
+            if (h.Pos.Y <= floor) { h.Pos.Y = floor; h.Vel.Y = 0f; }
+            var way = Math.Sign(h.Vel.X);
+            if ((h.Pos.X - sim.Stage.CameraX) * way > sim.Tuning.HalfWidth + 1.5f) { h.Gone = true; return; }
             var box = new Box(h.Pos, h.Def.Half);
             foreach (var s in sim.Slots)
             {
                 if (h.Gone || !CanHurt(s, sim) || h.AlreadyHit.Contains(s.Body.Id) || !box.Overlaps(s.Body.Hurtbox)) continue;
                 h.AlreadyHit.Add(s.Body.Id);
-                HitResolver.ByHazard(h, s.Body, -1, sim);
+                HitResolver.ByHazard(h, s.Body, way, sim);
                 h.Gone = h.Def.CanBeBatted; // Paper crumples. A marker rolls on.
             }
         }
 
-        private static void Ink(Hazard h, GameSim sim)
+        private static void Spread(Hazard h, GameSim sim)
         {
             h.PrevRadius = h.Radius;
             h.Radius += h.Def.Speed * Motor.Dt;
@@ -113,7 +127,7 @@ namespace PencilCase.Sim
 
         private static bool Batted(Hazard h, GameSim sim)
         {
-            var half = h.Kind == HazardKind.Chalk ? new Vec3(0.3f, 0.3f, 0.3f) : h.Def.Half; // Its own half is the splash.
+            var half = h.Def.Motion == HazardMotion.Lob ? new Vec3(0.3f, 0.3f, 0.3f) : h.Def.Half; // Its own half is the splash.
             var box = new Box(h.Pos, half);
             foreach (var s in sim.Slots)
             {

@@ -2,7 +2,7 @@
 """Cuts the enemy drawings into layers, the way cut_parts.py does for the heroes.
 
     python3 Tools/Art/cut_enemies.py                  cuts Art/Enemies/*.png into Art/Characters
-    python3 Tools/Art/cut_enemies.py --clean FOLDER   first takes the paper away from new scans in FOLDER, named Grunt.jpg and so on
+    python3 Tools/Art/cut_enemies.py --clean FOLDER   first takes the paper away from the scans found in FOLDER, named Grunt.jpg and so on
 
 Needs Python 3 with numpy and Pillow. All coordinates are pixels from the top left of the cleaned drawing.
 """
@@ -12,10 +12,11 @@ import numpy as np
 from PIL import Image
 from cut_parts import ART, load, save, inside, over, ink, crayon, cut, distance, tidy, curve, noise
 
-KINDS = ("Grunt", "Brute", "Boss", "Hopper", "Tosser", "Dasher", "Captain")
+KINDS = ("Grunt", "Brute", "Boss", "Hopper", "Tosser", "Dasher", "Captain", "Swooper", "MagnetImp", "LockerTroll", "HallMonitor")
 # How high each cleaned drawing gets, then places that have to go too although ink closes them off, as shares of the
 # scan: the gap between legs and board, and the hopper's two motion lines.
-HEIGHT = {"Grunt": 680, "Brute": 800, "Boss": 900, "Hopper": 680, "Tosser": 800, "Dasher": 780, "Captain": 840}
+HEIGHT = {"Grunt": 680, "Brute": 800, "Boss": 900, "Hopper": 680, "Tosser": 800, "Dasher": 780, "Captain": 840,
+          "Swooper": 560, "MagnetImp": 680, "LockerTroll": 880, "HallMonitor": 900}
 HOLES = {"Dasher": [(0.507, 0.713), (0.41, 0.707), (0.605, 0.707)]}
 DROP = {"Hopper": [(0.43, 0.81), (0.6, 0.81), (0.6, 0.93), (0.43, 0.93)]}
 
@@ -98,6 +99,13 @@ def wax(base, points, width, tone, only=1.0):
     d = distance(base.shape, curve(points, 5)) + fray * 1.4 + grit * 0.7
     grain = tone + 0.02 + blot * 0.028 + grit * 0.018 + np.clip(grit + blot * 0.6 - 1.3, 0, 2) * 0.13 + np.clip((d - width * 0.28) / width, 0, 1) * 0.5
     over(base, np.repeat(np.clip(grain, 0, 1)[..., None], 3, 2), np.clip((width / 2 - d) / 5 + 0.5, 0, 1) * only)
+
+
+def outline(base, points, width, tone, only=1.0):
+    """The smoother outline of the slip and the magnet: even black with a few fine flecks."""
+    d = distance(base.shape, curve(points, 5)) + noise(base.shape, 1) * 0.55 + noise(base.shape, 6) * 0.5
+    fleck = np.clip(noise(base.shape, 2) - 1.6, 0, 1.5) * 0.2 + np.clip((d - width * 0.38) / width, 0, 1) * 0.5
+    over(base, np.repeat(np.clip(tone + fleck, 0, 1)[..., None], 3, 2), np.clip((width / 2 - d) / 2.4 + 0.5, 0, 1) * only)
 
 
 def around(shape, areas, n):
@@ -334,10 +342,174 @@ def captain():
         piece = cut(art, area); over(foot, piece[..., :3], piece[..., 3])
         save("Captain" + name, foot)
 
+def swooper():
+    """The wings hang behind the slip, so the flap at its back is drawn on where the right one used to cover it."""
+    art = load("Enemies/Swooper.png"); tone = 0.285; s = art.shape
+    deep = tint(art, 708, 190, 722, 250); pink = tint(art, 760, 160, 800, 230)
+    left = [(0, 90), (262, 90), (262, 200), (261, 260), (262, 312), (262, 360), (0, 360)]
+    right = [(703, 160), (720, 144), (734, 130), (742, 116), (800, 56), (998, 56), (998, 310), (820, 310), (768, 275), (752, 282), (712, 305), (703, 300)]
+    feet = [(396, 459), (432, 456), (496, 470), (496, 560), (440, 560), (396, 510)], [(570, 450), (608, 446), (670, 460), (670, 548), (610, 548), (566, 500)]
+    b = art.copy()
+    for area in (left, right) + feet:
+        erase(b, area)
+    erase(b, [(714, 118), (800, 60), (800, 306), (740, 306), (722, 200)]); erase(b, [(0, 100), (269, 100), (268, 170), (265, 200), (264, 260), (265, 310), (269, 340), (0, 340)])
+    flap = np.zeros_like(b); stroke(flap, [(716, 100), (728, 320)], 90, deep)
+    over(b, flap[..., :3], inside(s, [(702, 150), (701, 128), (720, 118), (744, 296), (708, 306), (702, 280)]))
+    outline(b, [(714, 60), (722, 110), (732, 180), (741, 245), (749, 300), (753, 335)], 18, tone, around(s, [[(700, 114), (780, 114), (780, 310), (700, 310)]], 2))
+    outline(b, [(693, 120), (691, 170), (690, 230), (694, 280), (701, 320)], 19, tone, around(s, [right], 2))
+    for l in ([(380, 450), (420, 447), (460, 445)], [(560, 440), (592, 437), (625, 432)]):
+        outline(b, l, 20, tone, around(s, feet, 2))
+    b = tidy(b, 12); save("SwooperBody", heal(b))
+    shut("Swooper", b, borrow(b, 0, 64), [(400, 243, 20, 25), (570, 231, 20, 25)],
+         [[(335, 160), (360, 165), (446, 200), (444, 222), (425, 222), (340, 190)], [(505, 180), (525, 190), (605, 150), (628, 160), (620, 178), (535, 212), (505, 212)]], tone, 11)
+    for name, area, root, lines in (("WingA", left, [(250, 190), (330, 212), (330, 292), (250, 312)], ([(254, 184), (290, 200), (330, 210)], [(254, 314), (290, 304), (330, 292)])),
+                                    ("WingB", right, [(716, 168), (640, 200), (640, 270), (716, 292)], ([(712, 160), (680, 180), (640, 196)], [(712, 297), (680, 288), (640, 272)]))):
+        wing = np.zeros_like(art); fill(wing, root, deep)
+        for l in lines:
+            outline(wing, l, 19, tone)
+        piece = cut(art, area); over(wing, piece[..., :3], piece[..., 3])
+        save("Swooper" + name, wing)
+    for name, area, line in (("FootA", feet[0], [(419, 474), (419, 450), (421, 416)]), ("FootB", feet[1], [(592, 464), (591, 440), (592, 406)])):
+        foot = np.zeros_like(art); outline(foot, line, 24, tone)
+        piece = cut(art, area); over(foot, piece[..., :3], piece[..., 3])
+        save("Swooper" + name, foot)
+
+
+def magnet_imp():
+    """Its legs bend in the rig, all in one piece with the body. Only the arms come off."""
+    art = load("Enemies/MagnetImp.png"); tone = 0.28; s = art.shape
+    red = tint(art, 50, 420, 80, 440); side = tint(art, 704, 300, 718, 325)
+    left = [(0, 320), (102, 338), (102, 434), (97, 450), (97, 520), (0, 520)]
+    right = [(714, 331), (745, 331), (842, 380), (842, 520), (745, 520), (745, 454), (741, 435), (723, 416), (706, 404), (706, 392), (719, 392), (719, 346), (714, 344)]
+    b = art.copy()
+    erase(b, left); erase(b, right)
+    fill(b, [(704, 326), (732, 326), (732, 440), (704, 440)], side)
+    outline(b, [(731, 290), (733, 330), (734, 385), (732, 440), (729, 480)], 21, tone, around(s, [[(700, 322), (760, 322), (760, 440), (700, 440)]], 3))
+    b = tidy(b, 12); save("MagnetImpBody", heal(b))
+    shut("MagnetImp", b, borrow(b, 0, 62), [(320, 201, 22, 28), (507, 200, 22, 28)],
+         [[(270, 120), (300, 120), (368, 158), (362, 182), (340, 178), (270, 145)], [(455, 158), (530, 115), (552, 135), (480, 178), (460, 178)]], tone, 12)
+    for name, area, root, lines in (("ArmA", left, [(94, 352), (130, 338), (180, 340), (180, 406), (130, 408), (94, 420)], ([(96, 350), (130, 338), (182, 340)], [(96, 422), (130, 408), (182, 406)])),
+                                    ("ArmB", right, [(744, 350), (706, 336), (660, 340), (660, 404), (706, 404), (744, 416)], ([(745, 346), (706, 336), (660, 340)], [(740, 416), (706, 404), (660, 404)]))):
+        arm = np.zeros_like(art); fill(arm, root, red)
+        for l in lines:
+            outline(arm, l, 20, tone)
+        piece = cut(art, area); over(arm, piece[..., :3], piece[..., 3])
+        save("MagnetImp" + name, arm)
+
+
+def locker_troll():
+    """Cut like the captain. The sneaker stands inside the bag, between the back of the opening and its front rim."""
+    art = load("Enemies/LockerTroll.png"); tone = 0.27; s = art.shape; navy = tint(art, 290, 192, 318, 206)
+    shoe = [(340, 222), (326, 194), (317, 168), (286, 140), (280, 90), (380, 30), (470, 0), (530, 0), (548, 60), (520, 110), (486, 140), (478, 160), (473, 180), (474, 200), (462, 196), (442, 192), (418, 180), (396, 177), (370, 188), (350, 202)]
+    sock = [(640, 40), (840, 40), (870, 320), (926, 380), (926, 580), (790, 580), (800, 500), (805, 460), (804, 436), (798, 416), (776, 407), (748, 402), (744, 360), (750, 352), (730, 322), (694, 284), (668, 240), (640, 200)]
+    arm_area = [(706, 420), (748, 400), (776, 405), (800, 416), (808, 440), (806, 504), (770, 540), (722, 540), (720, 500), (712, 470), (701, 436)]
+    hand = [(0, 440), (146, 452), (134, 486), (130, 512), (122, 542), (119, 586), (121, 640), (100, 680), (0, 680)]
+    feet = [(150, 880), (150, 786), (242, 786), (242, 756), (300, 769), (352, 778), (362, 880)], [(500, 880), (504, 778), (560, 768), (616, 751), (616, 782), (700, 790), (700, 880)]
+    b = art.copy()
+    for area in (shoe, sock, arm_area, hand) + feet:
+        erase(b, area)
+    erase(b, [(290, 60), (306, 166), (330, 190), (335, 212), (360, 205), (400, 190), (440, 205), (476, 205), (480, 170), (494, 154), (560, 60)])
+    # The inside of the bag behind the sneaker, and the two rims in front of and behind it.
+    rim = [(262, 205), (300, 213), (330, 222), (350, 220), (372, 205), (398, 195), (420, 198), (446, 212), (470, 216), (490, 202), (518, 190)]
+    fill(b, [(296, 180), (400, 172), (500, 172), (486, 202), (468, 214), (440, 206), (400, 190), (370, 200), (345, 218), (300, 210)], navy * (1 + noise(s, 2)[..., None] * 0.09))
+    wax(b, [(270, 184), (300, 180), (350, 175), (420, 171), (470, 169), (510, 163)], 23, tone, around(s, [[(304, 150), (494, 145), (494, 200), (304, 200)]], 4))
+    wax(b, rim, 21, tone, around(s, [[(316, 180), (490, 180), (490, 240), (316, 240)]], 3))
+    wax(b, [(678, 405), (690, 440), (706, 480), (712, 505), (720, 540), (722, 570)], 28, tone, around(s, [arm_area], 3))
+    wax(b, [(157, 450), (149, 480), (143, 515), (136, 550), (133, 585), (134, 615)], 27, tone, around(s, [hand], 2))
+    for l in ([(225, 733), (260, 744), (300, 754), (350, 763), (400, 768)], [(470, 768), (510, 763), (560, 753), (610, 737), (640, 725)]):
+        wax(b, l, 30, tone, around(s, feet, 2))
+    b = tidy(b); save("LockerTrollBody", heal(b))
+    shut("LockerTroll", b, borrow(b, 95, 0), [(341, 470, 27, 27), (528, 464, 27, 27)],
+         [[(262, 378), (290, 372), (394, 424), (390, 444), (366, 448), (262, 404)], [(472, 424), (566, 366), (588, 388), (496, 448), (472, 444)]], 0.2, 14)
+    # The front of the opening once more, to go over the sneaker.
+    lip = [(x, y - 10) for x, y in rim] + [(540, 180), (596, 180), (596, 230), (540, 286), (420, 292), (280, 286), (236, 230), (236, 196)]
+    save("LockerTrollRim", cut(b, lip))
+
+    base = np.zeros_like(art); fill(base, [(345, 170), (460, 170), (466, 262), (362, 268)], np.roll(crayon(s, art, (352, 120, 408, 178)), 9, 1))
+    for l in ([(330, 180), (344, 215), (358, 274)], [(462, 180), (466, 215), (468, 268)], [(358, 272), (410, 276), (468, 268)]):
+        wax(base, l, 22, tone)
+    piece = cut(art, shoe); over(base, piece[..., :3], piece[..., 3])
+    save("LockerTrollSneaker", base)
+
+    held = cut(art, sock); wax(held, [(762, 372), (760, 392), (774, 406), (794, 411), (812, 404)], 21, tone)
+    save("LockerTrollSock", held)
+    arm = np.zeros_like(art); teal = borrow(art, -230, 0)
+    fill(arm, [(634, 452), (712, 452), (790, 380), (830, 364), (850, 400), (790, 486), (712, 512), (634, 512)], teal)
+    wax(arm, [(640, 444), (690, 448), (712, 444)], 24, tone); wax(arm, [(640, 522), (690, 524), (722, 522)], 24, tone)
+    wax(arm, [(800, 470), (826, 440), (846, 410)], 24, tone); wax(arm, [(756, 402), (780, 376), (810, 364)], 24, tone)
+    piece = cut(art, arm_area); over(arm, piece[..., :3], piece[..., 3])
+    save("LockerTrollArm", arm)
+
+    base = np.zeros_like(art); fill(base, [(118, 482), (240, 470), (240, 552), (118, 562)], borrow(art, 60, 60))
+    wax(base, [(128, 470), (170, 462), (240, 462)], 26, tone); wax(base, [(112, 576), (160, 562), (240, 560)], 26, tone)
+    piece = cut(art, hand); over(base, piece[..., :3], piece[..., 3])
+    save("LockerTrollHand", base)
+    for name, area, x0, x1 in (("FootA", [(150, 880), (150, 784), (242, 784), (242, 782), (352, 782), (362, 880)], 244, 352), ("FootB", [(500, 880), (500, 782), (616, 782), (700, 786), (700, 880)], 506, 614)):
+        save("LockerTroll" + name, grow_up(cut(art, area), 783, x0, x1, 90, 8))
+
+
+def hall_monitor():
+    """Clipboard and arms lie in front of the scribbles, so the loops they cover are drawn on underneath."""
+    art = load("Enemies/HallMonitor.png"); s = art.shape; black = 0.2
+    line = tint(art, 300, 760, 350, 810); purple = tint(art, 440, 350, 520, 390)
+    board = [(14, 130), (60, 130), (60, 118), (74, 112), (80, 80), (136, 80), (144, 112), (164, 118), (166, 126), (205, 126), (214, 138), (220, 160), (231, 215), (242, 285), (254, 340), (261, 376), (256, 392), (244, 398), (66, 401), (52, 360), (40, 356), (4, 320), (4, 270), (26, 250)]
+    arm_area = [(36, 352), (54, 346), (66, 400), (112, 398), (124, 410), (160, 425), (167, 432), (166, 445), (160, 460), (160, 490), (169, 499), (167, 515), (150, 516), (96, 480), (62, 436), (40, 380)]
+    hand = [(791, 457), (806, 459), (836, 477), (854, 492), (871, 514), (886, 535), (894, 553), (901, 572), (914, 593), (923, 620), (923, 650), (914, 674), (896, 687), (874, 693), (855, 687), (845, 674), (843, 662), (836, 665), (821, 656), (816, 640), (821, 627), (834, 614), (837, 605), (827, 584), (814, 566), (799, 553), (781, 541), (783, 530), (793, 505), (792, 475)]
+    legs = [(215, 900), (215, 826), (282, 822), (284, 740), (300, 734), (366, 734), (382, 740), (380, 800), (390, 900)], [(566, 900), (574, 796), (570, 756), (590, 752), (640, 738), (664, 738), (668, 820), (740, 826), (740, 900)]
+    gap = [(0, 300), (60, 300), (180, 380), (180, 440), (160, 524), (90, 500), (20, 380)]; b = art.copy()
+    for area in (board, arm_area, gap, hand) + legs:
+        b[..., 3] *= 1 - around(s, [area], 8)
+    new = np.zeros_like(art)
+    def crayoned(area):
+        under = np.zeros_like(art); stroke(under, [(0, 300), (933, 300)], 1400, purple)
+        over(new, under[..., :3], inside(s, curve(area, 6)) * np.clip(2.1 - noise(s, 7), 0, 1))
+    crayoned([(262, 170), (225, 230), (196, 300), (176, 380), (166, 440), (170, 540), (300, 540), (300, 170), (262, 170)])
+    crayoned([(760, 440), (800, 440), (806, 500), (792, 560), (760, 560), (760, 440)])
+    for l in ([(214, 330), (232, 292), (244, 268)], [(196, 424), (212, 384), (226, 360)]):
+        stroke(new, l, 9, (0.99, 0.99, 0.985))
+    dark = [[(326, 78), (270, 88), (215, 108), (170, 142), (142, 186), (130, 240), (132, 300), (144, 360), (164, 420), (200, 468), (240, 502)],
+            [(40, 450), (36, 410), (42, 368), (62, 326), (98, 288), (146, 256), (200, 234), (250, 222)],
+            [(300, 90), (262, 150), (238, 210), (232, 270), (240, 330), (240, 400), (236, 470)],
+            [(104, 540), (92, 490), (84, 440), (88, 384), (108, 332), (148, 292), (200, 270), (262, 262)],
+            [(300, 122), (256, 128), (214, 146), (184, 178), (168, 224), (164, 280), (178, 340), (196, 380)],
+            [(112, 540), (116, 490), (128, 440), (150, 392), (186, 350), (240, 318)],
+            [(912, 440), (906, 490), (890, 535), (864, 572), (828, 606), (784, 636), (730, 664)],
+            [(826, 430), (826, 480), (812, 530), (788, 576)], [(776, 470), (780, 520), (774, 580)],
+            [(200, 740), (240, 752), (284, 752), (326, 742), (366, 722)], [(300, 730), (336, 762), (384, 786), (430, 800)],
+            [(390, 776), (342, 760), (304, 738)], [(560, 772), (612, 756), (652, 736)],
+            [(520, 802), (570, 790), (614, 772), (650, 742)], [(570, 742), (616, 752), (664, 748), (700, 738)]]
+    for l in dark:
+        stroke(new, l, 21, line)
+    wax(new, [(850, 400), (854, 450), (848, 500), (830, 540), (800, 574), (750, 606)], 19, black + 0.03)
+    new[..., 3] *= around(s, (board, arm_area, gap, hand) + legs, 14)
+    # Under the real drawing, so nothing that was there is painted over.
+    over(new, b[..., :3], b[..., 3]); b = tidy(new); save("HallMonitorBody", heal(b))
+    shut("HallMonitor", b, crayon(s, art, (428, 352, 520, 390)), [(371, 356, 24, 30), (559, 356, 24, 30)],
+         [[(290, 250), (424, 310), (418, 342), (396, 342), (290, 300)], [(502, 314), (630, 250), (650, 290), (522, 346), (504, 340)]], black, 13)
+
+    save("HallMonitorClipboard", cut(art, board))
+    arm = np.zeros_like(art)
+    fill(arm, curve([(44, 350), (66, 318), (92, 340), (110, 388), (150, 420), (186, 440), (196, 476), (176, 508), (140, 496), (92, 456), (60, 400), (44, 350)], 6), line)
+    stroke(arm, [(150, 456), (164, 470)], 58, line)
+    wax(arm, [(86, 326), (96, 364), (118, 400), (150, 424), (172, 432)], 16, black); wax(arm, [(40, 340), (52, 384), (80, 436), (120, 478), (166, 506)], 17, black)
+    piece = cut(art, arm_area); over(arm, piece[..., :3], piece[..., 3])
+    save("HallMonitorArm", arm)
+    base = np.zeros_like(art); stroke(base, [(797, 490), (794, 506)], 56, line)
+    piece = cut(art, hand); over(base, piece[..., :3], piece[..., 3])
+    save("HallMonitorHand", base)
+    for name, area, x0, x1 in (("LegA", [(215, 900), (215, 820), (280, 820), (280, 786), (384, 786), (392, 900)], 280, 384), ("LegB", [(566, 900), (572, 786), (666, 786), (672, 818), (740, 820), (740, 900)], 572, 668)):
+        save("HallMonitor" + name, grow_up(cut(art, area), 787, x0, x1, 110, 20))
+
 
 if __name__ == "__main__":
     if "--clean" in sys.argv:
         folder = Path(sys.argv[sys.argv.index("--clean") + 1])
-        for k in KINDS:
-            clean(next(folder.glob(k + ".*")), k)
+        scans = [(f, k) for k in KINDS for f in folder.glob(k + ".*")]
+        other = sorted(f.name for f in folder.glob("*.*") if f.stem not in KINDS and not f.name.startswith("."))
+        if not scans or other:
+            sys.exit("In %s there should only be scans named %s. Found besides: %s" % (folder, ", ".join(KINDS), ", ".join(other) or "nothing"))
+        for scan, k in scans:
+            print("cleaning", scan.name)
+            clean(scan, k)
     grunt(); brute(); boss(); hopper(); tosser(); dasher(); captain()
+    swooper(); magnet_imp(); locker_troll(); hall_monitor()

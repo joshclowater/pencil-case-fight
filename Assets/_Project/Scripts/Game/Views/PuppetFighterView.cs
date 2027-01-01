@@ -54,6 +54,7 @@ namespace PencilCase.Game.Views
         // One piece for each stretch of floor the attack goes over.
         private readonly SpriteRenderer[] _danger = new SpriteRenderer[6], _dangerFill = new SpriteRenderer[6];
         private readonly DangerPath _path = new DangerPath();
+        private FloorMarks _marks;
         private MaterialPropertyBlock _bodyBlock, _limbBlock, _endBlock;
         private float _flash, _pop, _walk, _blinkIn = 2f, _clock, _shieldAge, _shieldHit, _dust;
         private int _hero = -1;
@@ -95,6 +96,7 @@ namespace PencilCase.Game.Views
             }
             for (var i = 0; i < _danger.Length; i++) { _danger[i] = Zone("Danger", 0); _dangerFill[i] = Zone("Danger Fill", 1); _danger[i].enabled = _dangerFill[i].enabled = false; }
             for (var i = 0; i < _stars.Length; i++) { _stars[i] = Draw.Sprite(transform, "Dizzy Star", _art.hitStar, _art.cutout, 0, Color.white); _stars[i].enabled = false; }
+            _marks = FloorMarks.For(transform, _art, f.Def);
             Wear(config.Look(f.Def.Kind).rig);
         }
 
@@ -220,7 +222,7 @@ namespace PencilCase.Game.Views
 
             Paint(f, slot);
             DrawSwing(f, pos, order, live);
-            if (slot != null) DrawHeroExtras(f, slot, ground, pos, order, dt); else { DrawDanger(f); DrawStars(f, order); }
+            if (slot != null) DrawHeroExtras(f, slot, ground, pos, order, dt); else { DrawDanger(f); _marks?.Render(f, Sim, pos, _floor); DrawStars(f, order); }
             KickDust(f, ground, live);
         }
 
@@ -385,7 +387,9 @@ namespace PencilCase.Game.Views
                     case BoneRole.Front: a = Head(f, beat) * 0.55f; break;
                     case BoneRole.Leg: a = Leg(f, beat, b, front); if (front) stretch = 1f + 0.18f * beat.Strike * beat.Limb; break;
                     case BoneRole.Arm: a = Arm(f, beat, b, front); if (front) stretch = 1f + 0.55f * beat.Strike * Mathf.Max(beat.Limb, beat.Head * 0.8f); break;
-                    case BoneRole.Wing: a = Wing(f, beat); break;
+                    case BoneRole.Wing:
+                        if (f.IsHero) { a = Wing(f, beat); break; }
+                        a = b.pivot.x < middle ? -_foe.Wing * way : _foe.Wing * way; puppet.Drive[i] = Eased; break; // One on each side, beating together.
                     case BoneRole.Tail: a = Lying(f) ? 42f : Tail(f, beat, 0f); stretch = Lying(f) ? 1.25f : 1f + 0.08f * beat.Strike * beat.Tail; break;
                     case BoneRole.TailTip: a = Lying(f) ? 0f : Tail(f, beat, -0.9f) * 0.7f; break;
                     case BoneRole.Ear: a = b.pivot.x < middle ? _foe.Ear * way : -_foe.Ear * way; break; // Both fold outwards.
@@ -432,7 +436,14 @@ namespace PencilCase.Game.Views
         }
 
         /// <summary>Parts are listed from back to front. Those behind the body leave room for a streak between them.</summary>
-        private int Layer(int piece) => _pieces[piece].Part.behind ? (piece - _pieces.Length) * 3 : piece + 1;
+        private int Layer(int piece)
+        {
+            if (!_pieces[piece].Part.behind) return piece + 1;
+            // Counted from the last one behind the body. With many in front as well, the first would otherwise end up behind its own rim.
+            var last = _pieces.Length - 1;
+            while (!_pieces[last].Part.behind) last--;
+            return (piece - last - 1) * 3;
+        }
 
         /// <summary>
         /// Streaks usually go behind the attacker, so faces stay readable. Claw marks are thin enough to go on top, and the
@@ -492,7 +503,7 @@ namespace PencilCase.Game.Views
         private float Leg(Fighter f, in Beat beat, Bone b, bool front)
         {
             var side = front ? -1f : 1f; // Front legs reach forward, back legs push back.
-            if (_foe.Body) return side * _foe.Step;
+            if (_foe.Body) return side * _foe.Step + _foe.Trail;
             switch (f.State)
             {
                 case FighterState.Attack:
@@ -647,9 +658,11 @@ namespace PencilCase.Game.Views
 
             var flashColor = Color.white;
             var flash = Mathf.Max(safe, _flash * (f.Armored ? 0.3f : 0.6f)); // The boss is hit constantly, so it only glints.
-            if (f.Telegraphing)
+            // Somebody who blasts more than once warns before each of them.
+            var again = f.State == FighterState.Attack && !f.IsHero && f.Move.ThrowGap > 0 && f.MoveTime < f.Move.Hits[0].From + (f.Move.ThrowCount - 1) * f.Move.ThrowGap;
+            if (f.Telegraphing || again)
             {
-                var near = f.MoveTime / f.Move.Hits[0].From;
+                var near = f.Telegraphing ? f.MoveTime / f.Move.Hits[0].From : Mathf.Repeat((f.MoveTime - f.Move.Hits[0].From) / f.Move.ThrowGap, 1f);
                 // Flickers while a hit can still stop it, and burns steadily once it can not.
                 var sure = f.Move.CommitFrom > 0f && f.MoveTime >= f.Move.CommitFrom;
                 var glow = sure ? 0.46f + 0.05f * Mathf.Sin(f.MoveTime * 0.9f) : 0.08f + 0.4f * near * Mathf.Abs(Mathf.Sin(f.MoveTime * 0.35f));
@@ -804,7 +817,7 @@ namespace PencilCase.Game.Views
         {
             // A leap marks where it comes down and stays until it does. What a thrown thing hits is marked by the thing itself.
             var leap = f.State == FighterState.Attack && f.Move != null && f.Move.LeapY > 0f && (f.Telegraphing || f.Airborne);
-            var shown = leap || (f.Telegraphing && !f.Move.ThrowOnly);
+            var shown = leap || (f.Telegraphing && !f.Move.ThrowOnly && !f.Flying); // A dive has its own mark.
             for (var i = 0; i < _danger.Length; i++) _danger[i].enabled = _dangerFill[i].enabled = shown && i == 0;
             if (!shown) return;
             var h = f.Move.Hits[0];
@@ -875,7 +888,7 @@ namespace PencilCase.Game.Views
             if (dt > 0f)
             {
                 if (_wasAirborne && !f.Airborne) _effects.Dust(ground, 0f, f.Armored ? 6 : 3);
-                var heavy = f.State == FighterState.Attack && (f.Move.Id == MoveId.BruteSmash || f.Move.Id == MoveId.BossSlam || f.Move.Id == MoveId.BossInkSlam || f.Move.Id == MoveId.CaptainSlam);
+                var heavy = f.State == FighterState.Attack && (f.Move.Id == MoveId.BruteSmash || f.Move.Id == MoveId.BossSlam || f.Move.Id == MoveId.BossInkSlam || f.Move.Id == MoveId.CaptainSlam || f.Move.Id == MoveId.WhistleSlam);
                 if (heavy && !_boomed && f.MoveTime >= f.Move.Hits[0].From)
                 {
                     var ahead = ground + new Vector3(f.Facing * (f.Move.Hits[0].Offset.X + f.Move.Hits[0].Half.X * 0.4f), 0f, 0f);

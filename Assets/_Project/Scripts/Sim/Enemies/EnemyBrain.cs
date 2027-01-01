@@ -55,13 +55,17 @@ namespace PencilCase.Sim
             var m = f.Move; var from = m.Hits[0].From;
             f.PrevMoveTime = f.MoveTime;
             f.MoveTime += 1f;
-            var now = f.PrevMoveTime < from && f.MoveTime >= from;
-            if (now && m.Throws != HazardKind.None)
-            {
-                if (m.ThrowOnly) f.Aim = AimAt(f, sim); // Thrown at where the hero is now. The ring on the floor gives time to leave.
-                HazardRules.Throw(f, sim);
-            }
+            bool Passes(float t) => f.PrevMoveTime < t && f.MoveTime >= t;
+            var now = Passes(from);
+            if (m.Throws != HazardKind.None)
+                for (var i = 0; i < (m.ThrowGap > 0 ? m.ThrowCount : 1); i++)
+                {
+                    if (!Passes(from + i * m.ThrowGap)) continue;
+                    if (m.ThrowOnly) f.Aim = AimAt(f, sim); // Thrown at where the hero is now. The ring on the floor gives time to leave.
+                    HazardRules.Throw(f, sim);
+                }
             if (m.LeapY > 0f) Leap(f, now, sim);
+            else if (f.Flying) Swoop(f, now, sim);
             else
             {
                 var lunging = f.MoveTime > m.LungeFrom && f.PrevMoveTime < m.LungeTo;
@@ -89,6 +93,34 @@ namespace PencilCase.Sim
                 f.MoveTime = Math.Max(f.MoveTime, last.To); // The landing itself still hits.
             }
         }
+
+        /// <summary>
+        /// Climbs a little as a warning, then dives through the marked spot and is back up on the other side of it. Lowest, and
+        /// so easiest to jump over, exactly at the mark.
+        /// </summary>
+        private static void Swoop(Fighter f, bool now, GameSim sim)
+        {
+            const float low = 0.15f, wind = 0.5f;
+            float from = f.Move.Hits[0].From, to = f.Move.Hits[0].To, h = f.Def.Hover;
+            if (now)
+            {
+                var half = (to - from) * 0.5f * Motor.Dt;
+                f.Vel.X = MathS.Clamp((f.Aim.X - f.Pos.X) / half, -11f, 11f); f.Vel.Z = MathS.Clamp((f.Aim.Z - f.Pos.Z) / half, -7f, 7f);
+            }
+            else if (f.MoveTime < from || f.MoveTime >= to) { f.Vel.X = 0f; f.Vel.Z = 0f; }
+            var t = MathS.Clamp((f.MoveTime - from) / (to - from), 0f, 1f) * 2f - 1f;
+            var high = f.MoveTime < from ? h + wind * Math.Min(1f, f.MoveTime / (from * 0.6f)) : f.MoveTime >= to ? h : low + (h - low) * t * t + wind * Math.Max(0f, -t) * t * t;
+            // Until it gets there it goes by the floor at the mark, or it would dive into the side of whatever the hero stands on.
+            var floor = t < 0f ? Math.Max(Below(f, sim), f.Aim.Y) : Below(f, sim);
+            f.Vel.Y = MathS.Clamp((floor + high - f.Pos.Y) / Motor.Dt, -14f, 14f);
+        }
+
+        /// <summary>Gently rises or sinks towards this height above whatever is below.</summary>
+        private static void Hover(Fighter f, float high, GameSim sim) => f.Vel.Y = MathS.Clamp((Below(f, sim) + high - f.Pos.Y) / Motor.Dt * 0.35f, -5f, 5f);
+
+        /// <summary>The floor under something that flies, or right in front of it if that is higher, so that it climbs in time.</summary>
+        private static float Below(Fighter f, GameSim sim) =>
+            Math.Max(f.Ground, sim.Stage.Terrain.Floor(f.Pos.X + Math.Sign(f.Vel.X) * f.Girth, f.Pos.Z + Math.Sign(f.Vel.Z) * 0.4f));
 
         private static void Rest(Fighter f, int ticks, bool dizzy)
         {
@@ -135,7 +167,12 @@ namespace PencilCase.Sim
             if (f.Cooldown > 0) f.Cooldown--;
             f.BrainTicks++;
             var target = Target(f, sim);
-            if (target == null || f.Def.Moves.Length == 0) { f.Vel = new Vec3(0, f.Vel.Y, 0); return; }
+            if (target == null || f.Def.Moves.Length == 0)
+            {
+                f.Vel = new Vec3(0, f.Vel.Y, 0);
+                if (f.Flying) Hover(f, f.Def.Hover, sim);
+                return;
+            }
 
             var dx = target.Pos.X - f.Pos.X; var dz = target.Pos.Z - f.Pos.Z;
             f.Wish(Side(dx), t.WiggleTicks);
@@ -145,6 +182,7 @@ namespace PencilCase.Sim
             var settled = !f.Entering && !f.Airborne;
 
             if (f.Armored) { BossThink(f, target, dx, dz, settled, t, sim); return; }
+            if (f.Def.Hover > 0f) { SwooperThink(f, target, dx, dz, f.Cooldown <= 0 && Attackers(sim) < Cap(sim), sim); return; }
             if (f.Def.Kind == EnemyKind.Tosser) { TosserThink(f, dx, settled, sim); return; }
 
             var mayAttack = f.Cooldown <= 0 && Attackers(sim) < Cap(sim);
@@ -163,6 +201,8 @@ namespace PencilCase.Sim
                 return;
             }
 
+            // Falling off an edge towards a hero below it keeps going. Choosing a new spot in the air would turn it back onto the edge, for ever.
+            if (mayAttack && f.Airborne && f.Vel.Y <= 0f && f.Pos.Y - f.Ground > t.StepHeight && f.Pos.Y - target.Ground > t.StepHeight) return;
             if (mayAttack && Math.Abs(target.Ground - f.Ground) > t.SameFloor) { ComeTo(f, target, sim); return; }
 
             // Only the ones allowed to attack come close. The rest hang back, so a child is never swarmed.
@@ -194,13 +234,30 @@ namespace PencilCase.Sim
             // It can shoot down off a ledge, but not up onto one, and not past a hero standing beside it.
             var open = target.Ground - f.Ground <= same && Math.Abs(ground.Floor(target.Pos.X, f.Pos.Z) - target.Ground) <= same;
             // There may be no room for a run-up on top of something, so up there it dashes from wherever it is.
-            var raised = target.Ground - ground.Base(target.Pos.X) > same;
+            // The same where a step in the floor cuts the run-up short.
+            float Around(float x) => ground.Base(MathS.Clamp(target.Pos.X + x, sim.Stage.CameraX - Edge(f, sim), sim.Stage.CameraX + Edge(f, sim)));
+            var raised = target.Ground - Math.Min(ground.Base(target.Pos.X), Math.Min(Around(-5f), Around(5f))) > same;
             if (mayAttack && ready && open && Math.Abs(dz) <= 0.25f && (raised || Math.Abs(dx) >= 1.6f) && Math.Abs(dx) <= f.Def.AttackRange) { Begin(f, f.Def.Moves[0], dx, sim); return; }
             if (mayAttack && (!open || raised)) { ComeTo(f, target, sim); return; }
             // With the edge of the screen at its back there is no run-up, so it goes past the hero to the other side.
             var side = Behind(dx);
             if (Edge(f, sim) - side * (target.Pos.X - sim.Stage.CameraX) < 2f) side = -side;
             Walk(f, target.Pos.X + side * 5f, target.Pos.Z + (mayAttack ? 0f : f.WanderZ), 0.15f, 1f, sim);
+        }
+
+        /// <summary>Flutters around out of reach, a little to one side, and dives at a hero when it is its turn. Flies over whatever is in the way.</summary>
+        private static void SwooperThink(Fighter f, Fighter target, float dx, float dz, bool mayAttack, GameSim sim)
+        {
+            if (f.Bumped) f.StuckTicks = 24; else if (f.StuckTicks > 0) f.StuckTicks--;
+            var high = f.Def.Hover + (f.StuckTicks > 0 ? 1.3f : 0f);
+            Hover(f, high, sim);
+            if (f.BrainTicks % 90 == 1) f.WanderZ = sim.Random.Range(-1.4f, 1.4f);
+            var away = Math.Abs(dx); var up = Math.Abs(f.Vel.Y) < 4f; // Only from its usual height.
+            if (mayAttack && up && !f.Entering && away >= 2.1f && away <= f.Def.AttackRange && Math.Abs(dz) <= 1.8f) { Begin(f, f.Def.Moves[0], dx, sim); return; }
+            var side = Behind(dx); var gap = mayAttack ? 3f : 3.8f + f.Id % 3 * 0.5f;
+            // Not enough room on this side to dive from: over the hero to the other one.
+            if (Edge(f, sim) - side * (target.Pos.X - sim.Stage.CameraX) < 2.3f) side = -side;
+            Walk(f, target.Pos.X + side * gap, target.Pos.Z + (mayAttack ? 0f : f.WanderZ), 0.2f, mayAttack || f.Entering ? 1f : 0.75f, sim);
         }
 
         /// <summary>Keeps its distance and stays up high if it started there, so someone has to go and get it.</summary>
@@ -216,7 +273,7 @@ namespace PencilCase.Sim
 
         private static void BossThink(Fighter f, Fighter target, float dx, float dz, bool settled, Tuning t, GameSim sim)
         {
-            if (f.Def.Kind == EnemyKind.Boss && !f.Enraged && f.Hp < f.MaxHp * t.BossRageAt && settled)
+            if (f.Def.Rank == EnemyRank.Boss && !f.Enraged && f.Hp < f.MaxHp * t.BossRageAt && settled)
             {
                 f.Enraged = true; f.Pattern = 0; f.Cooldown = 0;
                 f.Vel = new Vec3(0f, f.Vel.Y, 0f);
@@ -226,23 +283,24 @@ namespace PencilCase.Sim
                 return;
             }
             var move = NextBossMove(f);
-            var charge = move.LungeSpeed > 0f;
+            bool charge = move.LungeSpeed > 0f, far = move.ThrowOnly; // What it only throws gets there by itself.
             var ready = f.Cooldown <= 0 && settled;
-            var reaches = charge || HitResolver.ReachesFloor(f, move.Hits[0], target, t); // A charge may crash into the books. That is how it is lured.
-            var lined = reaches && Math.Abs(dz) <= (charge ? 0.35f : move.Hits[0].Half.Z * 0.75f) && (charge || Math.Abs(dx) <= f.Def.AttackRange);
-            // If a player keeps running, the boss stops chasing after a while and attacks anyway.
-            if (ready && (lined || f.BrainTicks > 240)) { f.Pattern++; Begin(f, move, dx, sim); return; }
+            var reaches = charge || far || HitResolver.ReachesFloor(f, move.Hits[0], target, t); // A charge may crash into the books. That is how it is lured.
+            var lined = far ? Math.Abs(dx) >= 2f : reaches && Math.Abs(dz) <= (charge ? 0.35f : move.Hits[0].Half.Z * 0.75f) && (charge || Math.Abs(dx) <= f.Def.AttackRange);
+            // If a player keeps running, the boss stops chasing after a while and attacks anyway. And it soon stops making room for a throw.
+            if (ready && (lined || f.BrainTicks > (far ? 90 : 240))) { f.Pattern++; Begin(f, move, dx, sim); return; }
             if (!reaches) { ComeTo(f, target, sim); return; }
-            var gap = charge ? 5f : f.Def.AttackRange * 0.7f;
-            Walk(f, f.Pos.X + dx + Behind(dx) * gap, f.Pos.Z + dz, 0.2f, 1f, sim);
+            var gap = charge || far ? 5f : f.Def.AttackRange * 0.7f;
+            var side = Behind(dx);
+            if (far && Edge(f, sim) - side * (target.Pos.X - sim.Stage.CameraX) < 2f) side = -side; // No room on this side, so past the hero to the other one.
+            Walk(f, target.Pos.X + side * gap, target.Pos.Z, 0.2f, 1f, sim);
         }
 
-        /// <summary>Takes turns between two moves, so its rhythm can be learned.</summary>
+        /// <summary>Goes through the same few moves in the same order, so its rhythm can be learned.</summary>
         private static MoveDef NextBossMove(Fighter f)
         {
-            var moves = f.Def.Moves;
-            if (f.Pattern % 2 == 1) return moves[Math.Min(1, moves.Length - 1)];
-            return f.Enraged && moves.Length > 2 ? moves[2] : moves[0];
+            var rhythm = f.Enraged && f.Def.AngryRhythm.Length > 0 ? f.Def.AngryRhythm : f.Def.Rhythm;
+            return f.Def.Move(rhythm[f.Pattern % rhythm.Length]);
         }
 
         /// <summary>Goes right up to a hero on another floor, until the side of it is in the way and gets hopped onto, or down off the edge.</summary>

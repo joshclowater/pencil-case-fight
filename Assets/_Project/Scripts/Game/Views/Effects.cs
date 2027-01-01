@@ -40,7 +40,7 @@ namespace PencilCase.Game.Views
             Bit b = null;
             foreach (var x in _bits) if (!x.Renderer.enabled) { b = x; break; }
             if (b == null) _bits.Add(b = new Bit { Renderer = Draw.Sprite(_parent, "Effect", sprite, _art.cutout, order, color) });
-            b.Renderer.sharedMaterial = order < ViewMap.ShadowOrder + 1000 ? Behind(_art.cutout) : _art.cutout;
+            b.Renderer.sharedMaterial = order < ViewMap.ShadowOrder + 1000 || sprite == _art.puff || sprite == _art.chalkDust ? Behind(_art.cutout) : _art.cutout; // Clouds cover things, but never cut a window into them.
             b.Renderer.enabled = true; b.Renderer.sprite = sprite; b.Renderer.sortingOrder = order; b.Renderer.color = b.Color = color;
             b.Renderer.transform.SetPositionAndRotation(at, ViewMap.Upright * Quaternion.Euler(0, 0, Random.Range(-25f, 25f)));
             b.Age = 0; b.Life = life; b.From = from; b.To = to; b.Spin = 0; b.Fall = 0; b.Velocity = Vector3.zero;
@@ -124,6 +124,17 @@ namespace PencilCase.Game.Views
             {
                 var b = Add(_art.puff, ground + new Vector3(Random.Range(-0.3f, 0.3f), 0.12f, 0), 0.22f, 0.55f, Random.Range(0.25f, 0.4f), Color.white, ViewMap.Order(ground.z) + 8);
                 b.Velocity = new Vector3(push * Random.Range(0.5f, 1.3f) + Random.Range(-0.8f, 0.8f), Random.Range(0.5f, 1.3f), 0);
+            }
+        }
+
+        /// <summary>Thick white chalk dust: it puffs up, hangs in the air and settles slowly.</summary>
+        public void Chalk(Vector3 ground, float push, int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var big = Random.Range(0.9f, 1.5f);
+                var b = Add(_art.chalkDust != null ? _art.chalkDust : _art.puff, ground + new Vector3(Random.Range(-0.2f, 0.2f), Random.Range(0.15f, 0.4f), 0), big * 0.45f, big, Random.Range(0.6f, 1.0f), Color.white, ViewMap.Order(ground.z) + 8);
+                b.Velocity = new Vector3(push * Random.Range(0.3f, 1.2f), Random.Range(0.3f, 1.0f), 0); b.Fall = 0.7f; b.Spin = Random.Range(-40f, 40f);
             }
         }
 

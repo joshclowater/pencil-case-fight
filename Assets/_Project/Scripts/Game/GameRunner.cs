@@ -33,6 +33,7 @@ namespace PencilCase.Game
         private TitleView _title;
         private SoundView _sound;
         private float _time;
+        private int _from;
 
         /// <summary>Runs the rules faster than real time, so a test can play the whole stage quickly.</summary>
         public float Speed { get; set; } = 1f;
@@ -57,14 +58,17 @@ namespace PencilCase.Game
             _title.Init(config);
             _sound = new GameObject("Sound View").AddComponent<SoundView>();
             _sound.Init(config);
-            NewSim(startInTraining);
+            NewSim(startInTraining, 0);
         }
 
-        private void NewSim(bool training)
+        /// <summary>Starts this level from its beginning. Everybody keeps their seat and their hero.</summary>
+        public void GoTo(int level) => NewSim(false, level);
+
+        private void NewSim(bool training, int level)
         {
             var old = _sim;
-            _sim = new GameSim(config.content, _stats, (uint)Random.Range(1, int.MaxValue), training);
-            _time = 0;
+            _sim = new GameSim(config.content, _stats, (uint)Random.Range(1, int.MaxValue), training, level);
+            _time = 0; _from = level;
             if (old == null) return;
             _belt.Clear();
             _sound.Clear();
@@ -75,6 +79,8 @@ namespace PencilCase.Game
         {
             if (_sim == null) return; // Scripts were recompiled while playing. Press Play again.
             DebugKeys();
+            // Whoever jumped ahead with F3 still gets the whole game from the title.
+            if (_from > 0 && _sim.Phase == GamePhase.Title) NewSim(_sim.Training, 0);
             CopyStats();
             _sim.UseContent(config.content);
             _input.Poll(_sim);
@@ -111,7 +117,8 @@ namespace PencilCase.Game
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb.f1Key.wasPressedThisFrame) { _belt.ShowBoxes = !_belt.ShowBoxes; _hud.ShowDebug = _belt.ShowBoxes; }
-            if (kb.f2Key.wasPressedThisFrame) NewSim(!_sim.Training);
+            if (kb.f2Key.wasPressedThisFrame) NewSim(!_sim.Training, _sim.LevelIndex);
+            if (kb.f3Key.wasPressedThisFrame && _sim.Phase != GamePhase.Title && _sim.OccupiedCount > 0) GoTo((_sim.LevelIndex + 1) % config.content.Levels.Length);
         }
     }
 }

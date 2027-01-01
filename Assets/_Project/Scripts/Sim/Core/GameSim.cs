@@ -36,20 +36,28 @@ namespace PencilCase.Sim
         public int PhaseTicks { get; private set; }
         public List<MvpRow> Results { get; private set; }
 
-        public GameSim(GameContent content, HeroStats[] heroes, uint seed = 1, bool training = false)
+        /// <summary>Which level is being played, counting from 0. The title shows the first one.</summary>
+        public int LevelIndex { get; private set; }
+        public LevelDef Level => Content.Levels[Math.Min(LevelIndex, Content.Levels.Length - 1)];
+        public bool IsLastLevel => LevelIndex >= Content.Levels.Length - 1;
+        private readonly int _firstLevel;
+
+        /// <summary>FirstLevel is where a new game begins, for trying out a later level.</summary>
+        public GameSim(GameContent content, HeroStats[] heroes, uint seed = 1, bool training = false, int firstLevel = 0)
         {
             var problem = content.Validate();
             if (problem != null) throw new ArgumentException(problem);
             if (heroes == null || heroes.Length == 0) throw new ArgumentException("No heroes.");
             Content = content; Heroes = heroes; Training = training;
+            _firstLevel = MathS.Clamp(firstLevel, 0, content.Levels.Length - 1);
             Random = new SimRandom(seed);
             for (var i = 0; i < MaxPlayers; i++) Slots[i] = new PlayerSlot(i);
             Stage = new StageDirector(this);
             Stage.Restart(training);
         }
 
-        /// <summary>Follows Inspector edits made while playing.</summary>
-        public void UseContent(GameContent content) { if (content != null) Content = content; }
+        /// <summary>Follows Inspector edits made while playing. Without any level there would be nothing to play on.</summary>
+        public void UseContent(GameContent content) { if (content?.Levels != null && content.Levels.Length > 0) Content = content; }
 
         // ---- Seats ----
 
@@ -84,7 +92,7 @@ namespace PencilCase.Sim
             Emit(SimEventType.Joined, s.Body, null, slot);
             switch (Phase)
             {
-                case GamePhase.Title: StartRun(); break;
+                case GamePhase.Title: StartRun(_firstLevel); break;
                 case GamePhase.Playing:
                     if (leftThisWave && OccupiedCount > 1) PartyRules.EnterOut(s, this); else PartyRules.DropIn(s, 1f, this);
                     break;
@@ -150,7 +158,7 @@ namespace PencilCase.Sim
             {
                 case GamePhase.Playing: if (Paused == PauseReason.None) World(commands); break;
                 case GamePhase.Continue: if (anyPress && PhaseTicks > Tuning.ContinueLockTicks) ContinueRun(); break;
-                case GamePhase.Results: if (anyPress && PhaseTicks > Tuning.ResultsLockTicks) StartRun(); break;
+                case GamePhase.Results: if (anyPress && PhaseTicks > Tuning.ResultsLockTicks) StartRun(IsLastLevel ? 0 : LevelIndex + 1); break;
             }
             _ticking = false;
         }
@@ -239,12 +247,15 @@ namespace PencilCase.Sim
 
         // ---- Run flow ----
 
-        private void StartRun()
+        /// <summary>Every level starts with a clean sheet: full health, empty bars and new scores. Seats and heroes are kept.</summary>
+        private void StartRun(int level)
         {
+            LevelIndex = level;
             Fighters.Clear(); Hazards.Clear();
             Stage.Restart(Training);
             Results = null; _userPaused = false; _victoryTicks = 0;
             SetPhase(GamePhase.Playing);
+            foreach (var s in Slots) s.Vital = Vital.Out; // Or the first ones would land next to where the others stood at the end of the last level.
             foreach (var s in Slots)
             {
                 s.Stats = default; s.LeftDuringWave = -1; s.Meter = 0;
@@ -270,7 +281,7 @@ namespace PencilCase.Sim
 
         private void ToTitle()
         {
-            Fighters.Clear(); Hazards.Clear(); Stage.Restart(Training); Results = null; _idleTicks = 0;
+            Fighters.Clear(); Hazards.Clear(); LevelIndex = 0; Stage.Restart(Training); Results = null; _idleTicks = 0;
             foreach (var s in Slots) s.Stats = default;
             SetPhase(GamePhase.Title);
         }
