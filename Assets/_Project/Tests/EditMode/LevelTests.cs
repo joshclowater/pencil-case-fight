@@ -423,7 +423,7 @@ namespace PencilCase.Sim.Tests
             var early = 0f; var late = 0f;
             for (uint seed = 1; seed <= 4; seed++)
             {
-                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed); sim.Join(0);
+                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed); sim.Join(0); sim.Begin();
                 var cmd = new PlayerCommand[4];
                 for (var t = 0; t < 60 * 60 * 12 && sim.Phase != GamePhase.Results; t++)
                 {

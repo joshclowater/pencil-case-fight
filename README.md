@@ -10,6 +10,7 @@ A kid-friendly couch co-op belt-scroller for 1 to 4 players. A villain stole the
 1. Open this folder from Unity Hub with **6000.3.31f1**.
 2. Open **Pencil Case > Open Game Scene** and press **Play**.
 3. Press **A** on an Xbox pad, or **Space** on the keyboard.
+4. Everyone joins and chooses a hero. When all are ready, press the same button once more.
 
 If the scene is missing, run **Pencil Case > Set Up Project** first. It only creates what is missing and never overwrites your tuning.
 
@@ -22,6 +23,7 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 | Ultimate | Y | G | / |
 | Dodge / Block | B or RB | H or Left Shift | M or Right Shift |
 | Swap hero | LB | Q | N |
+| Choose: look / select / back | Stick / A / B | WASD / Space / H | Arrows / . / M |
 | How to Play (on the title screen) | Y | Tab | |
 | Pause (tap) / leave (hold 2 s) | Menu | Tab | Enter |
 
@@ -30,6 +32,8 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 - **Launcher / sweep:** flick up or down, then Attack. In the air, flick down and Attack to dive.
 - **Dash-Attack:** Attack during a dodge.
 - **Ultimate:** needs a full blue bar and an enemy on screen. Pressed before the bar is full, nothing happens except that the bar shakes.
+- **Joining:** before the run on the select screen, or at any moment during it.
+- **One of each:** two players can never be the same hero. Choosing and swapping skip the heroes that are taken, so with four players there is nobody to swap to. More about that in [docs/IDEAS.md](docs/IDEAS.md).
 - **Back to the title:** the last player holds Menu, Tab or Enter.
 - **Revive:** stand next to a teammate who is down.
 - **Big enemies:** they shrug off hits and swing right through them. Block or dodge first, then hit them while they are tired.
@@ -81,6 +85,9 @@ Each character is one drawing with joints, described by a rig in `Assets/_Projec
 
 - **New drawing:** change `texture` on the rig, then move its joints to match. Changes to joints and limbs apply the next time you press Play. The `sprite` on a hero is only its portrait.
 - **Attack moves:** each hero has an `attackStyle` on its rig: claws, horn, tail or bump. `AttackMoves.cs` lists a different move for every attack as a few poses. Timing and reach still come from GameConfig.
+- **Select screen:** `Tools/Art/draw_picker.py` draws everything on it with the crayon from `crayon.py`: panels, stars, arrows and words (needs Python 3 with numpy and Pillow). The stars of a hero come from its sliders.
+- **Bars and cards:** `Tools/Art/draw_hud.py` does the same for the start card, the players' cards and bars, and the pause cards.
+- **Lettering:** `Fonts/PencilCaseCrayon.ttf` is the game's own alphabet in the style of the logo, made by `draw_picker.py`, so there is no licence to track. It has capitals, digits and common punctuation. Anything else, such as accents, falls back to a system font until you add it to `LETTERS` in `crayon.py`.
 - **Parts:** tails, wings, legs and claws are separate pictures, listed under `parts` on the rig from back to front, so nothing tears when they move. `Tools/Art/cut_parts.py` cuts them out of the drawings in `Art/Heroes` and draws the missing outline back onto the body (needs Python 3 with numpy and Pillow). If you change where the cuts or joints are, run it and then **Pencil Case > Reset Hero Rigs To Defaults**:
 
 ```bash
@@ -93,7 +100,7 @@ python3 Tools/Art/cut_parts.py
 - **Sprite sheets or 3D models:** make a prefab with a component that extends `FighterView` and set it as `viewPrefab`.
 - **Pose sheets:** run the `PoseSheets` play mode test with the `PCF_SHOTS` environment variable set to a folder. It draws every character in every pose. `AttackFilms` saves every hero's attacks and movements tick by tick, which is where ugly in-between frames show up.
 
-- **The score screen:** `Tools/Art/results_art.py` draws LEVEL 1 CLEAR!, the ruler, the cards and the heroes as stickers (needs Python 3 with numpy and Pillow). Run it after changing a drawing in `Art/Heroes`. What each title is given for is in `Mvp.cs`, and the `ResultsPictures` play mode test takes a picture for every number of players:
+- **The score screen:** `Tools/Art/results_art.py` draws LEVEL 1 CLEAR!, the ruler, the cards and the heroes as stickers with the same crayon (needs Python 3 with numpy and Pillow). Run it after changing a drawing in `Art/Heroes`. What each title is given for is in `Mvp.cs`, and the `ResultsPictures` play mode test takes a picture for every number of players:
 
 ```bash
 python3 Tools/Art/results_art.py

@@ -26,13 +26,13 @@ namespace PencilCase.Game.Hud
 
         // When each thing happens, in seconds. All of it fits in the time the buttons are ignored.
         private const float TopFrom = 0.15f, StampFrom = 0.65f, StampedAt = 0.85f, RulerFrom = 0.8f, CardsFrom = 1.1f, CardEvery = 0.13f, CardTime = 0.45f, CountTime = 0.7f, StarFrom = 2.35f, StarTime = 0.18f;
-        private const float CardWide = 427f, CardTop = -368f, WordsAt = -18f;
+        private const float CardWide = 427f, CardTop = -368f, WordsAt = 30f, TopWide = 722f, BigWide = 688f;
         private const int Scraps = 46;
         private static readonly Color Ink = new Color(0.20f, 0.19f, 0.24f), Pale = new Color(0.45f, 0.40f, 0.44f), Gold = new Color(1f, 0.86f, 0.35f);
-        private static readonly string[] Labels = { "KOs", "Hits", "Best combo", "Damage", "Rescues", "Health shared" };
+        private static readonly string[] Labels = { "Bops", "Hits", "Best combo", "Damage", "Rescues", "Healing" };
 
         private readonly GameConfig _config;
-        private readonly HudView _hud;
+        private readonly Font _font;
         private readonly RectTransform _all, _page, _top, _big, _ruler, _again;
         private readonly Image _dark;
         private readonly Text _shout, _late;
@@ -47,9 +47,9 @@ namespace PencilCase.Game.Hud
         public int Stamps { get; private set; }
         public int Papers { get; private set; }
 
-        public ResultsView(HudView hud, GameConfig config, RectTransform root)
+        public ResultsView(RectTransform root, GameConfig config, Font font)
         {
-            _hud = hud; _config = config; var art = config.art;
+            _config = config; var art = config.art; _font = art.letters != null ? art.letters : font;
             Vector2 middle = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), bottom = new Vector2(0.5f, 0f);
             _all = HudView.Rect(root, "Results", Vector2.zero, middle, Vector2.zero);
             _all.anchorMin = Vector2.zero; _all.anchorMax = Vector2.one; _all.offsetMin = _all.offsetMax = Vector2.zero;
@@ -64,54 +64,58 @@ namespace PencilCase.Game.Hud
             for (var i = 0; i < _team.Length; i++)
             {
                 var x = -528f + i * 352f;
-                _team[i] = hud.Txt(_ruler, "Number", "", 52, new Vector2(x, 7), middle, new Vector2(340, 60), TextAnchor.MiddleCenter, Ink);
-                hud.Txt(_ruler, "Label", names[i], 21, new Vector2(x, -29), middle, new Vector2(340, 30), TextAnchor.MiddleCenter, new Color(0.42f, 0.28f, 0.20f));
+                _team[i] = Txt(_ruler, "Number", "", 57, new Vector2(x, 6), middle, new Vector2(340, 60), TextAnchor.MiddleCenter, Ink);
+                Txt(_ruler, "Label", names[i], 24, new Vector2(x, -27), middle, new Vector2(340, 30), TextAnchor.MiddleCenter, new Color(0.42f, 0.28f, 0.20f));
                 if (i > 0) HudView.Img(_ruler, "Line", art.square, new Color(0.42f, 0.28f, 0.20f, 0.35f), new Vector2(x - 176f, -8), middle, new Vector2(3, 62));
             }
-            _shout = hud.Txt(_page, "Shout", "PENCIL CASE SAVED!", 58, new Vector2(0, 16), bottom, new Vector2(1000, 80), TextAnchor.MiddleCenter, Gold);
+            _shout = Txt(_page, "Shout", "PENCIL CASE SAVED!", 68, new Vector2(0, 16), bottom, new Vector2(1000, 80), TextAnchor.MiddleCenter, Gold);
             HudView.Outlined(_shout, Ink, 6f);
             for (var i = 0; i < _cards.Length; i++) _cards[i] = BuildCard(i); // In front of the shout, which they fly past.
-            _top = HudView.Img(_page, "Level", art.levelOne, Color.white, Vector2.zero, top, Size(art.levelOne, 595f)).rectTransform;
-            _big = HudView.Img(_page, "Clear", art.levelClear, Color.white, Vector2.zero, top, Size(art.levelClear, 598f)).rectTransform;
+            _top = HudView.Img(_page, "Level", art.levelOne, Color.white, Vector2.zero, top, Size(art.levelOne, TopWide)).rectTransform;
+            _big = HudView.Img(_page, "Clear", art.levelClear, Color.white, Vector2.zero, top, Size(art.levelClear, BigWide)).rectTransform;
 
-            _again = HudView.Rect(_page, "Again", Vector2.zero, bottom, new Vector2(600, 104));
-            HudView.Img(_again, "Card", art.card, new Color(1f, 0.93f, 0.66f), Vector2.zero, middle, new Vector2(600, 112));
-            hud.Txt(_again, "Press", "Press", 38, new Vector2(-188, 12), middle, new Vector2(150, 60), TextAnchor.MiddleRight, Ink);
-            HudView.Img(_again, "A", art.buttonA, Color.white, new Vector2(-76, 12), middle, new Vector2(62, 62));
-            hud.Txt(_again, "To play", "to play again!", 38, new Vector2(112, 12), middle, new Vector2(300, 60), TextAnchor.MiddleLeft, Ink);
-            hud.Txt(_again, "Keys", "or Space on the keyboard", 19, new Vector2(0, -29), middle, new Vector2(560, 28), TextAnchor.MiddleCenter, Pale);
-            _late = hud.Txt(_page, "Late", "", 28, new Vector2(-50, 30), new Vector2(1, 0), new Vector2(580, 60), TextAnchor.MiddleRight, Color.white);
+            _again = HudView.Rect(_page, "Again", new Vector2(0, 6), bottom, new Vector2(600, 104));
+            HudView.Img(_again, "Card", art.startCard, Color.white, Vector2.zero, middle, new Vector2(590, 114));
+            Txt(_again, "Press", "Press", 46, new Vector2(-192, 13), middle, new Vector2(150, 60), TextAnchor.MiddleRight, Ink);
+            HudView.Img(_again, "A", art.buttonA, Color.white, new Vector2(-82, 13), middle, new Vector2(62, 62));
+            Txt(_again, "To play", "to play again!", 46, new Vector2(118, 13), middle, new Vector2(330, 60), TextAnchor.MiddleLeft, Ink);
+            Txt(_again, "Keys", "or Space on the keyboard", 22, new Vector2(0, -25), middle, new Vector2(560, 28), TextAnchor.MiddleCenter, Pale);
+            _late = Txt(_page, "Late", "", 34, new Vector2(-50, 30), new Vector2(1, 0), new Vector2(580, 60), TextAnchor.MiddleRight, Color.white);
             HudView.Outlined(_late, Ink, 4f);
             _all.gameObject.SetActive(false);
         }
 
         private static Vector2 Size(Sprite s, float width) => new Vector2(width, s == null ? width * 0.35f : width * s.bounds.size.y / s.bounds.size.x);
 
+        private Text Txt(RectTransform parent, string name, string text, int size, Vector2 pos, Vector2 anchor, Vector2 box, TextAnchor align, Color color) =>
+            HudView.Txt(_font, parent, name, text, size, pos, anchor, box, align, color);
+
         private Card BuildCard(int i)
         {
             var art = _config.art; var mine = _config.playerColors[i]; var top = new Vector2(0.5f, 1f); var middle = new Vector2(0.5f, 0.5f);
             var c = new Card { Root = HudView.Rect(_page, "Card P" + (i + 1), Vector2.zero, top, new Vector2(CardWide, 600)) };
             c.Paper = HudView.Img(c.Root, "Paper", art.scoreCard, Color.Lerp(mine, Color.white, 0.84f), Vector2.zero, top, new Vector2(CardWide, 600));
+            HudView.Img(c.Root, "Edge", art.scoreCardEdge, Color.white, Vector2.zero, top, new Vector2(CardWide, 600));
             c.Burst = HudView.Img(c.Root, "Burst", art.burst, Color.Lerp(mine, Color.white, 0.25f), new Vector2(0, -36), top, new Vector2(364, 227));
             c.Hero = HudView.Img(c.Root, "Hero", null, Color.white, new Vector2(0, -258), new Vector2(0.5f, 0f), new Vector2(318, 290));
             c.Sticker = c.Hero.rectTransform;
             c.Sticker.anchorMin = c.Sticker.anchorMax = top;
             c.Hero.preserveAspect = true;
-            c.Name = _hud.Txt(c.Root, "Name", "", 29, new Vector2(0, -262), top, new Vector2(390, 40), TextAnchor.MiddleCenter, Ink);
+            c.Name = Txt(c.Root, "Name", "", 33, new Vector2(0, -262), top, new Vector2(390, 40), TextAnchor.MiddleCenter, Ink);
             c.Ribbon = HudView.Img(c.Root, "Ribbon", art.ribbon, mine, new Vector2(0, -302), top, new Vector2(446, 82));
-            c.Title = _hud.Txt(c.Ribbon.rectTransform, "Title", "", 31, new Vector2(0, 7), middle, new Vector2(380, 50), TextAnchor.MiddleCenter, Color.white);
+            c.Title = Txt(c.Ribbon.rectTransform, "Title", "", 38, new Vector2(0, 7), middle, new Vector2(380, 50), TextAnchor.MiddleCenter, Color.white);
             HudView.Outlined(c.Title, Ink, 3f);
-            c.Feat = _hud.Txt(c.Root, "Feat", "", 24, new Vector2(0, -386), top, new Vector2(390, 38), TextAnchor.MiddleCenter, Color.Lerp(mine, Ink, 0.45f));
+            c.Feat = Txt(c.Root, "Feat", "", 29, new Vector2(0, -386), top, new Vector2(390, 38), TextAnchor.MiddleCenter, Color.Lerp(mine, Ink, 0.45f));
             for (var n = 0; n < c.Numbers.Length; n++)
             {
                 var at = new Vector2((n % 3 - 1) * 124f, -430f - n / 3 * 68f);
-                c.Numbers[n] = _hud.Txt(c.Root, "Number", "", 33, at, top, new Vector2(124, 40), TextAnchor.MiddleCenter, Ink);
-                _hud.Txt(c.Root, "Label", Labels[n], 17, at + new Vector2(0, -38), top, new Vector2(128, 24), TextAnchor.MiddleCenter, Pale);
+                c.Numbers[n] = Txt(c.Root, "Number", "", 40, at, top, new Vector2(124, 40), TextAnchor.MiddleCenter, Ink);
+                Txt(c.Root, "Label", Labels[n], 20, at + new Vector2(0, -38), top, new Vector2(132, 24), TextAnchor.MiddleCenter, Pale);
             }
             c.Star = HudView.Rect(c.Root, "Mvp", new Vector2(158, -42), new Vector2(0.5f, 1f), new Vector2(180, 180));
             c.Star.pivot = middle;
-            HudView.Img(c.Star, "Star", art.star, Color.white, Vector2.zero, middle, new Vector2(180, 180));
-            HudView.Outlined(_hud.Txt(c.Star, "Mvp", "MVP", 33, new Vector2(0, -3), middle, new Vector2(150, 50), TextAnchor.MiddleCenter, Color.white), Ink, 4f);
+            HudView.Img(c.Star, "Star", art.star, Color.white, Vector2.zero, middle, new Vector2(214, 214));
+            HudView.Outlined(Txt(c.Star, "Mvp", "MVP", 42, new Vector2(0, -3), middle, new Vector2(150, 50), TextAnchor.MiddleCenter, Color.white), Ink, 4f);
             return c;
         }
 
@@ -127,10 +131,10 @@ namespace PencilCase.Game.Hud
 
             // "Level 1" drops in and "Clear!" is stamped next to it, like the logo on the title screen.
             var drop = 1f - HudView.Bounce(Mathf.Clamp01((_age - TopFrom) / 0.6f));
-            _top.anchoredPosition = new Vector2(-292, WordsAt + 14 + drop * 420f + Mathf.Sin(t * 1.6f) * 3f);
+            _top.anchoredPosition = new Vector2(-322, WordsAt + drop * 420f + Mathf.Sin(t * 1.6f) * 3f);
             _top.localRotation = Quaternion.Euler(0, 0, 1f + Mathf.Sin(t * 1.1f) * 0.7f);
             Stamp(_big, _age, StampFrom, StampedAt);
-            _big.anchoredPosition = new Vector2(292, WordsAt + 14 + Mathf.Sin(t * 1.6f + 1f) * 3f);
+            _big.anchoredPosition = new Vector2(336, WordsAt + Mathf.Sin(t * 1.6f + 1f) * 3f);
             _big.localRotation = Quaternion.Euler(0, 0, -1f + Mathf.Sin(t * 1.3f + 2f) * 0.8f);
             if (!_stamped && _age >= StampedAt) { _stamped = true; Stamps++; }
 

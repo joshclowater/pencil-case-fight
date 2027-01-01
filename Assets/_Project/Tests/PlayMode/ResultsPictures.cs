@@ -21,6 +21,7 @@ namespace PencilCase.PlayTests
             yield return null;
             var runner = Object.FindFirstObjectByType<GameRunner>(); var sim = runner.Sim;
             for (var i = 0; i < players; i++) sim.Join(i, i);
+            sim.Begin();
             yield return SkipToBoss(sim);
             yield return Beat(sim);
             foreach (var at in players == 4 ? new[] { 0.75f, 1.35f, 2.45f } : new float[0])

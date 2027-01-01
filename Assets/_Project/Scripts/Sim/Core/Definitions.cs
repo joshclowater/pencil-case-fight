@@ -279,6 +279,8 @@ namespace PencilCase.Sim
         public float ReviveRadius = 1.5f, ReviveHp = 0.5f;
         public int DropInInvuln = 120, AwayLeaveTicks = 3600, LeaveGraceTicks = 600, IdleResetTicks = 3600;
         public int ContinueLockTicks = 60, ResultsLockTicks = 180, VictoryTicks = 75;
+        /// <summary>After everyone is ready, before A starts the run. Keeps a double tap from skipping the friends who still want to join.</summary>
+        public int SelectLockTicks = 30;
         public int StartHoldLeaveTicks = 120, StartTapTicks = 30;
 
         public float PickupHeal = 35f, PickupRadius = 0.9f;

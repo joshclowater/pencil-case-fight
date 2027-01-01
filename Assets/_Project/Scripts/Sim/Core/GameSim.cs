@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace PencilCase.Sim
 {
-    public enum GamePhase { Title, Playing, Continue, Results }
+    public enum GamePhase { Title, Select, Playing, Continue, Results }
     public enum PauseReason { None, Player, NobodyHere, AllControllersLost }
 
     /// <summary>
@@ -29,7 +29,7 @@ namespace PencilCase.Sim
 
         private readonly List<SimEvent> _betweenTicks = new List<SimEvent>();
         private bool _ticking, _userPaused;
-        private int _nextId = 10, _idleTicks, _victoryTicks;
+        private int _nextId = 10, _idleTicks, _victoryTicks, _readyTicks;
 
         public Tuning Tuning => Content.Tuning;
         public GamePhase Phase { get; private set; }
@@ -41,7 +41,7 @@ namespace PencilCase.Sim
         {
             var problem = content.Validate();
             if (problem != null) throw new ArgumentException(problem);
-            if (heroes == null || heroes.Length == 0) throw new ArgumentException("No heroes.");
+            if (heroes == null || heroes.Length < MaxPlayers) throw new ArgumentException("Every player needs a hero of their own.");
             Content = content; Heroes = heroes; Training = training;
             Random = new SimRandom(seed);
             for (var i = 0; i < MaxPlayers; i++) Slots[i] = new PlayerSlot(i);
@@ -61,7 +61,7 @@ namespace PencilCase.Sim
         {
             get
             {
-                if (Phase == GamePhase.Title || Phase == GamePhase.Results) return PauseReason.None;
+                if (Phase == GamePhase.Title || Phase == GamePhase.Select || Phase == GamePhase.Results) return PauseReason.None;
                 if (OccupiedCount == 0) return PauseReason.NobodyHere;
                 var here = false;
                 foreach (var s in Slots) here |= s.Occupied && !s.Away;
@@ -70,7 +70,7 @@ namespace PencilCase.Sim
             }
         }
 
-        /// <summary>Takes a seat. A negative hero picks the first one nobody is using.</summary>
+        /// <summary>Takes a seat. A negative hero, or one that is taken, becomes the first one nobody is using.</summary>
         public bool Join(int slot, int hero = -1)
         {
             var s = Slots[slot];
@@ -78,14 +78,16 @@ namespace PencilCase.Sim
             var leftThisWave = Phase == GamePhase.Playing && Stage.Locked && s.LeftDuringWave == Stage.WaveSerial;
             s.Occupied = true; s.Away = false; s.AwayTicks = 0; s.StartHeld = 0; s.Meter = 0; s.Streak = 0;
             if (s.LeftDuringWave != Stage.WaveSerial) s.Stats = default; // A quick rejoin keeps its score; a new player starts fresh.
-            s.HeroIndex = hero >= 0 ? hero % Heroes.Length : FreeHero(s);
+            s.HeroIndex = hero >= 0 && Holder(hero % Heroes.Length, s) == null ? hero % Heroes.Length : FreeHero(s);
+            s.Ready = false; s.Browsing = true; s.MovedOnTicks = 0;
             s.Muted = (Btn)0xFF;
             s.Vital = Vital.Standing;
             s.Buffer.Clear();
             Emit(SimEventType.Joined, s.Body, null, slot);
             switch (Phase)
             {
-                case GamePhase.Title: StartRun(); break;
+                case GamePhase.Title: ToSelect(); break;
+                case GamePhase.Select: break; // Picks a hero first.
                 case GamePhase.Playing:
                     if (leftThisWave && OccupiedCount > 1) PartyRules.EnterOut(s, this); else PartyRules.DropIn(s, 1f, this);
                     break;
@@ -137,6 +139,31 @@ namespace PencilCase.Sim
             return 0;
         }
 
+        /// <summary>
+        /// Who else has this hero, or null. While choosing, everyone may look at every free hero and only being ready claims one:
+        /// otherwise four players would hold all four and nobody could change.
+        /// </summary>
+        public PlayerSlot Holder(int hero, PlayerSlot asking)
+        {
+            foreach (var s in Slots)
+                if (s != asking && s.Occupied && s.HeroIndex == hero && (Phase != GamePhase.Select || s.Ready)) return s;
+            return null;
+        }
+
+        /// <summary>The next hero in this direction that nobody else has, or the same one when all are taken.</summary>
+        private int NextHero(PlayerSlot s, int step)
+        {
+            for (var n = 1; n < Heroes.Length; n++)
+            {
+                var h = ((s.HeroIndex + step * n) % Heroes.Length + Heroes.Length) % Heroes.Length;
+                if (Holder(h, s) == null) return h;
+            }
+            return s.HeroIndex;
+        }
+
+        /// <summary>Whether there is another hero this player could change to.</summary>
+        public bool CanChangeHero(PlayerSlot s) => NextHero(s, 1) != s.HeroIndex;
+
         // ---- Tick ----
 
         public void Tick(PlayerCommand[] commands)
@@ -149,9 +176,10 @@ namespace PencilCase.Sim
             Session(commands, out var anyPress);
             switch (Phase)
             {
+                case GamePhase.Select: Choose(commands); break;
                 case GamePhase.Playing: if (Paused == PauseReason.None) World(commands); break;
                 case GamePhase.Continue: if (anyPress && PhaseTicks > Tuning.ContinueLockTicks) ContinueRun(); break;
-                case GamePhase.Results: if (anyPress && PhaseTicks > Tuning.ResultsLockTicks) StartRun(); break;
+                case GamePhase.Results: if (anyPress && PhaseTicks > Tuning.ResultsLockTicks) ToSelect(); break;
             }
             _ticking = false;
         }
@@ -188,6 +216,7 @@ namespace PencilCase.Sim
                     if (s.StartHeld > 0 && s.StartHeld <= Tuning.StartTapTicks)
                     {
                         if (Phase == GamePhase.Playing) _userPaused = !_userPaused; else anyPress = true;
+                        if (Phase == GamePhase.Select) commands[i].Pressed |= Btn.Jump; // Menu works like A there.
                     }
                     s.StartHeld = 0;
                 }
@@ -235,12 +264,111 @@ namespace PencilCase.Sim
         private void Cycle(PlayerSlot s)
         {
             if (s.Vital != Vital.Standing) return; // Works mid-attack too: only the four numbers and the picture change.
-            s.HeroIndex = (s.HeroIndex + 1) % Heroes.Length;
+            var next = NextHero(s, 1);
+            if (next == s.HeroIndex) { Emit(SimEventType.HeroTaken, s.Body, null, next); return; }
+            s.HeroIndex = next;
             s.Body.Stats = Heroes[s.HeroIndex];
             Emit(SimEventType.HeroChanged, s.Body, null, s.HeroIndex);
         }
 
+        // ---- Choosing heroes ----
+
+        /// <summary>Everyone who is here has chosen. Players with a lost controller do not hold up the rest.</summary>
+        public bool AllReady
+        {
+            get
+            {
+                var any = false;
+                foreach (var s in Slots)
+                {
+                    if (!s.Occupied || s.Away) continue;
+                    if (!s.Ready) return false;
+                    any = true;
+                }
+                return any;
+            }
+        }
+
+        /// <summary>The next press of A starts the run.</summary>
+        public bool CanBegin => Phase == GamePhase.Select && AllReady && _readyTicks > Tuning.SelectLockTicks;
+
+        private void Choose(PlayerCommand[] commands)
+        {
+            if (OccupiedCount == 0) { ToTitle(); return; }
+            var begin = false;
+            for (var i = 0; i < MaxPlayers; i++)
+            {
+                var s = Slots[i]; var c = commands[i];
+                if (!s.Occupied || s.Away) continue;
+                if (s.MovedOnTicks > 0) s.MovedOnTicks--;
+                float x = Math.Abs(c.MoveX), z = Math.Abs(c.MoveZ), push = Math.Max(x, z);
+                // One step per push: the stick has to come back before it counts again.
+                if (push > 0.6f && !s.Browsing) { s.Browsing = true; Browse(s, x >= z ? Math.Sign(c.MoveX) : -Math.Sign(c.MoveZ)); }
+                else if (push < 0.35f) s.Browsing = false;
+                if ((c.Pressed & Btn.CycleHero) != 0) Browse(s, 1);
+
+                if ((c.Pressed & Btn.Guard) != 0)
+                {
+                    if (!s.Ready) { Leave(i); continue; }
+                    s.Ready = false;
+                    Emit(SimEventType.Unreadied, s.Body, null, s.HeroIndex);
+                }
+                else if ((c.Pressed & Btn.Jump) != 0)
+                {
+                    if (s.Ready) begin |= CanBegin;
+                    else if (s.MovedOnTicks > 0) Emit(SimEventType.HeroTaken, s.Body, null, s.HeroIndex);
+                    else Claim(s);
+                }
+            }
+            if (OccupiedCount == 0) { ToTitle(); return; }
+            _readyTicks = AllReady ? _readyTicks + 1 : 0;
+            if (begin && AllReady) Begin();
+        }
+
+        /// <summary>Nobody else can have this hero now, so whoever was looking at it moves on to the next free one.</summary>
+        private void Claim(PlayerSlot s)
+        {
+            s.Ready = true;
+            Emit(SimEventType.Readied, s.Body, null, s.HeroIndex);
+            foreach (var o in Slots)
+            {
+                if (o == s || !o.Occupied || o.Ready || o.HeroIndex != s.HeroIndex) continue;
+                Browse(o, 1);
+                o.MovedOnTicks = Tuning.SelectLockTicks;
+            }
+        }
+
+        private void Browse(PlayerSlot s, int step)
+        {
+            if (s.Ready) return;
+            var next = NextHero(s, step);
+            if (next == s.HeroIndex) return;
+            s.HeroIndex = next; s.MovedOnTicks = 0;
+            Emit(SimEventType.Browsed, s.Body, null, step);
+        }
+
+        /// <summary>Starts the run with whoever is here. Anyone who had not chosen yet gets a hero nobody else has.</summary>
+        public void Begin()
+        {
+            if (Phase != GamePhase.Select) return;
+            foreach (var s in Slots)
+            {
+                if (!s.Occupied || s.Ready) continue;
+                foreach (var o in Slots) if (o != s && o.Occupied && o.HeroIndex == s.HeroIndex) { s.HeroIndex = FreeHero(s); break; }
+            }
+            StartRun();
+        }
+
         // ---- Run flow ----
+
+        /// <summary>Before every run, the next one too. Players keep their seat and the hero they had.</summary>
+        private void ToSelect()
+        {
+            if (Phase != GamePhase.Title) { Fighters.Clear(); Hazards.Clear(); Stage.Restart(Training); } // The title already shows a fresh one.
+            Results = null; _userPaused = false; _readyTicks = 0;
+            foreach (var s in Slots) { s.Ready = false; s.Browsing = true; s.MovedOnTicks = 0; }
+            SetPhase(GamePhase.Select);
+        }
 
         private void StartRun()
         {

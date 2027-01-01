@@ -53,7 +53,11 @@ namespace PencilCase.Sim
         /// <summary>Value is the index of the block.</summary>
         BlockHit, BlockBroken,
         /// <summary>Id is the hazard, Value its HazardKind. Landed is chalk hitting the floor.</summary>
-        HazardSpawned, HazardLanded, HazardBatted
+        HazardSpawned, HazardLanded, HazardBatted,
+        /// <summary>While choosing. Value of Browsed is the direction, 1 or -1.</summary>
+        Browsed, Readied, Unreadied,
+        /// <summary>Somebody else was quicker on the select screen, or there is no free hero to swap to.</summary>
+        HeroTaken
     }
 
     public struct SimEvent

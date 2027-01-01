@@ -38,6 +38,12 @@ namespace PencilCase.Sim
         public int InputIdleTicks;
         public Vital Vital;
         public int HeroIndex;
+        /// <summary>Has chosen on the select screen, which claims the hero.</summary>
+        public bool Ready;
+        /// <summary>The stick is still pushed from the last step on the select screen.</summary>
+        public bool Browsing;
+        /// <summary>Somebody else just took the hero this player was looking at. For a moment A does not select the next one by accident.</summary>
+        public int MovedOnTicks;
         public float Meter;
         public int DownedTicks, ReviveTicks, OutTicks;
         public bool BeingRevived;
