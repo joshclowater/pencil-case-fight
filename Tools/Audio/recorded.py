@@ -19,7 +19,7 @@ from synth import band, mix, save, tidy
 
 HERE = Path(__file__).resolve().parent
 STROKES = HERE.parents[1] / "Assets/_Project/Art/Intro/Strokes.json"
-DRAWS, DRAWN = 2.1, 10.6  # As in IntroView.cs.
+DRAWING = 10.62  # Seconds: Drawn - Draws + Longer in IntroView.cs.
 
 
 def take(name, start=0.0, end=None):
@@ -34,13 +34,17 @@ def even(x, seconds=0.06, most=6.0):
     n = at(seconds); e = np.sqrt(np.convolve(x ** 2, np.ones(n) / n, "same")); return x * np.minimum(most, 0.2 / np.maximum(e, 1e-4))
 
 
+def soften(x):
+    """What makes a pencil scratchy is the hiss on top and the crackle of every grain. Without them it is a breath on the paper."""
+    f = np.fft.rfftfreq(len(x), 1 / RATE); return np.fft.irfft(np.fft.rfft(x) * (f ** 2 / (f ** 2 + 900 ** 2)) / (1 + (f / 2900) ** 2) ** 1.4, len(x))
+
+
 def paper(seconds, rng):
-    """A pencil that never lifts: the loud parts of the recording, one after the other, and soft. The hiss on top is what makes a pencil scratchy."""
+    """A pencil that never lifts: the loud parts of the recording, one after the other, and soft."""
     x = take("pencil_strokes"); parts = [x[at(a):at(b)] for a, b in ((0.3, 2.9), (6.1, 9.0), (12.2, 15.2))]; out = np.zeros(at(seconds)); t = 0; over = at(0.08); i = 0
     while t < len(out):
-        p = even(parts[i % 3]).copy(); ramp = np.linspace(0, 1, over); p[:over] *= ramp; p[-over:] *= ramp[::-1]; n = min(len(p), len(out) - t); out[t:t + n] += p[:n]; t += len(p) - over; i += 1
-    f = np.fft.rfftfreq(len(out), 1 / RATE); tone = 1 / (1 + (f / 3300) ** 2) * (f ** 2 / (f ** 2 + 350 ** 2)); out = np.fft.irfft(np.fft.rfft(out) * tone, len(out))
-    return 0.2 * out / np.sqrt((out ** 2).mean())
+        p = even(parts[i % 3], 0.012, 20).copy(); ramp = np.linspace(0, 1, over); p[:over] *= ramp; p[-over:] *= ramp[::-1]; n = min(len(p), len(out) - t); out[t:t + n] += p[:n]; t += len(p) - over; i += 1
+    out = even(out, 0.010, 20); out = soften(out); return 0.2 * out / np.sqrt((out ** 2).mean())
 
 
 def speed(way, seconds, n):
@@ -48,16 +52,15 @@ def speed(way, seconds, n):
     t = np.array([p["t"] for p in way]) * seconds / max(p["t"] for p in way); x, y = (np.array([p[k] for p in way]) for k in "xy"); v = np.zeros(n)
     for i in range(1, len(way)):
         if way[i]["down"] == 1: v[at(t[i - 1]):at(t[i])] = np.hypot(x[i] - x[i - 1], y[i] - y[i - 1]) / max(1e-3, t[i] - t[i - 1])
-    k = np.hanning(at(0.035)); v = np.convolve(v, k / k.sum(), "same"); return v / np.percentile(v[v > 1e-3], 90)
+    k = np.hanning(at(0.07)); v = np.convolve(v, k / k.sum(), "same"); return v / np.percentile(v[v > 1e-3], 90)
 
 
 def drawing(rng):
-    way = json.loads(STROKES.read_text())["wizard"]["way"]; s = DRAWN - DRAWS; n = at(s + 0.1); v = speed(way, s, n)
-    x = paper(s + 0.1, rng) * np.clip(v, 0, 1.3) ** 0.65
-    # Where the point comes down there is the faintest tap. The eyebrows at the end are pressed a little harder.
-    starts = [i for i in range(len(way)) if way[i]["down"] == 0]; last = max(p["t"] for p in way)
-    for i in starts[1:]: x = mix(n, (x, 0, 1), (thump(at(0.03), 420, 260, 0.006), at(way[i]["t"] / last * s), 0.05))
-    press = np.ones(n); press[at(way[starts[-2]]["t"] / last * s):] = 1.5
+    way = json.loads(STROKES.read_text())["wizard"]["way"]; s = DRAWING; n = at(s + 0.1); v = speed(way, s, n)
+    x = paper(s + 0.1, rng) * np.clip(v, 0, 1.25) ** 0.8
+    # The eyebrows at the end are pressed a little harder.
+    starts = [i for i in range(1, len(way)) if way[i]["down"] == 1 and way[i - 1]["down"] == 0]; last = max(p["t"] for p in way)
+    press = np.ones(n); press[at(way[starts[-2]]["t"] / last * s) - at(0.03):] = 1.35
     return x * press
 
 
@@ -70,7 +73,7 @@ def scrawl(rng):
 
 def stroke(a):
     def make(rng):
-        x = even(take("pencil_strokes", a, a + 0.28)); f = np.fft.rfftfreq(len(x), 1 / RATE); x = np.fft.irfft(np.fft.rfft(x) / (1 + (f / 3300) ** 2), len(x)); return x * np.sin(np.linspace(0, np.pi, len(x))) ** 0.7
+        x = soften(even(take("pencil_strokes", a, a + 0.28), 0.012, 20)); return x * np.sin(np.linspace(0, np.pi, len(x))) ** 0.7
     return make
 
 
@@ -84,8 +87,26 @@ def class_leaves(rng):
     feet = []
     for i in range(70):
         t = 0.3 + 3.3 * (i / 70) ** 0.9 + rng.uniform(-0.05, 0.05); feet.append((thump(at(0.09), rng.uniform(95, 140), 60, 0.02, 1.5), at(max(0, t)), rng.uniform(0.04, 0.12)))
-    far = band(x, RATE, 80, 750) * 1.3; k = path(n, (0, 0), (2.7, 0), (3.5, 1), (4.4, 1))
-    return mix(n, ((x * (1 - k) + far * k) * path(n, (0, 0), (0.35, 0.75), (1.0, 1), (2.6, 1), (3.5, 0.42), (4.4, 0)), 0, 1), *feet)
+    far = band(x, RATE, 80, 750) * 1.3; k = path(n, (0, 0), (2.4, 0), (3.2, 1), (4.4, 1))
+    x = squash(even(x, 0.25, 2.5) * 1.6, 1.8)
+    return mix(n, ((x * (1 - k) + far * k) * path(n, (0, 0), (0.35, 0.75), (1.0, 1), (2.3, 1), (3.2, 0.42), (4.1, 0), (4.4, 0)), 0, 1), *feet)
+
+
+# When an end of the pencil hits the desk, in seconds after the first time, and how hard: PencilFall.Hits. The sound has to change with them.
+RATTLE = ((0, 0.89), (0.027, 1.0), (0.269, 0.37), (0.301, 0.69), (0.407, 0.21), (0.446, 0.34), (0.488, 0.13), (0.521, 0.14), (0.562, 0.10))
+
+
+def pencil_drop(rng):
+    """The taps of a real pencil, one for every time it hits, and then the whisper of it rolling."""
+    x = take("pencil_dropped"); e = np.convolve(np.abs(x), np.ones(at(0.002)) / at(0.002), "same"); on, i = [], 0
+    while i < len(x) - at(0.05) and len(on) < 5:  # Where the recording has a tap of its own.
+        if e[i] > 0.25 * e.max(): k = i + int(np.argmax(e[i:i + at(0.006)])); on.append(max(0, k - at(0.004))); i = k + at(0.04)
+        else: i += 1
+    parts = []
+    for n, (t, hard) in enumerate(RATTLE):
+        o = on[n % len(on)]; tap = x[o:o + at(0.05)]; tap = tap / np.abs(tap).max() * path(len(tap), (0, 1), (0.02, 0.7), (0.05, 0)); parts.append((tap, at(t), hard ** 0.8))
+    n = at(1.3); roll = band(rng.standard_normal(n), RATE, 500, 2600) * (0.4 + 0.6 * np.maximum(0, np.sin(2 * np.pi * np.cumsum(np.linspace(16, 5, n)) / RATE)) ** 3) * path(n, (0, 0), (0.5, 0), (0.62, 1), (1.25, 0), (1.3, 0))
+    return mix(n, *parts, (roll / np.abs(roll).max(), 0, 0.05))
 
 
 def bell(rng):
@@ -94,7 +115,7 @@ def bell(rng):
 
 SOUNDS = {
     "Drawing": drawing, "Scrawl": scrawl, "Stroke1": stroke(0.9), "Stroke2": stroke(7.0), "Stroke3": stroke(13.4), "Slash": slash, "ClassLeaves": class_leaves, "SchoolBell": bell,
-    "Giggle": lambda rng: take("child_laughing"), "PencilDrop": lambda rng: take("pencil_dropped"), "Mew": lambda rng: take("cat_meow", 0.08, 0.85), "Purr": lambda rng: band(take("cat_purr", 0.0, 1.35), RATE, 60, 3000),
+    "Giggle": lambda rng: squash(even(take("child_laughing"), 0.12, 3.0) * 2.0, 2.0), "PencilDrop": pencil_drop, "Mew": lambda rng: take("cat_meow", 0.08, 0.85), "Purr": lambda rng: band(take("cat_purr", 0.0, 1.35), RATE, 60, 3000),
 }
 
 if __name__ == "__main__":

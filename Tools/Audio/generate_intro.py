@@ -20,8 +20,8 @@ from generate_music import (
     synth_arp_bell, synth_hero_brass_lead, synth_marimba, synth_plucked_chord, synth_power_stab, synth_warm_bass, synth_warm_pad,
 )
 
-LONG = 50.0
-DRAWS, DRAWN, BELL, BOLT, SNAP, SCRIBBLES, REBORN, FLEE, NODS = 2.1, 10.6, 12.6, 20.3, 31.3, 33.6, 35.3, 40.5, 44.2
+LONG, LONGER = 50.0, 2.12  # Longer: two more bars while he is drawn. Every time after them is written as if they were not there, as in IntroView.cs.
+DRAWS, DRAWN, BELL, BOLT, SNAP, SCRIBBLES, REBORN, FLEE, NODS = 2.1, 10.6, 12.6, 19.6, 31.3, 33.6, 35.3, 40.5, 44.2
 OUT_OF_THE_PAGE = [(21.5, 'C5'), (22.1, 'E5'), (22.7, 'G5'), (23.2, 'A5'), (23.8, 'C6')]
 
 
@@ -50,7 +50,8 @@ def rise(dur, low, high):
 
 
 def generate(path):
-    rng = np.random.default_rng(50); s = Track(60.0, LONG, tail_s=2.0)  # One beat is one second.
+    rng = np.random.default_rng(50); s = Track(60.0, LONG + LONGER, tail_s=2.0)  # One beat is one second.
+    put = s.add; s.add = lambda x, at, *rest: put(x, at if at < 7.1 else at + LONGER, *rest)
     hz = note_hz; kick, snare, crash = drum_kick(punchy=True), drum_snare(rng, tight=True), drum_crash(rng)
 
     def line(start, beat, text, play, gain, pan=0.0, tail=0.9):
@@ -67,19 +68,24 @@ def generate(path):
     for i, name in enumerate(('C', 'C', 'F', 'C', 'C', 'F')):
         notes, root, fifth = CHORDS[name]; f = [hz(n) for n in notes]; at = 0.75 + i * 2 * b
         s.add(synth_warm_bass(hz(root), 0.5, punch=0.3), at, 0.0, 0.22); s.add(synth_plucked_chord(f, 0.4), at + b, -0.35, 0.22); s.add(synth_plucked_chord(f, 0.25), at + b * 1.5, 0.3, 0.13)
+    at = 7.11
+    for n, d in ((('E5', .5), ('G5', .5), ('A5', .5), ('G5', .5), ('F5', 1), ('D5', 1))): put(box(hz(n), d * b * 0.9), at, 0.12, 0.42); at += d * b
+    for i, name in enumerate(('F', 'G')):
+        notes, root, fifth = CHORDS[name]; f = [hz(n) for n in notes]; at = 7.11 + i * 2 * b
+        put(synth_warm_bass(hz(root), 0.5, punch=0.3), at, 0.0, 0.22); put(synth_plucked_chord(f, 0.4), at + b, -0.35, 0.22); put(synth_plucked_chord(f, 0.25), at + b * 1.5, 0.3, 0.13)
     line(7.12, b, 'G5:.5 A5:.5 B5:.5 D6:.5 C6:1', box, 0.40, 0.12); s.add(synth_warm_pad([hz('G3'), hz('B3'), hz('D4')], 2.0), 7.1, 0.2, 0.14)
     s.add(synth_plucked_chord([hz('G3'), hz('B3'), hz('F4')], 0.6), 8.2, -0.3, 0.2)
-    for at, n in ((10.33, 'Eb3'), (10.56, 'D3')):  # The eyebrows.
+    for at, n in ((10.27, 'Eb3'), (10.55, 'D3')):  # The eyebrows.
         s.add(synth_marimba(hz(n), 0.35), at, -0.1, 0.85); s.add(synth_warm_bass(hz(n) / 2, 0.3, punch=0.9), at, 0.0, 0.5)
     line(8.95, 0.34, 'E5:1 G5:1 D5:1 F5:1', box, 0.20, 0.1)  # Holding its breath.
-    line(10.95, 0.16, 'E6:1 G6:1 E6:1 G6:1', box, 0.22, 0.3)
-    line(11.55, 0.30, 'C5:1 E5:1 G5:1 B5:.5', box, 0.36, 0.1)  # Reaching for a colour. The bell comes before the last note.
+    line(11.55, 0.30, 'C5:1 E5:1 G5:1 B5:.5', box, 0.26, 0.1)  # Reaching for a colour. The bell comes before the last note.
 
     # Nobody left. A low hum, and something that is on its way.
-    s.add(swell([hz('D2'), hz('A2')], 2.9, 0.8), 17.8, 0.0, 0.30); s.add(swell([hz('Ab3'), hz('D4'), hz('F4')], 1.9, 0.97, 0.6), 18.4, 0.25, 0.20); s.add(rise(1.3, 180, 900), 19.0, -0.2, 0.07)
+    s.add(swell([hz('D2'), hz('A2')], 2.6, 0.8), 17.4, 0.0, 0.30); s.add(swell([hz('Ab3'), hz('D4'), hz('F4')], 1.9, 0.97, 0.6), BOLT - 1.9, 0.25, 0.20); s.add(rise(1.3, 180, 900), BOLT - 1.3, -0.2, 0.07)
     s.add(crash, BOLT, 0.0, 0.75); s.add(kick, BOLT, 0.0, 1.0); s.add(synth_power_stab([hz(n) for n in ('D3', 'Ab3', 'D4')], 0.5), BOLT, 0.0, 0.45)
     for i, n in enumerate(('C5', 'E5', 'F#5', 'G5', 'B5', 'D6', 'E6', 'G6', 'B6')):  # The glow runs along every line.
-        s.add(box(hz(n), 0.5), 20.55 + i * 0.085, -0.5 + i * 0.12, 0.17)
+        s.add(box(hz(n), 0.5), BOLT + 0.35 + i * 0.1, -0.5 + i * 0.12, 0.17)
+    s.add(swell([hz('C4'), hz('G4'), hz('B4'), hz('E5')], 1.75, 0.75), BOLT + 0.2, 0.0, 0.13)  # Everybody holds their breath, glowing.
 
     # Out of the page, one note each, and a tune to land on.
     for i, (at, n) in enumerate(OUT_OF_THE_PAGE):
@@ -135,7 +141,7 @@ def generate(path):
         t = start + 4 * q + k * q / 8; s.add(snare, t, 0.05, 0.08 + 0.42 * (k / 32) ** 1.6)
     s.add(rise(2 * q, 300, 1200), LONG - 2 * q, 0.0, 0.05)
 
-    n = int(LONG * SR); left, right = simple_stereo_reverb(s.left, s.right, wet=0.24, decay=0.42)
+    n = int((LONG + LONGER) * SR); left, right = simple_stereo_reverb(s.left, s.right, wet=0.24, decay=0.42)
     fade = np.minimum(1, np.minimum(np.arange(n) / (0.05 * SR), np.arange(n)[::-1] / (0.03 * SR)))
     master_and_save(left[:n] * fade, right[:n] * fade, path, target_rms_db=-19.5)
 

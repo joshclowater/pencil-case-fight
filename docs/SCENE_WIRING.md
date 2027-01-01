@@ -13,7 +13,7 @@ On `Settings/URP.asset`: MSAA **4x**, main light shadow resolution **4096**, sha
 All images outside `Diorama`: Texture Type **Sprite**, Mode **Single**, Pixels Per Unit **100**, Mesh Type **Full Rect**.
 - Pivot **Bottom** for everything in `Heroes`, **Custom** (0.79, 0.94) for `Foot` and (0.78, 0.97) for `Claw`, **Center** for the rest.
 - `Danger` also needs a sprite border of 40 on every side.
-- `Intro/*When` hold numbers and not colours: **sRGB** off, no mipmaps, Compression **None**.
+- `Intro/*When` hold numbers and not colours: **sRGB** off, no mipmaps, Compression **None**, and on Standalone the format **R 16 bit**.
 
 In `Diorama`:
 - **`*Normal.jpg`:** Texture Type **Normal map**. The rest: **Default**.

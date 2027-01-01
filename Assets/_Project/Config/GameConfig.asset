@@ -79,7 +79,7 @@ MonoBehaviour:
       SelectLockTicks: 30
       StartHoldLeaveTicks: 120
       StartTapTicks: 30
-      IntroTicks: 3000
+      IntroTicks: 3127
       IntroSkipTicks: 90
       PickupHeal: 35
       PickupRadius: 0.9
@@ -1388,10 +1388,10 @@ MonoBehaviour:
         FromX: 151
       Blocks:
       - Kind: 0
-        X0: 2.6
-        X1: 4.4
-        Z0: 2
-        Z1: 3
+        X0: 15.7
+        X1: 17.5
+        Z0: 1
+        Z1: 2
         Top0: 2.35
         Top1: 2.35
         Hits: 0
@@ -1899,10 +1899,10 @@ MonoBehaviour:
         photo: {fileID: 2800000, guid: e8a1ed9492fed49f582b286e08ec3047, type: 3}
         clear: 0
         block: 0
-        x0: 2.6
-        x1: 4.4
-        z: 2.5
-        foot: {x: 3.5, y: 2, z: 2.5}
+        x0: 15.7
+        x1: 17.5
+        z: 1.5
+        foot: {x: 16.6, y: 2, z: 1.5}
         size: {x: 1.8000002, y: 0.3499999, z: 1}
       - name: Block01
         order: 1
@@ -2562,8 +2562,11 @@ MonoBehaviour:
       scribble: {fileID: 2800000, guid: 13f7726661d23405492c4b496f33ec8f, type: 3}
       strokes: {fileID: 4900000, guid: ac8ab9239f1b5499e96c8e96152064ef, type: 3}
       hand: {fileID: 2800000, guid: 556101f6c911243ac818ac0d7d6ef7a0, type: 3}
-      handEmpty: {fileID: 2800000, guid: bf31e81e4833340258d489a62294d894, type: 3}
+      handPalm: {fileID: 2800000, guid: 03bed51b849a5405487db5e71911db63, type: 3}
+      handThumb: {fileID: 2800000, guid: dc4b6f459af134a9fb89c094fde90e0f, type: 3}
+      handIndex: {fileID: 2800000, guid: 16b9c9e1b6e634b259589da9b4c1f7d6, type: 3}
       handShadow: {fileID: 2800000, guid: 98b14d345da8f4d0b9e53569d9b567b3, type: 3}
+      pencilShadow: {fileID: 2800000, guid: dba39a3e27f2144ef8be7fd63bba4caf, type: 3}
       wizardGap: {fileID: 2800000, guid: fc2334f41f93d4dc2b6ba309e65794b7, type: 3}
       doodleGap: {fileID: 2800000, guid: 941a20f1330474ce782c9e31aaa4f1d2, type: 3}
       wizardLaughs: {fileID: 2800000, guid: 955c5b786e6ca4565bd09eef6e814db5, type: 3}
@@ -2966,7 +2969,7 @@ MonoBehaviour:
       - {fileID: 8300000, guid: c77a077c267c24112871da92ed684f0f, type: 3}
       - {fileID: 8300000, guid: 39df20419f57b47dc948b94fbfc64bd4, type: 3}
       - {fileID: 8300000, guid: 62ff478f5ca2a4fef8a6dd077deb27a7, type: 3}
-      volume: 0.8
+      volume: 0.4
       wobble: 0.08
     - name: Slash
       cue: 49
@@ -3062,7 +3065,7 @@ MonoBehaviour:
       cue: 64
       clips:
       - {fileID: 8300000, guid: a20a54cbcec1b4d37a54351f93b5f520, type: 3}
-      volume: 0.85
+      volume: 1
       wobble: 0
     - name: BigGrowl
       cue: 66
@@ -3080,7 +3083,7 @@ MonoBehaviour:
       cue: 65
       clips:
       - {fileID: 8300000, guid: e3304a9731ae743758d5926004163eb5, type: 3}
-      volume: 0.8
+      volume: 0.3
       wobble: 0
     - name: PencilDrop
       cue: 68

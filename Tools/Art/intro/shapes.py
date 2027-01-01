@@ -88,10 +88,18 @@ def skip():
         Image.fromarray(np.uint8(np.clip(np.dstack([rgb, alpha]), 0, 1) * 255), "RGBA").save(OUT.parent / "Hud" / (name + ".png")); print("wrote", name)
 
 
+def pencil_shadow():
+    """A soft bar as long as the picture, a little narrower where the pencil is sharpened."""
+    w, h = 512, 96; im = Image.new("L", (w, h)); d = ImageDraw.Draw(im); d.polygon([(8, h / 2 - 5), (58, h * 0.26), (w - 8, h * 0.26), (w - 8, h * 0.74), (58, h * 0.74), (8, h / 2 + 5)], fill=255)
+    save("PencilShadow", (0.20, 0.11, 0.06), np.asarray(im.filter(ImageFilter.GaussianBlur(7))).astype(np.float32) / 255)
+
+
 def cat():
-    im = Image.open(HERE / "DoodleCat.png"); im = im.crop(im.getchannel("A").getbbox()); im.save(OUT / "DoodlePage.png"); print("wrote DoodlePage", im.size)
+    im = Image.open(HERE / "DoodleCat.png"); im = im.crop(im.getchannel("A").getbbox()); a = np.asarray(im).astype(np.float32) / 255
+    a = np.dstack([a[..., :3] * 0.72, a[..., 3] * 1.15]); im = Image.fromarray(np.uint8(np.clip(a, 0, 1) * 255)); im.save(OUT / "DoodlePage.png")  # As dark as in cut_enemies.py, so that it looks the same when it jumps out.
+    print("wrote DoodlePage", im.size)
 
 
 if __name__ == "__main__":
-    glow(); bolt(); cat()
+    glow(); bolt(); cat(); pencil_shadow()
     child("Child1", (0, 0), "short", True); child("Child2", (6, 4), "tail", True); child("Child3", (3, -4), "curls", False); skip()

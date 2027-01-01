@@ -41,19 +41,25 @@ namespace PencilCase.Game.Views
         // ---- The clock, in seconds ----
 
         /// <summary>The bell, the lightning, the moment the pencil is taken, the cat's end, and the way back to the heroes. The music has the same marks.</summary>
-        public const float Draws = 2.1f, Drawn = 10.6f, Bell = 12.6f, Drops = 13.05f, Leave = 14.1f, Door = 17.5f, Bolt = 20.3f, Snap = 31.3f, Scribbles = 33.6f, Reborn = 35.3f, Flee = 40.5f, Nods = 44.2f, Pan = 45.9f;
+        public const float Draws = 2.1f, Drawn = 10.6f, Bell = 12.6f, Drops = 13.05f, Leave = 14.1f, Door = 17.2f, Bolt = 19.6f, Snap = 31.3f, Scribbles = 33.6f, Reborn = 35.3f, Flee = 40.5f, Nods = 44.2f, Pan = 45.9f;
+
+        /// <summary>
+        /// The drawing was given this much more time later on. So the clock of the scene runs slower while it is drawn, and every mark above stays as it is.
+        /// Tools/Audio/generate_intro.py stretches its music in the same place.
+        /// </summary>
+        private const float Longer = 2.12f;
+        private static float Story(float seconds) => seconds < Draws ? seconds : seconds < Drawn + Longer ? Draws + (seconds - Draws) * (Drawn - Draws) / (Drawn - Draws + Longer) : seconds - Longer;
 
         // ---- The place ----
 
         private const float Desk = 2f, PageAt = 8.02f, PageLine = 3.45f; // The height of the desk, how deep the page stands, and the line most drawings stand on.
-        private static readonly Vector2 WizardAt = new Vector2(9.65f, PageLine), CatAt = new Vector2(13.2f, 3.3f);
-        private const float WizardHigh = 2.9f, CatHigh = 1.75f;
+        private static readonly Vector2 WizardAt = new Vector2(9.65f, PageLine), CatAt = new Vector2(13.1f, 3.44f);
+        private const float WizardHigh = 2.9f, CatHigh = 1.62f;
         /// <summary>On the hill, in the dip, on the mound and on the low cloud of Tools/Art/diorama/doodles.py, and none of them quite straight.</summary>
-        private static readonly Vector3[] HeroesAt = { new Vector3(-1.75f, 5.52f), new Vector3(0.8f, 2.96f), new Vector3(3.15f, 4.44f), new Vector3(4.05f, 7.88f) };
+        private static readonly Vector3[] HeroesAt = { new Vector3(-1.75f, 5.67f), new Vector3(0.8f, 2.99f), new Vector3(3.15f, 4.60f), new Vector3(4.05f, 8.04f) };
         private static readonly float[] Lean = { -5f, 3f, -4f, 5f };
-        /// <summary>Where the pencil comes to rest: its point, and the way from there to the rubber.</summary>
-        private static readonly Vector3 RestTip = new Vector3(8.7f, Desk + 0.06f, 3.45f), RestWay = new Vector3(1f, 0.02f, 0.16f).normalized;
-        private const float PencilLong = 2.48f;
+        private const float PencilLong = 2.48f, PencilFlat = 0.0543f; // From its axis to one of its sides.
+        private static readonly Vector2 Push = new Vector2(-0.9f, -0.5f); // How the hand sends it off, over the desk.
         private static readonly Vec3 CaseAt = new Vec3(12.9f, Desk, 5.0f);
         private static readonly Color Gold = new Color(1f, 0.78f, 0.28f), Purple = new Color(0.72f, 0.42f, 1f);
 
@@ -75,16 +81,18 @@ namespace PencilCase.Game.Views
         private readonly Actor[] _grunts = new Actor[2];
         private Actor _wizard, _cat, _boss;
         private Prop _pencil, _case;
-        private SpriteRenderer _caseShade, _pencilShade;
+        private SpriteRenderer _caseShade;
+        private PencilFall _fall;
+        private PencilCase.Sim.Terrain _terrain;
         private readonly SpriteRenderer[] _rings = new SpriteRenderer[GameSim.MaxPlayers];
-        private PageDrawing _hand, _handShade, _scribble, _pencilGlow;
+        private PageDrawing _hand, _thumb, _index, _handShade, _scribble, _pencilGlow, _pencilCast, _pencilTouch;
         private readonly PageDrawing[] _curls = new PageDrawing[2], _children = new PageDrawing[7];
         private Volume _storm, _lens;
         private DepthOfField _focus;
         private readonly List<Cast> _cues = new List<Cast>();
         private int _next;
         private bool _taken;
-        private float _time, _shake, _glitter, _skipFade;
+        private float _time, _shake, _skipFade;
         private bool _on;
         private GamePhase _phase = GamePhase.Title;
         private Vector3 _tip;
@@ -131,7 +139,7 @@ namespace PencilCase.Game.Views
             }
             if (!intro) { PaintPage(sim.Phase == GamePhase.Title ? 0f : 1000f, sim.Phase == GamePhase.Title); return null; }
 
-            _time = (sim.IntroTicks + (dt > 0f ? alpha : 0f)) / 60f;
+            _time = Story((sim.IntroTicks + (dt > 0f ? alpha : 0f)) / 60f);
             while (_next < _cues.Count && _cues[_next].At <= _time) _cues[_next++].Do();
             _shake = Mathf.MoveTowards(_shake, 0f, dt * 0.9f);
             Seats(sim);
@@ -201,7 +209,7 @@ namespace PencilCase.Game.Views
             ClearPage(); BuildPage();
             _stage = new GameObject("Opening Scene").transform;
             _stage.SetParent(transform, false);
-            _time = _shake = 0f; _next = 0; _taken = false; _cues.Clear();
+            _time = _shake = 0f; _next = 0; _taken = false; _cues.Clear(); _terrain = sim.Stage.Terrain;
 
             for (var i = 0; i < 4; i++)
             {
@@ -218,16 +226,19 @@ namespace PencilCase.Game.Views
             _pencil = new Prop(_stage, "MagicPencil", room, room.Get(Config.Extra.MagicPencil), 0, new Vector3(PencilLong, 0.125f, 0.125f), false) { Floor = Desk };
             var shade = new Color(0.20f, 0.11f, 0.06f, 0.32f);
             _caseShade = Draw.Sprite(_stage, "Case Shadow", _art.shadow, _art.cutout, ViewMap.ShadowOrder, shade);
-            _pencilShade = Draw.Sprite(_stage, "Pencil Shadow", _art.shadow, _art.cutout, ViewMap.ShadowOrder, shade);
             for (var i = 0; i < _rings.Length; i++) _rings[i] = Draw.Sprite(_stage, "Ring", _art.playerRing, _art.cutout, ViewMap.ShadowOrder + 1, _config.playerColors[i]);
 
             _hand = new PageDrawing(_stage, "Hand", _solid, _set.hand, null, ViewMap.EffectOrder - 500);
+            _index = new PageDrawing(_stage, "Index Finger", _solid, _set.handIndex, null, ViewMap.EffectOrder - 499);
+            _thumb = new PageDrawing(_stage, "Thumb", _solid, _set.handThumb, null, ViewMap.EffectOrder - 497);
+            _pencilCast = new PageDrawing(_stage, "Shadow of the Pencil", _set.page, _set.pencilShadow, null, ViewMap.ShadowOrder); _pencilTouch = new PageDrawing(_stage, "Pencil on the Wood", _set.page, _set.pencilShadow, null, ViewMap.ShadowOrder + 1);
             _handShade = new PageDrawing(_stage, "Shadow of the Hand", _set.page, _set.handShadow, null, ViewMap.Order(PageAt) + 60);
             _scribble = new PageDrawing(_stage, "Scribble", _solid, _set.scribble, _set.scribbleWhen, 0);
             for (var i = 0; i < 2; i++) _curls[i] = new PageDrawing(_stage, "Curl", _solid, _set.scribble, _set.scribbleWhen, 0);
             _pencilGlow = new PageDrawing(_stage, "Pencil Glow", _set.page, _set.glow, null, 0);
             for (var i = 0; i < _children.Length; i++) _children[i] = new PageDrawing(_stage, "Shadow of a Child", _set.page, ArtSet.Pick(_set.children, i % Mathf.Max(1, _set.children.Length)), null, ViewMap.EffectOrder - 400 + i);
 
+            var held = HandTip(Drops, out _); _fall = new PencilFall(Closer(held, Drops, Near), InPlane(-10.6f + HandTurn(Drops, held)), PencilLong, PencilFlat, Desk, Push);
             Direct();
             Films();
             Script();
@@ -254,7 +265,7 @@ namespace PencilCase.Game.Views
         private void End()
         {
             if (_stage == null) return;
-            foreach (var p in new[] { _hand, _handShade, _scribble, _pencilGlow }) p?.Destroy();
+            foreach (var p in new[] { _hand, _thumb, _index, _handShade, _scribble, _pencilGlow, _pencilCast, _pencilTouch }) p?.Destroy();
             foreach (var p in _curls) p?.Destroy();
             foreach (var p in _children) p?.Destroy();
             if (_storm != null) Destroy(_storm.profile);
@@ -349,7 +360,15 @@ namespace PencilCase.Game.Views
         private static float During(float t, float from, float to, float ease = 0.25f) => Ramp(t, from, from + ease) * (1f - Ramp(t, to - ease, to));
 
         /// <summary>Puts somebody where the script has them now, moving the way they would by themselves.</summary>
-        private static void Put(Actor a, float t)
+        private void Put(Actor a, float t)
+        {
+            Act(a, t); var f = a.Body;
+            if (f.Airborne || f.Pos.Y > Desk + 0.01f) return;
+            // The rules lift everybody over a flat eraser, so here they have to walk over it as well.
+            var floor = _terrain.Floor(f.Pos.X, f.Pos.Z); if (floor > Desk && floor < Desk + 0.45f) { f.Pos.Y = f.PrevPos.Y = f.Ground = floor; }
+        }
+
+        private static void Act(Actor a, float t)
         {
             var f = a.Body; var at = a.Start; f.Vel = default; f.Ground = Desk; var landed = 1000f;
             foreach (var w in a.Ways)
@@ -513,7 +532,7 @@ namespace PencilCase.Game.Views
         private Vector3 OnPage(float t, out bool down)
         {
             var at = _strokes.wizard.At(t * Hurry, out down);
-            return new Vector3(WizardAt.x + (at.x - 0.5f) * WizardWide, WizardAt.y + at.y * WizardHigh, PageAt - 0.12f);
+            return new Vector3(WizardAt.x + (at.x - 0.5f) * WizardWide, WizardAt.y + at.y * WizardHigh, PageAt);
         }
 
         /// <summary>The same spot on the screen, but this much closer to the lens, so that nothing dips into the page.</summary>
@@ -530,17 +549,17 @@ namespace PencilCase.Game.Views
             var idle = new Vector3(12.4f, 0.6f, 6.5f); var ready = OnPage(0f, out _);
             if (t < Draws) return Vector3.Lerp(idle, ready, Ramp(t, 1.0f, Draws));
             var end = OnPage(1000f, out _);
-            if (t < Drawn) { var p = OnPage(t - Draws, out down); return down ? p : p + new Vector3(0f, 0.12f, -0.25f); }
+            if (t < Drawn) return OnPage(t - Draws, out down) + new Vector3(0f, 0.05f, -0.42f) * _strokes.wizard.Up((t - Draws) * Hurry);
             // Leans back to look, and then he is off to fetch a colour, with the pencil still in his hand. He never gets there.
             var look = end + new Vector3(1.0f, 0.3f, -0.8f);
             if (t < 11.55f) return Vector3.Lerp(end, look, Ramp(t, Drawn, Drawn + 0.45f)) + Vector3.up * 0.04f * Mathf.Sin(t * 20f) * During(t, 10.95f, 11.4f, 0.15f);
             var way = Ramp(t, 11.55f, Bell + 0.1f); var stop = Vector3.Lerp(look, LetGo, way) + Vector3.up * 0.35f * Mathf.Sin(way * Mathf.PI);
             // The bell: a start, and nothing moves. Then home!
             stop += new Vector3(0.05f, 0.16f, -0.05f) * (Ramp(t, Bell + 0.1f, Bell + 0.17f) - 0.5f * Ramp(t, Bell + 0.17f, Bell + 0.34f));
-            var k = Mathf.Clamp01((t - Drops) / 0.55f); return Vector3.Lerp(stop, new Vector3(17.5f, -3.5f, 2.5f), k * k * (2f - k));
+            return stop; // From here on ActHand takes it away.
         }
         /// <summary>Where the point of the pencil is when the hand lets go of it.</summary>
-        private static readonly Vector3 LetGo = new Vector3(10.5f, 3.9f, 4.9f);
+        private static readonly Vector3 LetGo = new Vector3(10.4f, 3.75f, 5.6f);
 
         /// <summary>The picture of the hand in units: how large it is, and where in it the point of the pencil is, from its upper left. As in Tools/Art/intro/hand.py.</summary>
         private const float HandWide = 11f, HandX = 1.2f, HandY = 1.0f;
@@ -549,58 +568,93 @@ namespace PencilCase.Game.Views
         private float HandTurn(float t, Vector3 tip)
         {
             var arm = new Vector2(4.6f, -7.5f); var rest = new Vector2(WizardAt.x - 0.2f, WizardAt.y + 1.7f) + arm;
-            var free = Ramp(t, Drawn, Drawn + 0.9f); var swing = Vector2.SignedAngle(arm, rest - new Vector2(tip.x, tip.y)) * 0.8f * (1f - free);
-            return swing - 5f * free * (1f - Ramp(t, 11.55f, Bell)) + 7f * Ramp(t, Bell + 0.1f, Bell + 0.18f) - 24f * Ramp(t, Drops, Drops + 0.5f);
+            var free = Ramp(t, Drawn, Drawn + 0.9f); var calm = new Vector2(tip.x, tip.y); var small = 0f;
+            if (t < Drawn + 0.9f)
+            {
+                // The arm only follows the big movements. The small ones come out of the hand, which rocks on its heel.
+                calm = Vector2.zero; for (var i = -4; i <= 4; i++) { var p = HandTip(t + i * 0.055f, out _); calm += new Vector2(p.x, p.y) / 9f; }
+                var heel = calm + new Vector2(1.5f, -1.3f); small = Vector2.SignedAngle(heel - calm, heel - new Vector2(tip.x, tip.y));
+            }
+            var swing = (Vector2.SignedAngle(arm, rest - calm) * 0.8f + Mathf.Clamp(small, -14f, 14f) * 0.32f) * (1f - free);
+            return swing - 5f * free * (1f - Ramp(t, 11.55f, Bell)) + 7f * Ramp(t, Bell + 0.1f, Bell + 0.18f);
+        }
+
+        /// <summary>A finger on its own sheet, in units from the point of the pencil: the middle of the sheet's lower edge, its size, and the joint it turns around. Printed by hand.py.</summary>
+        private static readonly Vector2 ThumbFoot = new Vector2(0.713f, -0.838f), ThumbSize = new Vector2(0.823f, 0.810f), ThumbJoint = new Vector2(0.940f, -0.704f),
+            IndexFoot = new Vector2(0.753f, -0.058f), IndexSize = new Vector2(0.898f, 0.496f), IndexJoint = new Vector2(1.025f, 0.269f);
+
+        /// <summary>
+        /// A startled hand pulls back the way the pencil points, so the pencil slides out between the fingertips and hangs in the air for a
+        /// moment. It starts to fall a little later, and until it is clear the hand goes down with it: they only ever move apart along the
+        /// pencil, and nothing goes through a finger.
+        /// </summary>
+        private const float Falls = 0.09f, Clear = 0.20f, ClearBy = 2.45f;
+        private static float Slid(float k) => k < Clear ? ClearBy * Mathf.Pow(Mathf.Max(0f, k) / Clear, 1.7f) : ClearBy * (1f + 1.7f * (k - Clear) / Clear);
+        private void PullAway(float t, out Vector3 at, out float turned)
+        {
+            var k = t - Drops; var pencil = _fall.At(Mathf.Min(k, Clear) - Falls); var late = Mathf.Max(0f, k - Clear);
+            at = pencil.Tip + pencil.Way * Slid(k) - ViewMap.Up * (2.0f * late + 9f * late * late);
+            turned = Mathf.Atan2(Vector3.Dot(pencil.Way, ViewMap.Up), Vector3.Dot(pencil.Way, ViewMap.Upright * Vector3.right)) * Mathf.Rad2Deg + 10.6f - 40f * late;
         }
 
         private void ActHand(float t)
         {
-            var on = t < Drops + 0.6f; _hand.Visible = _handShade.Visible = on;
+            var on = t < Drops + 0.75f; _hand.Visible = _handShade.Visible = on; var open = t >= Drops; _thumb.Visible = _index.Visible = on && open;
             if (!on) return;
-            var tip = HandTip(t, out _);
-            var turn = Quaternion.AngleAxis(HandTurn(t, tip), ViewMap.Upright * Vector3.forward); var right = turn * ViewMap.Upright * Vector3.right; var up = turn * ViewMap.Up;
-            _hand.Place(Closer(tip, t, Near) + right * (HandWide * 0.5f - HandX) - up * (HandWide - HandY), right * HandWide, up * HandWide);
+            var tip = HandTip(t, out _); var at = Closer(tip, t, Near); var turned = HandTurn(t, tip); if (open) PullAway(t, out at, out turned);
+            var turn = Quaternion.AngleAxis(turned, ViewMap.Upright * Vector3.forward); var right = turn * ViewMap.Upright * Vector3.right; var up = turn * ViewMap.Up;
+            _hand.Place(at + right * (HandWide * 0.5f - HandX) - up * (HandWide - HandY), right * HandWide, up * HandWide);
+            _hand.Texture(open ? _set.handPalm : _set.hand);
+            // The fingers let go of it: it lies in front of the palm and behind the thumb while the hand slips off.
+            void Finger(PageDrawing sheet, Vector2 foot, Vector2 size, Vector2 joint, float degrees)
+            {
+                var bend = Quaternion.AngleAxis(degrees, Vector3.forward); Vector2 f = joint + (Vector2)(bend * (foot - joint)), r = bend * Vector2.right * size.x, u = bend * Vector2.up * size.y;
+                sheet.Place(at + right * f.x + up * f.y, right * r.x + up * r.y, right * u.x + up * u.y);
+            }
+            var wide = Ramp(t, Drops, Drops + 0.09f);
+            Finger(_thumb, ThumbFoot, ThumbSize, ThumbJoint, 15f * wide); Finger(_index, IndexFoot, IndexSize, IndexJoint, -11f * wide);
             // The sun comes from the left, so the shadow falls to the right of the hand, and further the further the arm is from the page.
             var off = 0.05f + (PageAt - 0.12f - tip.z) * 0.9f; var fade = 0.62f * (1f - Ramp(t, 11.6f, Bell)); const float slant = -0.32f, tall = 1.1f;
             var flat = Quaternion.AngleAxis(HandTurn(t, tip), Vector3.forward); var side = flat * Vector3.right; var high = flat * new Vector3(slant, tall, 0f);
             _handShade.Place(new Vector3(tip.x + off, tip.y - off * 0.6f, PageAt - 0.02f) + side * (HandWide * 0.5f - HandX) - high * (HandWide - HandY), side * HandWide, high * HandWide);
             _handShade.Paint(2f, fade, 0f, Color.clear);
-            _hand.Texture(t < Drops ? _set.hand : _set.handEmpty);
         }
 
-        /// <summary>It falls out of the hand, lands on the end with the rubber, skips twice and rolls towards us.</summary>
-        private void Falling(float t, Vector3 from, Vector3 held, out Vector3 tip, out Vector3 way, out float roll)
+        /// <summary>The shadow it throws away from the sun, which runs to meet it as it comes down, and the dark line where it touches the wood.</summary>
+        private void ShadeThePencil(Vector3 tip, Vector3 way, bool on)
         {
-            var k = t - Drops; const float fall = 0.32f, one = 0.27f, two = 0.17f, rolls = 1.0f; var desk = RestTip.y;
-            Vector3 a = new Vector3(9.9f, desk, 4.35f), b = new Vector3(9.35f, desk, 4.1f), c = new Vector3(9.1f, desk, 3.95f);
-            if (k < fall) { var q = k / fall; tip = Vector3.Lerp(from, a, q); tip.y = Mathf.Lerp(from.y, desk + 0.22f, q * q); way = Vector3.Slerp(held, new Vector3(1f, -0.09f, 0.05f).normalized, q); }
-            else if (k < fall + one) { var q = (k - fall) / one; tip = Vector3.Lerp(a, b, q); tip.y = desk + 0.22f * (1f - q) + 0.42f * 4f * q * (1f - q) * 0.7f; way = new Vector3(1f, Mathf.Lerp(-0.09f, 0.10f, q) + 0.06f * Mathf.Sin(q * Mathf.PI), 0.10f).normalized; }
-            else if (k < fall + one + two) { var q = (k - fall - one) / two; tip = Vector3.Lerp(b, c, q); tip.y = desk + 0.05f * 4f * q * (1f - q); way = new Vector3(1f, Mathf.Lerp(0.10f, 0.02f, q), 0.13f).normalized; }
-            else { var q = 1f - Mathf.Pow(1f - Mathf.Clamp01((k - fall - one - two) / rolls), 2.4f); tip = Vector3.Lerp(c, RestTip, q); way = Vector3.Slerp(new Vector3(1f, 0.02f, 0.13f).normalized, RestWay, q); }
-            roll = 900f * (1f - Mathf.Pow(1f - Mathf.Clamp01(k / (fall + one + two + rolls)), 2f));
+            _pencilCast.Visible = _pencilTouch.Visible = on;
+            if (!on) return;
+            void Lay(PageDrawing sheet, float far, float wide, float dark)
+            {
+                Vector3 On(Vector3 p) { var air = Mathf.Max(0f, p.y - Desk); return new Vector3(p.x + 1.6f * far * air, Desk + 0.01f, p.z + 0.52f * far * air); }
+                var a = On(tip + way * 0.04f); var b = On(tip + way * PencilLong); var along = b - a; var across = Vector3.Cross(along.normalized, Vector3.up) * wide; if (across.z < 0f) across = -across;
+                sheet.Place((a + b) * 0.5f - across * 0.5f, along, across); sheet.Paint(2f, dark, 0f, Color.clear);
+            }
+            var high = Mathf.Max(0f, (tip + way * PencilLong * 0.5f).y - Desk - 0.06f); var low = Mathf.Max(0f, Mathf.Min(tip.y, (tip + way * PencilLong).y) - Desk - 0.06f);
+            Lay(_pencilCast, 1f, 0.38f + 0.30f * high, 0.85f / (1f + 1.3f * high)); Lay(_pencilTouch, 0.25f, 0.46f, 0.80f * Mathf.Exp(-low * 9f) * Mathf.Exp(-high * 3f));
         }
 
         private void ActPencil(float t, float dt)
         {
             // Lies along its own X from the point to the rubber.
-            Vector3 tip, way; var roll = 0f; var order = ViewMap.EffectOrder - 510; var evil = t >= Snap; var glow = 0.35f; var drawing = false;
-            if (t < Drops) { var at = HandTip(t, out drawing); tip = Closer(at, t, Near); way = InPlane(-10.6f + HandTurn(t, at)); } // In the hand it is part of the photograph; only the light and the sparks come from here.
+            Vector3 tip, way; var roll = 0f; var order = ViewMap.EffectOrder - 510; var evil = t >= Snap; var glow = 0.35f;
+            if (t < Drops) { var at = HandTip(t, out _); tip = Closer(at, t, Near); way = InPlane(-10.6f + HandTurn(t, at)); } // In the hand it is part of the photograph.
             else if (t < 29.9f)
             {
-                var at = HandTip(Drops, out _); Falling(t, Closer(at, Drops, Near), InPlane(-10.6f + HandTurn(Drops, at)), out tip, out way, out roll);
-                if (t > Drops + 0.6f) order = ViewMap.Order(tip.z) + 4; // Until then it is behind the sleeve. glow = Mathf.Lerp(0.15f, 0.75f, Ramp(t, 18.1f, 19.7f)) * (1f - 0.7f * Ramp(t, 21.5f, 23f));
-                var tremble = During(t, 19.3f, Bolt, 0.4f); tip += new Vector3(Mathf.Sin(t * 71f), 0f, Mathf.Cos(t * 63f)) * 0.03f * tremble; glow += tremble * 0.5f * (0.5f + 0.5f * Mathf.Sin(t * 30f));
+                var now = _fall.At(t - Drops - Falls); tip = now.Tip; way = now.Way; roll = now.Roll;
+                order = t < Drops + 0.75f ? ViewMap.EffectOrder - 498 : ViewMap.Order(tip.z) + 4; // First between the palm and the thumb. glow = 0.75f * (1f - 0.7f * Ramp(t, 21.5f, 23f));
             }
             else
             {
-                var lying = RestTip; var hover = new Vector3(8.0f, 3.5f, 3.2f); var hand = _wizard.View.Spot(BoneRole.Hand, new Vector2(60f, 672f)) + ViewMap.Up * 0.02f;
+                var lying = _fall.End.Tip; var hover = new Vector3(8.0f, 3.5f, 3.2f); var hand = _wizard.View.Spot(BoneRole.Hand, new Vector2(60f, 672f)) + ViewMap.Up * 0.02f;
                 var up = Ramp(t, 29.9f, 30.5f); var lead = InPlane(80f + 10f * Mathf.Sin(t * 26f) * During(t, 30.35f, 30.85f, 0.1f));
                 if (t < Snap)
                 {
                     // Shakes its head, backs away, and is dragged over all the same.
                     var drag = Ramp(t, 30.8f, Snap); drag = drag * drag;
                     tip = Vector3.Lerp(Vector3.Lerp(lying, hover, up) + new Vector3(-0.5f * Bump(t, 30.5f, 31.1f) + Mathf.Sin(t * 60f) * 0.04f * During(t, 30.8f, Snap, 0.1f), 0f, 0f), hand - lead * 1.05f, drag);
-                    way = Vector3.Slerp(RestWay, lead, up); roll = 900f; glow = 0.8f; order = ViewMap.EffectOrder - 600;
+                    way = Vector3.Slerp(_fall.End.Way, lead, up); roll = _fall.End.Roll; glow = 0.8f; order = ViewMap.EffectOrder - 600;
                 }
                 else
                 {
@@ -608,7 +662,7 @@ namespace PencilCase.Game.Views
                     var scribbling = t >= Scribbles && t < Reborn; way = InPlane(_wizard.Body.Facing > 0 ? 62f : 118f);
                     if (scribbling) way = (hand - ScribblePoint(t)).normalized;
                     tip = scribbling ? ScribblePoint(t) : hand - way * 1.05f; glow = 0.75f + 0.25f * Mathf.Sin(t * 9f);
-                    order = ViewMap.Order(_wizard.Body.Pos.Z) + 30; drawing = scribbling;
+                    order = ViewMap.Order(_wizard.Body.Pos.Z) + 30;
                 }
             }
             _tip = tip;
@@ -619,14 +673,10 @@ namespace PencilCase.Game.Views
             var bright = t < 29.9f ? 1.15f : 1.5f; _pencil.Tint = new Color(bright, bright, bright);
             if (evil != _taken) { _taken = evil; if (evil) _pencil.Colors = _set.pencilTaken; }
             var middle = tip + way * PencilLong * 0.5f; const float size = 3.9f; var c = evil ? Purple : Gold; c.a = glow * Mathf.Lerp(0.55f, 1.9f, _storm != null ? _storm.weight : 0f);
-            _pencilGlow.Visible = t < 43f; _pencilGlow.Order = order - 1;
+            _pencilGlow.Visible = t >= Bolt && t < 43f; // An ordinary pencil, until the lightning. _pencilGlow.Order = order - 1;
             _pencilGlow.Place(middle - ViewMap.Up * size * 0.5f, ViewMap.Upright * Vector3.right * size, ViewMap.Up * size); _pencilGlow.Paint(2f, 0f, 0f, c, 0.001f);
-            var onDesk = t >= Drops && t < 30.3f; _pencilShade.enabled = onDesk;
-            if (onDesk) { var under = tip + way * PencilLong * 0.5f; var air = 1f + Mathf.Max(0f, tip.y - RestTip.y) * 0.5f; StandIn.Flat(_pencilShade, new Vector3(under.x + 0.08f * air, Desk + 0.01f, under.z - 0.05f), 2.6f, 0.34f * air); }
+            ShadeThePencil(tip, way, t >= Drops && t < 30.3f);
 
-            if (dt <= 0f || t > 42.6f) return;
-            var rate = drawing ? 34f : t < Drops ? 9f : t < 17.5f ? 3f : t < 29.9f ? 7f : t < Snap ? 22f : 16f;
-            for (_glitter += dt * rate; _glitter >= 1f; _glitter--) _effects.Sparkles((drawing ? tip : middle) + (Vector3)Random.insideUnitCircle * (drawing ? 0.12f : 0.6f), 1, c = new Color(c.r, c.g, c.b, 1f));
         }
 
         private static float ScribbleWide(float t) => Mathf.Lerp(1.9f, 3.5f, Ramp(t, Scribbles, Reborn));
@@ -663,7 +713,7 @@ namespace PencilCase.Game.Views
         {
             for (var i = 0; i < _children.Length; i++)
             {
-                var from = Leave + 0.1f + i * 0.40f + (i % 3) * 0.07f; var k = (t - from) / (1.35f - 0.05f * i); _children[i].Visible = k > 0f && k < 1f;
+                var from = Leave + 0.1f + i * 0.34f + (i % 3) * 0.06f; var k = (t - from) / (1.35f - 0.05f * i); _children[i].Visible = k > 0f && k < 1f;
                 if (k <= 0f || k >= 1f) continue;
                 var way = i == 2 ? 1f : -1f; var x = 6.5f + way * Mathf.Lerp(-15f, 15f, k); var high = 6.1f + (i * 37 % 5) * 0.38f; var step = t * 10.5f + i; var bob = Mathf.Abs(Mathf.Sin(step)) * 0.42f;
                 var texture = ArtSet.Pick(_set.children, i % Mathf.Max(1, _set.children.Length)); var wide = high * Aspect(texture);
@@ -712,7 +762,7 @@ namespace PencilCase.Game.Views
         {
             var t = _time;
             // The lamps click off, a cloud takes the sun, and it all comes back after the lightning. The deed has a shadow of its own.
-            var dark = 0.42f * Ramp(t, 17.85f, 17.92f) + 0.58f * Ramp(t, 18.1f, 19.5f); dark *= 1f - Ramp(t, 21.4f, 23.4f);
+            var dark = 0.42f * Ramp(t, 17.5f, 17.57f) + 0.58f * Ramp(t, 17.7f, 18.9f); dark *= 1f - Ramp(t, 21.4f, 23.4f);
             dark = Mathf.Max(dark, 0.42f * Ramp(t, Snap, Snap + 0.5f) * (1f - 0.55f * Ramp(t, 36.8f, 38f)) * (1f - Ramp(t, 41.5f, 43f)));
             if (_storm != null) _storm.weight = dark;
             var flash = t < Bolt ? 0f : Mathf.Pow(Mathf.Clamp01(1f - (t - Bolt) / 0.65f), 2f) * 0.94f; // Exactly one, and it only fades. Never make it flicker.
@@ -726,7 +776,7 @@ namespace PencilCase.Game.Views
         private static readonly Key[] Moves =
         {
             On(0f, 0f, 4.2f, 8f), Page(1.9f, 5.9f, 5.0f, 9.8f), Page(2.6f, 6.2f, 5.0f, 9.7f), Page(6.4f, 9.6f, 5.2f, 6.4f), Page(9.4f, 10.2f, 5.0f, 5.0f), Page(10.8f, 10.2f, 5.0f, 4.9f),
-            Page(12.3f, 10.2f, 3.5f, 6.6f), Page(14.0f, 9.8f, 3.1f, 6.9f), Page(15.3f, 7.4f, 4.3f, 9.2f), Page(17.4f, 6.0f, 4.6f, 9.6f), Page(20.2f, 5.6f, 4.6f, 9.3f), Page(21.5f, 5.5f, 4.6f, 9.3f),
+            Page(12.4f, 10.1f, 3.0f, 6.8f), Page(14.0f, 9.8f, 2.6f, 7.0f), Page(15.3f, 7.4f, 4.3f, 9.2f), Page(17.2f, 6.0f, 4.6f, 9.6f), Page(19.6f, 5.6f, 4.6f, 9.3f), Page(21.5f, 5.5f, 4.6f, 9.3f),
             On(23.4f, 4.9f, 4.1f, 8.2f), On(26f, 6.2f, 4.0f, 7.0f), On(27.4f, 7.9f, 3.9f, 5.8f), On(30f, 8.4f, 3.9f, 5.2f), On(33.4f, 8.2f, 3.8f, 4.9f), On(35.1f, 7.8f, 3.9f, 5.2f), On(35.8f, 7.4f, 4.2f, 6.8f),
             On(37.4f, 9.0f, 4.1f, 7.2f), On(40.4f, 9.6f, 4.0f, 7.3f), On(41.7f, 12.6f, 4.0f, 7.2f), On(42.7f, 1.2f, 3.6f, 5.3f), On(45.9f, 1.0f, 3.5f, 4.9f), On(47.3f, 0.6f, 3.8f, 6.2f), On(49.0f, 0f, 4.2f, 8f), On(60f, 0f, 4.2f, 8f)
         };
@@ -765,18 +815,18 @@ namespace PencilCase.Game.Views
 
         private void Script()
         {
-            At(0.1f, () => { foreach (var h in HeroesAt) _effects.Sparkles(new Vector3(h.x, h.y + 1f, PageAt - 0.3f), 5, Color.white); });
-
             // Someone new. One recording for the whole drawing, cut to the strokes by Tools/Audio/recorded.py.
-            Hear(Draws, Cue.Drawing, 0.1f); Hear(10.95f, Cue.Giggle, 0.1f);
+            Hear(Draws, Cue.Drawing, 0.1f); Hear(10.72f, Cue.Giggle, 0.1f); Hear(11.0f, Cue.Giggle, -0.3f, 1.13f); // His friend is watching.
+            // The only twinkle: the moment the eyebrows turn him into a villain.
+            At(Drawn, () => { foreach (var side in new[] { -0.42f, 0.30f }) _effects.Sparkles(new Vector3(WizardAt.x + side, WizardAt.y + 1.78f, PageAt - 0.3f), 4, Gold); });
 
             // The bell. Everything stops for a moment, the pencil falls, and only then does the class get going.
-            Hear(Bell, Cue.SchoolBell, -0.15f); Hear(Drops + 0.3f, Cue.PencilDrop, 0.15f); Hear(Leave - 0.1f, Cue.ClassLeaves, -0.1f);
+            Hear(Bell, Cue.SchoolBell, -0.15f); Hear(Drops + Falls + _fall.Hits[0].at, Cue.PencilDrop, 0.15f); Hear(Leave - 0.1f, Cue.ClassLeaves, -0.1f);
             for (var i = 0; i < 8; i++) At(Leave + 0.4f + i * 0.38f, () => _shake = Mathf.Max(_shake, 0.05f));
             Hear(Leave + 0.5f, Cue.Rattle, 0.05f, 1.2f); Hear(Leave + 1.6f, Cue.Rattle, 0.05f, 1.3f);
-            At(Door, () => _shake = 0.12f); Hear(Door, Cue.DoorShuts, -0.4f); Hear(17.85f, Cue.LightSwitch, -0.4f, 0.75f);
-            for (var i = 0; i < 4; i++) Hear(18.25f + i * 0.5f, Cue.ClockTick, 0.2f, i % 2 == 0 ? 1f : 0.86f);
-            Hear(18.5f, Cue.FarThunder, 0.3f); Hear(19.35f, Cue.Shimmer, 0.05f, 0.8f);
+            At(Door, () => _shake = 0.12f); Hear(Door, Cue.DoorShuts, -0.4f); Hear(17.5f, Cue.LightSwitch, -0.4f, 0.75f);
+            for (var i = 0; i < 4; i++) Hear(17.85f + i * 0.45f, Cue.ClockTick, 0.2f, i % 2 == 0 ? 1f : 0.86f);
+            Hear(17.95f, Cue.FarThunder, 0.3f);
 
             // Lightning.
             Hear(Bolt - 0.03f, Cue.Thunder, 0.05f); At(Bolt, () => _shake = 0.45f);

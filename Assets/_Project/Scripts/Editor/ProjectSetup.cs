@@ -151,7 +151,8 @@ namespace PencilCase.EditorTools
                 var pivot = file == "Foot" ? new Vector2(0.79f, 0.94f) : file == "Claw" ? new Vector2(0.78f, 0.97f) : new Vector2(0.5f, 0.5f);
                 var border = file == "Danger" ? new Vector4(40, 40, 40, 40) : Vector4.zero;
                 var times = file.EndsWith("When"); // Not a picture but numbers, so nothing may touch them up.
-                var done = (!times || !imp.sRGBTexture) && imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Single && s.spriteAlignment == (int)align &&
+                var fine = imp.GetPlatformTextureSettings("Standalone"); // 16 bits, or a line would appear in chunks.
+                var done = (!times || !imp.sRGBTexture && fine.overridden && fine.format == TextureImporterFormat.R16) && imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Single && s.spriteAlignment == (int)align &&
                            s.spriteBorder == border && (align != SpriteAlignment.Custom || s.spritePivot == pivot) &&
                            s.wrapMode == TextureWrapMode.Clamp;
                 if (done) continue;
@@ -159,7 +160,7 @@ namespace PencilCase.EditorTools
                 s.spritePixelsPerUnit = 100; s.mipmapEnabled = true; s.alphaIsTransparency = true;
                 s.spriteMeshType = SpriteMeshType.FullRect; s.wrapMode = TextureWrapMode.Clamp;
                 s.spriteAlignment = (int)align; s.spritePivot = pivot; s.spriteBorder = border;
-                if (times) { s.sRGBTexture = false; s.mipmapEnabled = false; s.alphaIsTransparency = false; imp.textureCompression = TextureImporterCompression.Uncompressed; }
+                if (times) { s.sRGBTexture = false; s.mipmapEnabled = false; s.alphaIsTransparency = false; imp.textureCompression = TextureImporterCompression.Uncompressed; fine.overridden = true; fine.format = TextureImporterFormat.R16; imp.SetPlatformTextureSettings(fine); }
                 imp.SetTextureSettings(s);
                 imp.SaveAndReimport();
                 Notes.Add("Imported " + Path.GetFileName(path));
@@ -347,7 +348,7 @@ namespace PencilCase.EditorTools
             if (n.doodle == null) n.doodle = Make(Root + "Config/Rigs/Doodle.asset", () => RigDefaults.Doodle(Picture));
             void Pic(ref Texture2D slot, string name) { if (slot == null) slot = Picture("Intro/" + name); }
             Pic(ref n.wizardPage, "WizardPage"); Pic(ref n.wizardWhen, "WizardWhen"); Pic(ref n.doodlePage, "DoodlePage"); Pic(ref n.scribble, "Scribble"); Pic(ref n.scribbleWhen, "ScribbleWhen");
-            Pic(ref n.hand, "Hand"); Pic(ref n.handEmpty, "HandEmpty"); Pic(ref n.handShadow, "HandShadow"); Pic(ref n.wizardGap, "WizardGap"); Pic(ref n.doodleGap, "DoodleGap");
+            Pic(ref n.hand, "Hand"); Pic(ref n.handPalm, "HandPalm"); Pic(ref n.handThumb, "HandThumb"); Pic(ref n.handIndex, "HandIndex"); Pic(ref n.pencilShadow, "PencilShadow"); Pic(ref n.handShadow, "HandShadow"); Pic(ref n.wizardGap, "WizardGap"); Pic(ref n.doodleGap, "DoodleGap");
             Pic(ref n.wizardLaughs, "WizardLaugh"); Pic(ref n.pencilTaken, "PencilTaken"); Pic(ref n.glow, "Glow"); Pic(ref n.bolt, "Bolt");
             if (n.children == null || n.children.Length == 0 || n.children.Any(x => x == null)) n.children = new[] { Picture("Intro/Child1"), Picture("Intro/Child2"), Picture("Intro/Child3") };
             if (n.strokes == null) n.strokes = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "Art/Intro/Strokes.json");

@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: bf31e81e4833340258d489a62294d894
+guid: dba39a3e27f2144ef8be7fd63bba4caf
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 4688952340767891910
-    second: HandEmpty_0
+      213: 4371773922998376735
+    second: PencilShadow_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -113,13 +113,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: HandEmpty_0
+      name: PencilShadow_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 2048
-        height: 2048
+        width: 512
+        height: 96
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 6c1e4309f41821140800000000000000
-      internalID: 4688952340767891910
+      spriteID: f1952a66839abac30800000000000000
+      internalID: 4371773922998376735
       vertices: []
       indices: 
       edges: []

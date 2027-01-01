@@ -14,7 +14,6 @@ Shader "PencilCase/Page"
         [Toggle] _Solid ("Covers what is behind it, for scribbles in the air", Float) = 0
         [HideInInspector] _Src ("Source", Float) = 2
         [HideInInspector] _Dst ("Destination", Float) = 0
-        _Wet ("How long a line glitters, as a share of the drawing", Float) = 0.04
     }
     SubShader
     {
@@ -28,7 +27,7 @@ Shader "PencilCase/Page"
         CBUFFER_START(UnityPerMaterial)
             float4 _MainTex_TexelSize;
             half4 _GlowColor;
-            float _Drawn, _Ink, _Gap, _Halo, _Wet, _Solid, _Src, _Dst;
+            float _Drawn, _Ink, _Gap, _Halo, _Solid, _Src, _Dst;
         CBUFFER_END
         struct Attributes { float3 positionOS : POSITION; float2 uv : TEXCOORD0; };
         struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -41,7 +40,7 @@ Shader "PencilCase/Page"
             c.a *= in01.x * in01.y;
             return c;
         }
-        half Shown (float2 uv) { return _Drawn >= 1.0 ? 1.0 : 1.0 - smoothstep(_Drawn - 0.004, _Drawn + 0.004, SAMPLE_TEXTURE2D(_When, sampler_When, uv).r); }
+        half Shown (float2 uv) { return _Drawn >= 1.0 ? 1.0 : 1.0 - smoothstep(_Drawn - 0.0008, _Drawn + 0.0008, SAMPLE_TEXTURE2D(_When, sampler_When, uv).r); }
 
         // The drawing, grown to every side.
         half Around (float2 uv, float2 wide)
@@ -89,18 +88,10 @@ Shader "PencilCase/Page"
             #pragma fragment frag
             half4 frag (Varyings i) : SV_Target
             {
-                bool wet = _Drawn < 1.0 + _Wet && _Drawn > 0.0;
-                if (_GlowColor.a <= 0.0 && !wet) return 0; // Most of the time, and then it costs next to nothing.
+                if (_GlowColor.a <= 0.0) return 0; // Most of the time, and then it costs next to nothing.
                 half4 c = Drawing(i.uv);
                 half halo = Around(i.uv, Even(_Halo)) * (1.0 - 0.75 * c.a);
                 half3 light = _GlowColor.rgb * _GlowColor.a * halo;
-                if (wet)
-                {
-                    float age = (_Drawn - SAMPLE_TEXTURE2D(_When, sampler_When, i.uv).r) / _Wet;
-                    float2 grain = floor(i.uv * _MainTex_TexelSize.zw / 5.0);
-                    float glint = frac(sin(dot(grain, float2(12.9898, 78.233))) * 43758.5453 + _Time.y * 1.7);
-                    light += half3(1.0, 0.72, 0.22) * c.a * step(0.0, age) * saturate(1.0 - age) * (0.45 + 1.6 * step(0.86, glint));
-                }
                 return half4(light * (1.0 - _Gap), 0.0);
             }
             ENDHLSL

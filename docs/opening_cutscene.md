@@ -1,6 +1,6 @@
 # Opening cutscene: "The Unfinished Wizard"
 
-Status: **built.** Plays in zone 1 of level 1, between the title screen and the first fight. 50 seconds, no words, can be skipped. How to change it is in the [README](../README.md#the-opening-scene).
+Status: **built.** Plays in zone 1 of level 1, between the title screen and the first fight. 52 seconds, no words, can be skipped. How to change it is in the [README](../README.md#the-opening-scene).
 
 ![Storyboard](images/opening_cutscene/storyboard.jpg)
 
@@ -8,7 +8,7 @@ Status: **built.** Plays in zone 1 of level 1, between the title screen and the 
 
 ## The story in six lines
 
-1. A child draws a wizard into the notebook where our four heroes are already drawn. The pencil glitters. The child does not notice.
+1. A child draws a wizard into the notebook where our four heroes are already drawn. It looks like an ordinary pencil and an ordinary morning.
 2. The school bell rings before the wizard is coloured in. Everyone rushes out and he is left behind, unfinished.
 3. The room goes dark and still. Lightning strikes, and every drawing comes to life.
 4. The wizard is the only one without colour. He takes the pencil and scribbles over a friendly little cat, which turns into **Scribble Cat**.
@@ -21,7 +21,7 @@ Status: **built.** Plays in zone 1 of level 1, between the title screen and the 
 |---|---|---|
 | **Scribble Wizard** | The main villain and final boss of the whole game. He gets away here. | New, from [this drawing](images/opening_cutscene/scribble_wizard.jpg) |
 | **Scribble Cat** | Boss of level 1 only. Was a friendly doodle until the wizard got to it. | Exists (`Enemies/Boss.png`) |
-| **The doodle cat** | The victim. Already drawn on the right-hand page of the zone 1 notebook. | Exists, but is part of the notebook's photograph |
+| **The doodle cat** | The victim. Already drawn on the right-hand page of the zone 1 notebook. | New. The same picture on the page and off it |
 | **Sunflower Dragon, Unicorny, Potato, Fire & Ice Kiwi** | All four, however many people are playing | Exists |
 | **Two scribble grunts** | His first helpers | Exists |
 | **The child** | Only a hand and a sleeve, a voice among many, and a shadow. Draws a villain for a game, and means no harm. | New |
@@ -39,45 +39,46 @@ He destroys something small and friendly that trusted him, and then steals.
 
 ### Magic has a colour
 
-- **Gold** sparkles: the pencil in the child's hand, or on its own.
-- **Purple** sparkles: it is in the wizard's hand. Everything he draws is purple, like the enemies in the game.
+- **None:** before the lightning it is an ordinary pencil. The only twinkle is on the eyebrows, when they turn him into a villain.
+- **Gold** glow: after the lightning, while the pencil is free.
+- **Purple** glow: it is in the wizard's hand. Everything he draws is purple, like the enemies in the game.
 
 The change from gold to purple is the moment the story turns.
 
 ## Script
 
-### 1. Someone new (0:00 to 0:11)
+### 1. Someone new (0:00 to 0:13)
 *Wide on the open notebook, then a slow push in on the right page. Warm morning sun.*
 
-The logo flies off. The four heroes are drawings on the left page, flat and still, each in its own corner of a child's picture: Dragon on a hill, Unicorny in the meadow, Potato on a mound of earth, Kiwi on a smiling cloud, with a sun, a rainbow and flowers around them. On the right page a doodle cat plays under a tree, next to a lot of empty paper. Everything around the heroes is drawn in their own style. The pencil case stands open on the desk. A classroom murmurs all around.
+The logo flies off. The four heroes are drawings on the left page, flat and still, each in its own corner of a child's picture: Dragon on a hill, Unicorny in the meadow, Potato on a mound of earth, Kiwi on a smiling cloud, with a sun, a rainbow and flowers around them. On the right page a little cat, only a few pencil lines, plays under a tree, next to a lot of empty paper. Everything around the heroes is drawn in their own style. The pencil case stands open on the desk. A classroom murmurs all around.
 
-A child's **hand** comes in from the bottom of the picture, as if it were ours, holding a pencil. It draws in quick, happy strokes, and every line glitters **gold** before it dries: hat, face, beard, robe, staff, two little feet. Then two dots for eyes.
+A child's **hand** comes in from the bottom of the picture, as if it were ours, holding a pencil. It draws the way a hand does, faster on the long lines, slower in the bends, in little arcs from one line to the next: hat, face, beard, robe, staff, two little feet. Then two dots for eyes.
 
 The hand lifts. With only dots for eyes the wizard looks more sulky than evil. Then the last two lines. *Slash. Slash.* Eyebrows. Now he is a villain, and the child giggles.
 
 **Sound:** a pencil, lightly, on paper. A music-box tune.
 
-### 2. The bell (0:11 to 0:20)
+### 2. The bell (0:13 to 0:21)
 *The camera eases back to wide.*
 
 The hand, still holding the pencil, goes for the case to fetch a colour. It is almost there.
 
-**RRRING.** The hand starts, and stops dead. Then it lets go and is gone. The pencil falls, skips twice, rolls a little way and stays.
+**RRRING.** The hand starts, and stops dead. Then it lets go and pulls back, and the pencil slides out between the fingertips, hangs in the air for a moment, drops, rattles from end to end, rolls a little way and lies still.
 
 A beat. Only the bell, ringing out.
 
 Then the whole class leaves at once. We never see anyone, only their shadows on the page, heads, shoulders and school bags bobbing past, and the desk shakes. The noise pours out through a door. The door shuts. The lights click off.
 
-Quiet. A clock ticks. A cloud takes the sun, and the room turns blue. Nobody has coloured the wizard in. On the dark desk, the pencil is still glowing.
+Quiet. A clock ticks. A cloud takes the sun, and the room turns blue. Nobody has coloured the wizard in. The pencil lies where it fell.
 
 **Sound:** an old-fashioned bell, a falling pencil, real children laughing and calling, running feet, a door. Then only the clock, and far away a first rumble.
 
-### 3. Lightning (0:20 to 0:21)
+### 3. Lightning (0:21 to 0:23)
 *Wide, dark.*
 
-The pencil trembles, and its glow gets brighter. **One** bolt comes down and hits the wizard's hat. The page goes white, thunder rolls. As it fades, a glow runs along everybody's outline: gold for the heroes and the cat, purple for the wizard.
+**One** bolt comes down and hits the wizard's hat. The page goes white, thunder rolls. As it fades, a glow runs along everybody's outline: gold for the heroes, the cat and the pencil, purple for the wizard. It holds for a second and a half in the dark room, and nobody moves yet.
 
-### 4. Off the page (0:21 to 0:28)
+### 4. Off the page (0:23 to 0:30)
 *The camera drops to the desk as the sun comes back.*
 
 The drawings blink. Each gets its white paper edge with a small *pop* and leaves a gap in the page:
@@ -92,7 +93,7 @@ The wizard comes last. One foot out, then the other. His hat is stuck in the pag
 
 **Sound:** five pops going up a scale, then one low, wrong note for the wizard.
 
-### 5. The deed (0:28 to 0:37)
+### 5. The deed (0:30 to 0:39)
 *Medium shot: Potato, the cat, the wizard.*
 
 The wizard looks at the colourful heroes. He looks down at his own blank robe, then at the colours in the case that he never got. His eyebrows drop.
@@ -107,7 +108,7 @@ The heroes jump back. Potato, still holding out a paw, does not.
 
 **Sound:** a purr, cut off by furious scratching. A stretched, sour version of the music box. A growl.
 
-### 6. Getaway (0:37 to 0:42)
+### 6. Getaway (0:39 to 0:44)
 *The camera slides right with him.*
 
 The wizard points his staff at the pencil case. Scribble Cat grabs it. Two flicks of the pencil, two curls in the air, and two **grunts** plop onto the desk. He points at the heroes: look at *them.*
@@ -116,7 +117,7 @@ He laughs, shoulders bouncing, and the grunts bounce along. Then all four run of
 
 **Sound:** a wheezy little laugh, two plops, running feet, pencils rattling in the case.
 
-### 7. The nod (0:42 to 0:46)
+### 7. The nod (0:44 to 0:48)
 *Close on the four heroes. Quiet.*
 
 They stare after him. Dragon turns to Unicorny. Kiwi turns to Potato. Potato is looking at the cat's empty place on the page. It turns round.
@@ -125,7 +126,7 @@ A beat. Dragon nods. Unicorny nods. Kiwi nods, much too fast. Potato nods last, 
 
 **Sound:** silence, then one drum hit per nod, building into the level's music.
 
-### 8. Level 1 (0:46 to 0:50)
+### 8. Level 1 (0:48 to 0:52)
 *The camera pulls back to the normal game view.*
 
 Heroes nobody is playing give a quick wave and run off to the left. Each player's coloured ring appears under their own hero. The player cards slide in, then the "Notebook Desk" card. The music drops in, and the players have control before the camera has quite settled.
@@ -167,9 +168,10 @@ An idea for the whole game that turns his reason into something players can see.
 - **Picture:** `IntroView` acts the scene out with the same puppets as the game, from one clock. It ends with everybody exactly where the level begins, so the last picture of the scene and the first of the game are the same.
 - **Camera:** it slides and zooms but never turns, because the level is made of photographs taken from the game's angle.
 - **Dark room:** the sunlight is part of those photographs, so a second set of film settings darkens and cools the whole picture.
-- **Wizard:** cut from [the original drawing](images/opening_cutscene/scribble_wizard.jpg). His lines appear in the order a child would draw them, and the hand follows.
+- **Wizard:** cut from [the original drawing](images/opening_cutscene/scribble_wizard.jpg). `strokes.py` lays each stroke along the middle of the ink and gives it the pace of a hand; the line grows from the point of the pencil in 65,536 steps.
 - **Notebook:** photographed again, sharper, and with a whole child's picture on it. `doodles.py` draws that with the outline, the tone and the crayon of the heroes' own drawings. The game draws whoever belongs on it, and the gaps they leave stay there for the rest of the level.
-- **Child's hand:** a real photograph, cut out, with the pencil painted gold and a sleeve from Blender over the arm. The arm swings around its elbow while the point follows the lines.
+- **Child's hand:** a real photograph, cut out, with the pencil painted gold and a sleeve from Blender over the arm. The arm swings around its elbow while the point follows the lines. For letting go, its thumb and index finger are pictures of their own.
+- **The falling pencil:** `PencilFall` works it out as the stiff rod it is, from where the fingers hold it until it lies on one of its six sides. Its taps in `recorded.py` are placed on the same moments.
 - **The class leaving:** only shadows and noise.
 - **Sound:** the children, the bell, the cat and everything the pencil does are real recordings, all in the public domain ([sources](../Tools/Audio/recordings/SOURCES.md)). The sound of drawing follows the speed of every stroke. The rest is made by code like everything else.
 
@@ -184,4 +186,4 @@ An idea for the whole game that turns his reason into something players can see.
 
 ## Worth another look
 
-- **Length:** 50 seconds every time somebody starts from the title.
+- **Length:** 52 seconds every time somebody starts from the title.

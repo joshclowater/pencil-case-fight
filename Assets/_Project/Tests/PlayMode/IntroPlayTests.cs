@@ -72,6 +72,19 @@ namespace PencilCase.PlayTests
             Assert.AreEqual(Sim.Tuning.HalfWidth, _belt.HalfWidth);
         }
 
+        [Test]
+        public void ThePencilRattlesAndThenLiesFlat()
+        {
+            const float desk = 2f, flat = 0.0543f, length = 2.48f;
+            var fall = new PencilFall(new Vector3(10.5f, 4.5f, 4.1f), new Vector3(0.99f, -0.12f, -0.07f).normalized, length, flat, desk, new Vector2(-0.9f, -0.5f));
+            Assert.Greater(fall.Hits.Count, 4, "it does not land dead"); Assert.Less(fall.Hits[fall.Hits.Count - 1].hard, 0.35f, "and it calms down");
+            for (var t = 0f; t < fall.Seconds + 0.5f; t += 1f / 60f)
+            {
+                var m = fall.At(t); Assert.Greater(m.Tip.y, desk - 0.01f, "through the desk at " + t); Assert.Greater((m.Tip + m.Way * length).y, desk + flat * 0.7f, "through the desk at " + t); Assert.AreEqual(1f, m.Way.magnitude, 0.01f);
+            }
+            Assert.AreEqual(0f, fall.End.Way.y, 0.0001f); Assert.AreEqual(desk + flat, fall.End.Tip.y, 0.0001f); Assert.AreEqual(0f, Mathf.Repeat(Mathf.Abs(fall.End.Roll) + 1f, 60f) - 1f, 0.1f, "on one of its sides");
+        }
+
         [UnityTest]
         public IEnumerator TheKeyboardSeesItsOwnKey()
         {

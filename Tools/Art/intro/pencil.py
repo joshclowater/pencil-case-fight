@@ -15,10 +15,10 @@ LONG, THIN = 2.48, 0.48  # Units of 5 cm, and how much slimmer it is than the ot
 
 
 def stub(color="#eda21c", tip="#3a3036"):
-    out = real.pencil(color, LONG, tip)
+    out = real.pencil(color, LONG / THIN, tip)
     r = real.size("pencil")[1] / 2 * 0.87
-    out = kit.move(out, (-LONG / 2, 0, -r))
-    for o in out: o.matrix_world = Matrix.Diagonal((1, THIN, THIN, 1)) @ o.matrix_world
+    out = kit.move(out, (-LONG / THIN / 2, 0, -r))
+    for o in out: o.matrix_world = Matrix.Diagonal((THIN, THIN, THIN, 1)) @ o.matrix_world
     return kit.move(out, turn=180)
 
 

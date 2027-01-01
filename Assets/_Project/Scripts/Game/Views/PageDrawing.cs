@@ -7,7 +7,7 @@ namespace PencilCase.Game.Views
     public sealed class PageDrawing
     {
         private static readonly int MainTexId = Shader.PropertyToID("_MainTex"), WhenId = Shader.PropertyToID("_When"), DrawnId = Shader.PropertyToID("_Drawn"), InkId = Shader.PropertyToID("_Ink"),
-            GapId = Shader.PropertyToID("_Gap"), GlowId = Shader.PropertyToID("_GlowColor"), HaloId = Shader.PropertyToID("_Halo"), WetId = Shader.PropertyToID("_Wet");
+            GapId = Shader.PropertyToID("_Gap"), GlowId = Shader.PropertyToID("_GlowColor"), HaloId = Shader.PropertyToID("_Halo");
         /// <summary>The sheet is this much larger than the drawing on every side, as a share of it, so that the glow fits.</summary>
         private const float Room = 0.2f;
 
@@ -40,10 +40,10 @@ namespace PencilCase.Game.Views
         }
 
         /// <summary>Drawn is how much of it is there, gap turns it into the hole it leaves, and the alpha of the glow is its strength.</summary>
-        public void Paint(float drawn, float ink, float gap, Color glow, float halo = 0.03f, float wet = 0.04f)
+        public void Paint(float drawn, float ink, float gap, Color glow, float halo = 0.03f)
         {
             _block.SetFloat(DrawnId, drawn); _block.SetFloat(InkId, ink); _block.SetFloat(GapId, gap);
-            _block.SetColor(GlowId, glow); _block.SetFloat(HaloId, halo); _block.SetFloat(WetId, wet);
+            _block.SetColor(GlowId, glow); _block.SetFloat(HaloId, halo);
             _renderer.SetPropertyBlock(_block);
         }
 

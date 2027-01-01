@@ -283,7 +283,7 @@ namespace PencilCase.Sim
         public int SelectLockTicks = 30;
         public int StartHoldLeaveTicks = 120, StartTapTicks = 30;
         /// <summary>How long the opening scene is, and how long a button has to be held to skip it.</summary>
-        public int IntroTicks = 3000, IntroSkipTicks = 90;
+        public int IntroTicks = 3127, IntroSkipTicks = 90;
 
         public float PickupHeal = 35f, PickupRadius = 0.9f;
 

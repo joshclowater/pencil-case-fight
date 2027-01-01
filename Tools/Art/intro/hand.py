@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """The hand of the opening scene, cut out of a real photograph.
 
-    python3 Tools/Art/intro/hand.py        writes Hand, HandEmpty and HandShadow into Art/Intro
+    python3 Tools/Art/intro/hand.py        writes its pictures into Art/Intro
     (first: blender -b --factory-startup -P Tools/Art/intro/sleeve.py, which makes the sleeve)
 
 Hand.jpg is a part of https://unsplash.com/photos/V4EOZj7g1gw by Neven Krcmarek, free to use under the Unsplash licence. The dark table
 is taken away, the pencil becomes the magic one (gold paint, graphite, a pink rubber) with the fingers' real shadows still on it, and a
-sleeve goes over the arm where the photograph ends. HandEmpty is the same hand after it has let go. Needs Python 3 with numpy and Pillow.
+sleeve goes over the arm where the photograph ends. For letting go there is the hand without its thumb and index finger, and the two of them
+by themselves, so that they can open. Needs Python 3 with numpy and Pillow.
 
 The finished picture is WIDE units of the game across and high, and the point of the pencil is at TIP (see IntroView.cs).
 """
@@ -91,7 +92,7 @@ def gold(rgb):
     m = 12; pad = np.pad(strip, [(m, m), (0, 0)], mode="edge"); local = np.stack([np.median(pad[i:i + 2 * m + 1], 0) for i in range(len(S))]); k = ramp(S, 60, 130)[:, None] * (1 - ramp(S, 985, 1000)[:, None])
     light = np.where(S[:, None] < 985, local * (1 - k) + np.minimum(calm, local * 1.04) * k, local); light = blur(light, 1.2)
     shine = sample(light[..., None], t + HALF + 6, s + 190)[..., 0]
-    body = np.stack([1.02 * shine ** 0.80, 0.735 * shine ** 1.05, 0.13 * shine ** 1.5], 2) * 1.12 + np.clip(shine - 0.80, 0, 1)[..., None] * 1.4
+    body = np.stack([1.06 * shine ** 0.74, 0.88 * shine ** 0.90, 0.17 * shine ** 1.5], 2) * 1.12 + np.clip(shine - 0.80, 0, 1)[..., None] * 1.4
     wood = rgb * np.float32((1.03, 0.97, 0.86)); lead = np.clip(rgb.mean(2, keepdims=True) * 0.75, 0, 1) * np.float32((0.62, 0.60, 0.66))
     cap = rgb.mean(2); pink = np.stack([0.52 + 0.95 * cap, 0.20 + 0.95 * cap, 0.24 + 0.95 * cap], 2)
     ring = (0.55 + 0.9 * np.clip(cap, 0, 1)) * (0.86 + 0.14 * np.cos((s - 990) * 2 * np.pi / 13)) * (1.05 - 0.55 * np.abs(t + 7) / HALF); steel = np.repeat(ring[..., None], 3, 2) * np.float32((0.92, 0.91, 0.88))
@@ -101,12 +102,40 @@ def gold(rgb):
     return np.clip(out, 0, 1)
 
 
-def let_go(rgb, a):
-    """Fills in what the pencil covered: what is above and below it, carried on towards the middle."""
-    s, t = along(rgb.shape[:2]); d = (B - A) / np.hypot(*(B - A)); wide = HALF + 7; k = ramp(t, -wide, wide)[..., None]
-    yy, xx = np.mgrid[0:rgb.shape[0], 0:rgb.shape[1]].astype(np.float32); up, down = t + wide, wide - t; all4 = np.dstack([rgb, a])
-    hi = sample(all4, xx + d[1] * up * 1.6, yy - d[0] * up * 1.6); lo = sample(all4, xx - d[1] * down * 1.6, yy + d[0] * down * 1.6)
-    return hi * (1 - k) + lo * k
+# The two fingers that hold the pencil, as outlines in the photograph, the joint each of them turns around, and a spot near its tip.
+THUMB = ([(336, 403), (362, 407), (398, 428), (440, 456), (472, 492), (498, 528), (540, 558), (575, 592), (606, 616), (634, 640), (680, 700), (640, 800), (540, 800), (470, 738), (428, 692), (402, 668), (378, 642), (357, 612), (342, 582), (327, 552), (302, 522), (284, 492), (276, 456), (284, 424), (306, 408)], (596, 742), (330, 450))
+INDEX = ([(292, 329), (352, 301), (400, 282), (440, 262), (480, 234), (520, 196), (560, 176), (610, 160), (690, 170), (720, 260), (640, 330), (604, 334), (572, 352), (520, 363), (480, 378), (440, 389), (400, 394), (350, 394), (312, 388), (288, 374), (277, 356), (280, 338)], (640, 236), (300, 350))
+# Between the fingertips and the middle finger one can see through, once they are apart.
+AIR = [(150, 250), (300, 300), (470, 330), (462, 392), (452, 436), (405, 452), (340, 462), (282, 470), (252, 486), (150, 560)]
+
+
+def spread(a, known):
+    """Lets the colours around a hole run into it, from coarse to fine, so that it becomes as soft as the shadow it lies in."""
+    if min(known.shape) < 6: return a * 0 + (a * known[..., None]).sum((0, 1)) / max(known.sum(), 1e-3)
+    h, w = known.shape; b = np.pad(a * known[..., None], ((0, h % 2), (0, w % 2), (0, 0))); k = np.pad(known, ((0, h % 2), (0, w % 2)))
+    def half(x): return (x[::2, ::2] + x[1::2, ::2] + x[::2, 1::2] + x[1::2, 1::2]) / 4
+    kk = half(k); bb = half(b) / np.maximum(kk, 1e-3)[..., None]; low = spread(bb, np.minimum(1, kk * 4)); up = np.repeat(np.repeat(low, 2, 0), 2, 1)[:h, :w]
+    up = np.dstack([blur(up[..., c], 1) for c in range(a.shape[2])]); return a * known[..., None] + up * (1 - known[..., None])
+
+
+def mirrored(a):
+    """What the pencil covers on the back of the hand: the skin above and below it, folded in and carried on towards the middle."""
+    s, t = along(a.shape[:2]); d = (B - A) / np.hypot(*(B - A)); wide = HALF + 9; k = ramp(t, -wide, wide)[..., None]; yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]].astype(np.float32); up, down = (t + wide) * 1.5, (wide - t) * 1.5
+    return sample(a, xx + d[1] * up, yy - d[0] * up) * (1 - k) + sample(a, xx - d[1] * down, yy + d[0] * down) * k
+
+
+def finger(shape, which):
+    """How much every pixel belongs to this finger: all of it at the tip, and less and less towards the joint."""
+    points, joint, tip = which; m = blur(inside(shape, points), 2); y, x = np.mgrid[0:shape[0], 0:shape[1]].astype(np.float32); d = np.float32(tip) - np.float32(joint); long = np.hypot(*d); d /= long
+    return m * ramp((x - joint[0]) * d[0] + (y - joint[1]) * d[1], 30, 0.42 * long)
+
+
+def sheet(name, pixels, m, which):
+    """A finger by itself, at twice the size it has in the hand, and where it goes: for the constants in IntroView.cs."""
+    xs, ys = [q[0] for q in which[0]], [q[1] for q in which[0]]; x0, y0, x1, y1 = min(xs) - 12, min(ys) - 12, max(xs) + 12, max(ys) + 12
+    a = np.dstack([pixels[..., :3], pixels[..., 3] * m])[y0:y1, x0:x1]; k = 0.72; im = [Image.fromarray(a[..., c] * (a[..., 3] if c < 3 else 1)).resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS) for c in range(4)]
+    save(name, np.dstack([np.asarray(c) for c in im])); u = lambda x, y: "%.3f, %.3f" % ((x - POINT[0]) / SCALE, (POINT[1] - y) / SCALE)
+    print("   foot", u((x0 + x1) / 2, y1), " size %.3f, %.3f" % ((x1 - x0) / SCALE, (y1 - y0) / SCALE), " joint", u(*which[1]))
 
 
 def lay(pixels, x0, y0):
@@ -134,20 +163,31 @@ def main():
     core = (a > 0.97).astype(np.float32); near = blur(rgb * core[..., None], 3) / np.maximum(blur(core, 3), 1e-3)[..., None]; clean = np.where(a[..., None] > 0.97, rgb, near)
     yy, xx = np.mgrid[0:rgb.shape[0], 0:rgb.shape[1]].astype(np.float32); sun = 1.10 - 0.16 * ramp(xx - yy * 0.35, 100, 1500)
     def warm(c): return np.clip(c * np.float32((1.08, 0.985, 0.86)) * sun[..., None], 0, 1)
-    empty = let_go(clean, a); there = ramp(inside(rgb.shape[:2], SEEN), 0, 0.2)[..., None]; grown = np.maximum(there, ramp(blur(there[..., 0], 4), 0.05, 0.3)[..., None])
-    bare = np.dstack([clean, a]) * (1 - grown) + empty * grown
-    sleeve = np.asarray(Image.open(OUT.parents[3] / "Tools/Art/intro/Sleeve.png")).astype(np.float32) / 255; sleeve[..., :3] *= sleeve[..., 3:]
+    sleeve = np.asarray(Image.open(HERE / "Sleeve.png")).astype(np.float32) / 255; sleeve[..., :3] *= sleeve[..., 3:]
     # Where the cuff lies on the arm it takes away some light.
     dark = np.roll(sleeve[..., 3], (-7, -5), (0, 1)); dark = blur(dark, 9)[..., None] * 0.55
     # Under the sleeve there is nothing to see, and it must not look out below the cuff either.
     u = (np.mgrid[0:SIZE, 0:SIZE][1] * WIDE / SIZE - TIP[0]) - 2.80; v = (TIP[1] - np.mgrid[0:SIZE, 0:SIZE][0] * WIDE / SIZE) + 2.36; under = ramp(u * 0.66 - v * 0.751, 0.10, 0.16)[..., None]
-    for name, skin, held in (("Hand", np.dstack([warm(clean), a]), True), ("HandEmpty", np.dstack([warm(bare[..., :3]), bare[..., 3]]), False)):
-        if held:
-            pen = gold(rgb); m = pencil[..., 0]; skin = np.dstack([skin[..., :3] * (1 - pencil) + warm(pen) * pencil, np.maximum(skin[..., 3] * (1 - m), m)])
-        arm = lay(skin, *POINT) * (1 - under); arm[..., :3] *= 1 - dark; save(name, over(arm, sleeve)); whole = over(arm, sleeve)[..., 3]
-        if held:
-            n = 512; f = np.asarray(Image.fromarray(whole).resize((n, n), Image.BOX)); far = blur(f, 20); k = ramp(np.mgrid[0:n, 0:n][0], 60, 330).astype(np.float32)
-            shade = np.zeros((n, n, 4), np.float32); shade[..., 3] = (blur(f, 4) * (1 - k) + far * k) * (1 - 0.4 * k); shade[..., :3] = np.float32((0.20, 0.14, 0.19)) * shade[..., 3:]; save("HandShadow", shade)
+    def whole(skin): arm = lay(skin, *POINT) * (1 - under); arm[..., :3] *= 1 - dark; return over(arm, sleeve)
+
+    # Holding the pencil, exactly as in the photograph.
+    m = pencil[..., 0]; held = whole(np.dstack([warm(clean) * (1 - pencil) + warm(gold(rgb)) * pencil, np.maximum(a * (1 - m), m)])); save("Hand", held)
+    n = 512; f = np.asarray(Image.fromarray(held[..., 3]).resize((n, n), Image.BOX)); far = blur(f, 20); k = ramp(np.mgrid[0:n, 0:n][0], 60, 330).astype(np.float32)
+    shade = np.zeros((n, n, 4), np.float32); shade[..., 3] = (blur(f, 4) * (1 - k) + far * k) * (1 - 0.4 * k); shade[..., :3] = np.float32((0.20, 0.14, 0.19)) * shade[..., 3:]; save("HandShadow", shade)
+
+    # Letting go: the palm by itself, with everything behind the pencil and the two fingers filled in, and the fingers on sheets of their own.
+    grown = ramp(blur(m, 5), 0.02, 0.15); thumb, index = finger(rgb.shape, THUMB), finger(rgb.shape, INDEX); skin = np.dstack([warm(clean), a]); part = np.s_[100:900, 150:1450]
+    away = lambda f: ramp(blur(ramp(f, 0.9, 1.0), 4), 0.02, 0.2)  # Near the joints the palm keeps its skin, and the finger melts into it.
+    gone = np.maximum(grown, np.maximum(away(thumb), away(index))); known = ((gone < 0.02) & (a > 0.95)).astype(np.float32)
+    filled = skin.copy(); filled[part][..., :3] = spread(skin[part][..., :3], known[part]); filled[..., :3] = skin[..., :3] * (1 - gone[..., None]) + filled[..., :3] * gone[..., None]
+    hole = np.pad(spread(np.where(known + (a < 0.05) > 0, a, 0)[part][..., None], ((gone < 0.02).astype(np.float32))[part]), ((100, rgb.shape[0] - 900), (150, rgb.shape[1] - 1450), (0, 0)), mode="edge")[..., 0]
+    filled[..., 3] = (a * (1 - gone) + ramp(hole, 0.35, 0.65) * gone) * (1 - blur(inside(rgb.shape[:2], AIR), 3))
+    back = mirrored(skin); back[..., 3] = ramp(back[..., 3], 0.4, 0.6); on = (ramp(xx, 700, 790) * grown)[..., None]; filled = filled * (1 - on) + back * on
+    filled[..., 3] *= 1 - blur(inside(rgb.shape[:2], [(1040, 470), (1046, 520), (1058, 640), (1400, 760), (1400, 470)]), 2) * grown  # The stump of the pencil beyond the hand.
+    save("HandPalm", whole(filled))
+    # What the pencil covers of a finger is the skin next to it.
+    bare = skin.copy(); known = ((grown < 0.02) & (a > 0.95)).astype(np.float32); bare[part][..., :3] = spread(skin[part][..., :3], known[part]); bare[..., 3] = np.maximum(a, grown)
+    for name, mask, which in (("HandThumb", thumb, THUMB), ("HandIndex", index, INDEX)): sheet(name, bare, mask, which)
 
 
 if __name__ == "__main__":

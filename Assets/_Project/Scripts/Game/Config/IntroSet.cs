@@ -12,8 +12,8 @@ namespace PencilCase.Game.Config
         [Tooltip("When each spot is drawn: black first, white last.")] public Texture2D wizardWhen, scribbleWhen;
         [Tooltip("What the wizard scribbles over things.")] public Texture2D scribble;
         [Tooltip("The way the pencil takes for each of them.")] public TextAsset strokes;
-        [Tooltip("The child's hand with the pencil, and once it has let go.")] public Texture2D hand, handEmpty;
-        [Tooltip("What the hand throws onto the page.")] public Texture2D handShadow;
+        [Tooltip("The child's hand with the pencil, and for letting go: the same hand without its thumb and index finger, and these two by themselves.")] public Texture2D hand, handPalm, handThumb, handIndex;
+        [Tooltip("What the hand throws onto the page, and the pencil onto the desk.")] public Texture2D handShadow, pencilShadow;
         [Tooltip("The shapes that are missing from the page once these two are out of it.")] public Texture2D wizardGap, doodleGap;
         [Tooltip("The wizard laughing.")] public Texture2D wizardLaughs;
         [Tooltip("The colours of the pencil while the wizard has it.")] public Texture2D pencilTaken;
@@ -28,18 +28,32 @@ namespace PencilCase.Game.Config
     [Serializable]
     public sealed class Stroke
     {
-        [Serializable] public struct Point { public float t, x, y; public int down; }
+        [Serializable] public struct Point { public float t, x, y, up; public int down; }
         public float seconds = 1f;
         public Point[] way = new Point[0];
+
+        private int After(float t)
+        {
+            int low = 1, high = way.Length;
+            while (low < high) { var half = (low + high) / 2; if (way[half].t < t) low = half + 1; else high = half; }
+            return low;
+        }
+
+        /// <summary>How far the pencil is lifted off the paper then, from 0 to 1.</summary>
+        public float Up(float t)
+        {
+            var i = After(t); if (i >= way.Length) return 0f;
+            return Mathf.Lerp(way[i - 1].up, way[i].up, Mathf.Clamp01((t - way[i - 1].t) / Mathf.Max(0.0001f, way[i].t - way[i - 1].t)));
+        }
 
         /// <summary>Where the point of the pencil is after this many seconds, and whether it touches the paper.</summary>
         public Vector2 At(float t, out bool down)
         {
             down = false;
             if (way.Length == 0) return new Vector2(0.5f, 0.5f);
-            for (var i = 1; i < way.Length; i++)
+            var i = After(t);
+            if (i < way.Length)
             {
-                if (way[i].t < t) continue;
                 var a = way[i - 1]; var b = way[i]; down = b.down == 1 && t > 0f;
                 return Vector2.Lerp(new Vector2(a.x, a.y), new Vector2(b.x, b.y), Mathf.Clamp01((t - a.t) / Mathf.Max(0.0001f, b.t - a.t)));
             }
