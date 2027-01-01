@@ -17,15 +17,15 @@ namespace PencilCase.Game.Hud
     {
         private sealed class Card
         {
-            public RectTransform Root, Sticker, Star;
+            public RectTransform Root, Sticker;
             public Image Paper, Burst, Ribbon, Hero;
             public Text Name, Title, Feat;
             public readonly Text[] Numbers = new Text[6];
-            public bool Landed, Starred;
+            public bool Landed;
         }
 
         // When each thing happens, in seconds. All of it fits in the time the buttons are ignored.
-        private const float TopFrom = 0.15f, StampFrom = 0.65f, StampedAt = 0.85f, RulerFrom = 0.8f, CardsFrom = 1.1f, CardEvery = 0.13f, CardTime = 0.45f, CountTime = 0.7f, StarFrom = 2.35f, StarTime = 0.18f;
+        private const float TopFrom = 0.15f, StampFrom = 0.65f, StampedAt = 0.85f, RulerFrom = 0.8f, CardsFrom = 1.1f, CardEvery = 0.13f, CardTime = 0.45f, CountTime = 0.7f;
         private const float CardWide = 427f, CardTop = -368f, WordsAt = 30f, TopWide = 722f, BigWide = 688f;
         private const int Scraps = 46;
         private static readonly Color Ink = new Color(0.20f, 0.19f, 0.24f), Pale = new Color(0.45f, 0.40f, 0.44f), Gold = new Color(1f, 0.86f, 0.35f);
@@ -112,10 +112,6 @@ namespace PencilCase.Game.Hud
                 c.Numbers[n] = Txt(c.Root, "Number", "", 40, at, top, new Vector2(124, 40), TextAnchor.MiddleCenter, Ink);
                 Txt(c.Root, "Label", Labels[n], 20, at + new Vector2(0, -38), top, new Vector2(132, 24), TextAnchor.MiddleCenter, Pale);
             }
-            c.Star = HudView.Rect(c.Root, "Mvp", new Vector2(158, -42), new Vector2(0.5f, 1f), new Vector2(180, 180));
-            c.Star.pivot = middle;
-            HudView.Img(c.Star, "Star", art.star, Color.white, Vector2.zero, middle, new Vector2(214, 214));
-            HudView.Outlined(Txt(c.Star, "Mvp", "MVP", 42, new Vector2(0, -3), middle, new Vector2(150, 50), TextAnchor.MiddleCenter, Color.white), Ink, 4f);
             return c;
         }
 
@@ -162,7 +158,7 @@ namespace PencilCase.Game.Hud
             for (var i = 0; i < _cards.Length; i++)
             {
                 var c = _cards[i]; var used = i < sim.Results.Count;
-                c.Root.gameObject.SetActive(used); c.Landed = c.Starred = false;
+                c.Root.gameObject.SetActive(used); c.Landed = false;
                 if (!used) continue;
                 var r = sim.Results[i]; var hero = _config.heroes[r.HeroIndex]; var mine = _config.playerColors[r.Slot];
                 c.Paper.color = Color.Lerp(mine, Color.white, 0.84f); c.Burst.color = Color.Lerp(mine, Color.white, 0.25f); c.Ribbon.color = mine;
@@ -181,9 +177,9 @@ namespace PencilCase.Game.Hud
             c.Root.localRotation = Quaternion.Euler(0, 0, i % 2 == 0 ? 0.9f : -0.9f);
             if (!c.Landed && _age >= from + CardTime * 0.6f) { c.Landed = true; Papers++; }
 
-            // The heroes hop for joy, and the best player's the highest.
+            // The heroes hop for joy.
             var hop = Mathf.Abs(Mathf.Sin(t * 3.4f + i * 0.9f)); var squash = (1f - hop) * (1f - hop) * 0.05f;
-            c.Sticker.anchoredPosition = new Vector2(0, -258f + hop * (r.IsMvp ? 20f : 9f));
+            c.Sticker.anchoredPosition = new Vector2(0, -258f + hop * 12f);
             c.Sticker.localScale = new Vector3(1f + squash, 1f - squash, 1f);
             c.Sticker.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 1.7f + i) * 2.5f);
 
@@ -191,11 +187,6 @@ namespace PencilCase.Game.Hud
             c.Feat.text = !s.Occupied ? "See you soon!" : s.StartHeld > sim.Tuning.StartTapTicks ? "Keep holding to leave..." : s.Away ? "Controller lost: press A" : Praise(r);
             c.Numbers[0].text = Number(r.Stats.KOs * count); c.Numbers[1].text = Number(r.Stats.Hits * count); c.Numbers[2].text = Number(r.Stats.BestStreak * count);
             c.Numbers[3].text = Number(r.Stats.Damage * count); c.Numbers[4].text = Number(r.Stats.Revives * count); c.Numbers[5].text = Number(r.Stats.TeamHeals * count);
-
-            if (!r.IsMvp) { c.Star.gameObject.SetActive(false); return; }
-            Stamp(c.Star, _age, StarFrom, StarFrom + StarTime);
-            c.Star.localRotation = Quaternion.Euler(0, 0, -11f + Mathf.Sin(t * 2.2f) * 4f);
-            if (!c.Starred && _age >= StarFrom + StarTime) { c.Starred = true; Stamps++; }
         }
 
         private static string Praise(MvpRow r)

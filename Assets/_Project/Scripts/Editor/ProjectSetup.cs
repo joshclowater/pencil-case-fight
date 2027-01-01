@@ -316,7 +316,7 @@ namespace PencilCase.EditorTools
             Fill(ref a.goArrow, "Hud/GoArrow"); Fill(ref a.notePage, "Hud/Page");
             Fill(ref a.bossFrame, "Hud/BossFrame"); Fill(ref a.bossFill, "Hud/BossFill"); Fill(ref a.bossEmpty, "Hud/BossEmpty");
             Fill(ref a.levelOne, "Results/LevelOne"); Fill(ref a.levelClear, "Results/Clear"); Fill(ref a.ruler, "Results/Ruler"); Fill(ref a.scoreCard, "Results/ScoreCard"); Fill(ref a.scoreCardEdge, "Results/ScoreCardEdge");
-            Fill(ref a.burst, "Results/Burst"); Fill(ref a.ribbon, "Results/Ribbon"); Fill(ref a.star, "Results/Star");
+            Fill(ref a.burst, "Results/Burst"); Fill(ref a.ribbon, "Results/Ribbon");
             Fill(ref a.logoTop, "Title/LogoTop"); Fill(ref a.logoBig, "Title/LogoBig");
             Fill(ref a.buttonA, "Title/ButtonA"); Fill(ref a.buttonB, "Title/ButtonB"); Fill(ref a.buttonX, "Title/ButtonX"); Fill(ref a.startCard, "Hud/StartCard"); Fill(ref a.buttonY, "Title/ButtonY");
             Fill(ref a.playerCard, "Hud/PlayerCard"); Fill(ref a.playerCardEdge, "Hud/PlayerCardEdge");

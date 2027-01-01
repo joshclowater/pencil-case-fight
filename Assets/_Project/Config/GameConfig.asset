@@ -2624,7 +2624,6 @@ MonoBehaviour:
     scoreCardEdge: {fileID: 21300000, guid: ab88c5af21abc4fe3a9034552f6b19e0, type: 3}
     burst: {fileID: 21300000, guid: e3c50ad39ebe74b3ba82a4db03814fde, type: 3}
     ribbon: {fileID: 21300000, guid: 99982d38fe48541ae8c7eaaeefc0e71a, type: 3}
-    star: {fileID: 21300000, guid: bc1006d807c724911852a7204e8a4d40, type: 3}
   playerColors:
   - {r: 0.95, g: 0.35, b: 0.35, a: 1}
   - {r: 0.3, g: 0.6, b: 0.95, a: 1}

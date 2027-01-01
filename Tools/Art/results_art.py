@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Draws the score screen with the crayon: LEVEL 1 CLEAR!, the ruler with the team's numbers, the players' cards and ribbons,
-the star for the best player, and the heroes as stickers.
+"""Draws the score screen with the crayon: LEVEL 1 CLEAR!, the ruler with the team's numbers, the players' cards and ribbons, and the heroes
+as stickers.
 
 What gets a player's colour in the game is drawn in white, so the game can tint it. Run it again after changing a drawing in
 Art/Heroes. Needs Python 3 with numpy and Pillow. Takes a few seconds:  python3 Tools/Art/results_art.py
@@ -115,21 +115,6 @@ def ribbon():
     s.put(strokes(size, rng, -38, 13, 0.96), inside).put(CHARCOAL, line(size, front + front[1:10], 12, rng, 2, 1.1)).save(OUT / "Ribbon.png")
 
 
-def star():
-    """The stars of the select screen, but bigger, rounder and cut out."""
-    rng = np.random.default_rng(43); n = 400; size = (n, n); c = n / 2; tips = []
-    for i in range(10):
-        r = (152 if i % 2 == 0 else 93) + rng.normal(0, 3); a = -math.pi / 2 + i * math.pi / 5 + rng.normal(0, 0.025)
-        tips.append((c + math.cos(a) * r, c + 8 + math.sin(a) * r))
-    edge = rounded(tips, 16); inside = area(size, edge)
-    s = cut_out(Sheet(n, n), np.maximum(inside, line_mask(size, edge, 19)), 15, 0.38)
-    s.put(coloured(size, (255, 212, 52), rng, 52, 13, 0.8), inside)
-    shade = np.clip(inside - np.roll(inside, (-24, -20), (0, 1)), 0, 1)
-    s.put(coloured(size, (255, 160, 34), rng, 52, 11, 0.5), blur(shade, 4) * inside * 0.85)
-    s.put((255, 250, 205), line(size, straight((c - 46, c - 46), (c - 66, c - 28)), 12, rng, 1, 0.6) * 0.9)
-    s.put(CHARCOAL, line(size, edge + edge[1:10], 19, rng, 2, 1.4)).save(OUT / "Star.png")
-
-
 def sticker(name, pad=32):
     """A hero cut out of paper: the same drawing with a rim around it."""
     hero = Image.open(ART / "Heroes" / (name + ".png")).convert("RGBA"); big = Image.new("RGBA", (hero.width + 2 * pad, hero.height + 2 * pad)); big.paste(hero, (pad, pad))
@@ -138,7 +123,7 @@ def sticker(name, pad=32):
 
 
 if __name__ == "__main__":
-    jobs = [(level_one,), (clear,), (ruler,), (score_card,), (burst,), (ribbon,), (star,)] + [(sticker, n) for n in ("SunflowerDragon", "Unicorny", "Potato", "FireIceKiwi")]
+    jobs = [(level_one,), (clear,), (ruler,), (score_card,), (burst,), (ribbon,)] + [(sticker, n) for n in ("SunflowerDragon", "Unicorny", "Potato", "FireIceKiwi")]
     with ProcessPoolExecutor(4) as pool:
         for job in [pool.submit(*j) for j in jobs]:
             job.result()
