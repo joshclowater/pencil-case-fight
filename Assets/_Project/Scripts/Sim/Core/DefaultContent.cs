@@ -63,7 +63,7 @@ namespace PencilCase.Sim
             {
                 // Desk
                 // Flat, as erasers are: lower than StepHeight, so everybody simply walks over them.
-                Solid(BlockKind.Eraser, 2.6f, 4.4f, 2.0f, 3.0f, 2.35f),
+                Solid(BlockKind.Eraser, 15.7f, 17.5f, 1.0f, 2.0f, 2.35f),
                 Solid(BlockKind.Eraser, 13.2f, 15.0f, 3.5f, 4.5f, 2.35f),
                 Crate(35.0f, 37.1f, 0.9f, 2.4f, 3.75f, true),
                 // Cubby

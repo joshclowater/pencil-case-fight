@@ -316,6 +316,8 @@ namespace PencilCase.Sim
         public int EnemyKnockdownTicks = 30, EnemyWakeInvuln = 16;
         public int VictimFreezeCooldown = 6;
 
+        /// <summary>Longest pause between two hits of one streak.</summary>
+        public int StreakTicks = 120;
         public int JuggleCap = 12, JuggleCapPerExtraPlayer = 2;
         public float JuggleGravityPerHit = 0.08f, JuggleLaunchDecay = 0.92f, JugglePop = 5f, AirHitFloat = 2.5f;
 
@@ -330,7 +332,11 @@ namespace PencilCase.Sim
         public float ReviveRadius = 1.5f, ReviveHp = 0.5f;
         public int DropInInvuln = 120, AwayLeaveTicks = 3600, LeaveGraceTicks = 600, IdleResetTicks = 3600;
         public int ContinueLockTicks = 60, ResultsLockTicks = 180, VictoryTicks = 75;
+        /// <summary>After everyone is ready, before A starts the run. Keeps a double tap from skipping the friends who still want to join.</summary>
+        public int SelectLockTicks = 30;
         public int StartHoldLeaveTicks = 120, StartTapTicks = 30;
+        /// <summary>How long the opening scene is, and how long a button has to be held to skip it.</summary>
+        public int IntroTicks = 3127, IntroSkipTicks = 90;
 
         public float PickupHeal = 35f, PickupRadius = 0.9f;
 

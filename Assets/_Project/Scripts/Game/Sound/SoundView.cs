@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PencilCase.Game.Config;
+using PencilCase.Game.Hud;
 using PencilCase.Game.Views;
 using PencilCase.Sim;
 using UnityEngine;
@@ -31,6 +32,7 @@ namespace PencilCase.Game.Sound
         private readonly float[] _meters = new float[GameSim.MaxPlayers];
         private GamePhase _phase;
         private bool _paused, _help, _stamped;
+        private int _stamps, _papers;
         private int _tick, _lastHop = -HopGap;
         private FanDef[] _fans;
         private bool[] _gusts;
@@ -49,6 +51,13 @@ namespace PencilCase.Game.Sound
 
         /// <summary>Forget every fighter. Used when a different game starts, because ids begin again.</summary>
         public void Clear() => _memory.Clear();
+
+        private bool _told;
+
+        public System.Action<AudioClip, float, float, float> Heard { set => _cues.Heard = value; }
+
+        /// <summary>For the opening scene, which has sounds but no events.</summary>
+        public void Play(Cue cue, float pan, float pitch) => _cues.Play(cue, pan, pitch);
 
         // ---- Once per game tick ----
 
@@ -81,7 +90,7 @@ namespace PencilCase.Game.Sound
             }
 
             var paused = sim.Paused != PauseReason.None;
-            if (paused != _paused && sim.Phase == GamePhase.Playing) _cues.Play(Cue.Pause, 0f, paused ? 1f : 1.3f);
+            if (paused != _paused && (sim.Phase == GamePhase.Playing || sim.Phase == GamePhase.Intro)) _cues.Play(Cue.Pause, 0f, paused ? 1f : 1.3f);
             _paused = paused;
             if (sim.Phase == GamePhase.Continue && _phase != GamePhase.Continue) _cues.Play(Cue.Oops);
             _phase = sim.Phase;
@@ -120,6 +129,10 @@ namespace PencilCase.Game.Sound
                 case SimEventType.Healed: _cues.Play(Cue.Heal, pan); break;
                 case SimEventType.PickupSpawned: _cues.Play(Cue.Pickup, pan); break;
                 case SimEventType.HeroChanged: _cues.Play(Cue.Swap, pan); break;
+                case SimEventType.Browsed: _cues.Play(Cue.Swap, Seat(e.Id)); break;
+                case SimEventType.Readied: _cues.Play(Cue.Stamp, Seat(e.Id)); break;
+                case SimEventType.Unreadied: _cues.Play(Cue.Page, Seat(e.Id)); break;
+                case SimEventType.HeroTaken: _cues.Play(Cue.NotReady, sim.Phase == GamePhase.Select ? Seat(e.Id) : pan); break;
                 case SimEventType.Joined: _cues.Play(Cue.Join); break;
                 case SimEventType.Left: _cues.Play(Cue.Leave); break;
                 case SimEventType.DroppedIn: _cues.Play(Cue.DropIn, pan); break;
@@ -279,21 +292,32 @@ namespace PencilCase.Game.Sound
         /// <summary>Only a hint of left and right: a couch is not a pair of headphones.</summary>
         private static float Pan(Vec3 at, GameSim sim) => Mathf.Clamp((at.X - sim.Stage.CameraX) / sim.Tuning.HalfWidth, -1f, 1f) * 0.45f;
 
+        /// <summary>On the select screen sounds come from a player's panel.</summary>
+        private static float Seat(int id) => (id - 2.5f) * 0.2f;
+
         // ---- Once per frame ----
 
         /// <summary>TitleStamped is true from the moment "Fight!" lands on the title screen.</summary>
-        public void Render(GameSim sim, bool help, bool titleStamped)
+        public void Render(GameSim sim, bool help, bool titleStamped, ResultsView scores)
         {
             if (help != _help && sim.Phase == GamePhase.Title) _cues.Play(Cue.Page);
             _help = help;
             if (titleStamped && !_stamped) _cues.Play(Cue.Stamp);
             _stamped = titleStamped;
-            _music.Render(Want(sim), Duck(sim));
+            if (scores.Stamps > _stamps) _cues.Play(Cue.Stamp);
+            if (scores.Papers > _papers) _cues.Play(Cue.Page);
+            _stamps = scores.Stamps; _papers = scores.Papers;
+            var telling = sim.Phase == GamePhase.Intro; var waits = telling && sim.Paused != PauseReason.None;
+            _music.Render(Want(sim), telling ? 1f : Duck(sim), waits ? -1f : sim.IntroTicks / 60f);
+            _cues.Hold(waits);
+            if (_told && !telling && !sim.SawIntro) _cues.Hush(); // Skipped, so nothing of it may ring on.
+            _told = telling;
         }
 
         private static Tune Want(GameSim sim)
         {
-            if (sim.Phase == GamePhase.Title) return Tune.Title;
+            if (sim.Phase == GamePhase.Title || sim.Phase == GamePhase.Select) return Tune.Title;
+            if (sim.Phase == GamePhase.Intro) return Tune.Intro;
             if (sim.Phase == GamePhase.Results || sim.Stage.Phase == StagePhase.Cleared) return Tune.Victory;
             foreach (var f in sim.Fighters) if (!f.IsHero && f.Alive && f.Def.Rank == EnemyRank.Boss) return Tune.Boss;
             return Tune.Stage;

@@ -130,7 +130,7 @@ namespace PencilCase.PlayTests
                 var stats = new HeroStats[config.heroes.Length];
                 for (var i = 0; i < stats.Length; i++) config.heroes[i].CopyTo(stats[i] = new HeroStats());
                 var sim = new GameSim(config.content, stats, 1, true); var cmd = new PlayerCommand[GameSim.MaxPlayers];
-                sim.Join(0, 0); sim.Join(1, 3);
+                sim.Join(0, 0); sim.Join(1, 3); sim.Begin();
                 for (var i = 0; i < 70; i++) sim.Tick(cmd);
                 sim.Fighters.RemoveAll(x => !x.IsHero);
                 var far = kind == EnemyKind.HallMonitor ? 5f : 2.8f;

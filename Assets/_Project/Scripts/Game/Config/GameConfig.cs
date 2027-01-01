@@ -21,14 +21,24 @@ namespace PencilCase.Game.Config
     {
         public Material cutout, puppet;
         public DioramaSet diorama = new DioramaSet();
+        public IntroSet intro = new IntroSet();
         public Sprite square;
         [Header("Marks on the floor")] public Sprite landingRing, inkRing, whistleRing, magnetArc;
         [Header("Limbs")] public Texture2D limb;
         public Sprite foot, fist, claw;
         [Header("Effects")] public Sprite shadow, playerRing, swing, danger, hitStar, sparkle, puff, heart, chalkDust, crayonStroke;
         public Sprite[] shield;
-        [Header("Title")] public Sprite logoTop, logoBig, buttonA, buttonY;
+        [Header("Title")] public Sprite logoTop, logoBig, buttonA, buttonB, buttonX, buttonY, startCard;
+        [Header("Choosing heroes")] public Sprite pickPanel, pickBase, pickFrame, pickRim, pickSketch, pickArrow;
+        public Sprite pickHeading, pickReady, pickReadyRim, pickStart, pickKey, pickKeyWide;
+        public Sprite[] pickStars, pickStarsEmpty;
+        [Tooltip("The game's own hand-drawn letters. All capitals.")] public Font letters;
+        [Tooltip("The ring that fills while somebody holds the button to skip, and the plain key for the keyboard.")] public Sprite skipRing, skipKey;
         [Header("HUD")] public Sprite card, rounded, sketch, pad, barBack, barFill, barFrame, goArrow, notePage, bossFill, bossEmpty;
+        public Sprite playerCard, playerCardEdge, playerFace, captainCard, zoneCard, levelCard;
+        public Sprite cardPaused, cardHelp, cardOops, cardLost, cardNobody, controlsPage;
+        [Header("Scores")] [Tooltip("LEVEL 1 and so on, in the order of Content > Levels.")] public Sprite[] levelNames;
+        public Sprite levelClear, ruler, scoreCard, scoreCardEdge, burst, ribbon;
 
         /// <summary>A picture from one of the lists, or null when the list is too short.</summary>
         public static T Pick<T>(T[] list, int i) where T : UnityEngine.Object => list != null && i >= 0 && i < list.Length ? list[i] : null;

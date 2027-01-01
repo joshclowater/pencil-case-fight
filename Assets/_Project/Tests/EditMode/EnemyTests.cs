@@ -122,7 +122,7 @@ namespace PencilCase.Sim.Tests
         {
             for (uint seed = 1; seed <= 3; seed++)
             {
-                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed, false, level); sim.Join(0); var cmd = new PlayerCommand[4];
+                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed, false, firstLevel: level); sim.Join(0); sim.Begin(); var cmd = new PlayerCommand[4];
                 for (var t = 0; t < 60 * 60 * 8 && sim.Phase != GamePhase.Results; t++)
                 {
                     cmd[0] = Bots.OnlyMash(sim, sim.Slots[0], t); sim.Tick(cmd);

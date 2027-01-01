@@ -8,10 +8,12 @@ import random
 import numpy as np
 from PIL import Image, ImageFilter
 
+import doodles
 import drawings_books as B
 from drawings_books import Page, circle, smooth, straight
 
 OUT = B.OUT.parent / "walls"
+CAT = OUT.parents[2] / "intro/DoodleCat.png"
 GRAPHITE = (92, 82, 74)
 
 
@@ -108,8 +110,8 @@ def desk_pages():
     """Two open notebooks, from left to right."""
     B.GRAPHITE = GRAPHITE
 
-    def page(name, seed, margin, draw):
-        p = Page(9.6, 11.6, 130, seed)
+    def page(name, seed, margin, draw, sharp=130):
+        p = Page(9.6, 11.6, sharp, seed)
         p.rules(0.42, 0.62, (150, 166, 186), margin, strength=0.62)
         draw(p)
         p.place()
@@ -117,14 +119,13 @@ def desk_pages():
         p.save(name)
 
     def one(p):
-        rocket(p, 3.6, 1.15)
-        cloud(p, 7.4, 4.6, 2.5)
-        cloud(p, 3.2, 7.7, 1.9, True, 0.45)
+        # The heroes live here. The game draws them itself, because in the opening scene they climb out: the sunflower dragon stands on the
+        # hill, the unicorn in the meadow, the potato on its mound and the kiwi on the low cloud (HeroesAt in IntroView.cs).
+        doodles.meadow(p)
 
     def two(p):
-        cat(p, 6.1, 1.2)
-        cloud(p, 2.7, 3.9, 2.2, True)
-        cloud(p, 7.6, 5.5, 2.1)
+        # Here the wizard is drawn, on the empty left half, and a little cat plays beside him: doodle_cat() makes it, and the game puts it here.
+        doodles.playground(p)
 
     def three(p):
         B.sun(p, 4.0, 5.3, 0.72)
@@ -140,7 +141,21 @@ def desk_pages():
         B.star(p, 7.9, 2.9, 0.28, 9)
 
     for i, (margin, draw) in enumerate(((1.35, one), (None, two), (1.35, three), (None, four))):
-        page("page%d" % (i + 1), 10 + i, margin, draw)
+        page("page%d" % (i + 1), 10 + i, margin, draw, 180 if i < 2 else 130)  # The opening scene goes close to the first two.
+
+
+def doodle_cat():
+    """The cat of the opening scene by itself, as nothing but pencil on nothing: black, and as see-through as the pencil is faint."""
+    p = Page(2.9, 2.5, 200, 11)
+    p.a = np.full_like(p.a, 255.0)
+    cat(p, 1.5, 0.12)
+    p.place()
+    p.press((0, 0, 0), 1.0, 0.3)
+    dark = 1 - np.clip(p.a.mean(2) / 255, 0, 1)
+    rgb = np.full(dark.shape + (3,), GRAPHITE, np.float32)
+    im = Image.fromarray(np.dstack([rgb, np.clip(dark * 1.25, 0, 1) * 255]).astype(np.uint8), "RGBA")
+    im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(CAT)
+    print("wrote", CAT)
 
 
 STORM = [(172, 1128), (105, 1145), (45, 1100), (50, 1040), (105, 1015)], [(105, 1018), (112, 970), (182, 968)], [(178, 975), (190, 880), (280, 852), (370, 880), (388, 937)], [(388, 935), (440, 900), (505, 940), (512, 994)], [(510, 992), (570, 985), (615, 1040), (595, 1110), (540, 1138), (488, 1125)], [(495, 1118), (470, 1160), (410, 1168), (350, 1137)], [(355, 1132), (310, 1185), (240, 1190), (180, 1160), (172, 1125)]
@@ -288,6 +303,7 @@ def garden():
 if __name__ == "__main__":
     B.OUT = OUT
     OUT.mkdir(parents=True, exist_ok=True)
+    doodle_cat()
     desk_pages()
     throne_page()
     sign()

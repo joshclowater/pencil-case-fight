@@ -32,7 +32,7 @@ namespace PencilCase.Game.Config
     }
 
     /// <summary>The few things that turn and tumble, and so are lit while the game runs. Saved by number, so add new ones at the end.</summary>
-    public enum Extra { Chalk, Marker, DeskFanBlades, TennisBall, Apple }
+    public enum Extra { Chalk, Marker, DeskFanBlades, MagicPencil, TennisBall, Apple }
 
     /// <summary>What one level looks like: its photographed parts, its far walls, where the sun gets in and what the villain stole.</summary>
     [Serializable]

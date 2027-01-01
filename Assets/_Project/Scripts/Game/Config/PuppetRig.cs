@@ -5,10 +5,10 @@ namespace PencilCase.Game.Config
 {
     /// <summary>
     /// Saved by number, so add new ones at the end. From Ear on they are for enemies: Reach is the arm that throws or strikes,
-    /// Held is the thing in its hand, Hand is the other one, and Board is what it rides on.
+    /// Held is the thing in its hand, Hand is the other one, Board is what it rides on, and Brow is a pair of eyebrows.
     /// Still never moves by itself, for a piece that is only there to lie in front of another one.
     /// </summary>
-    public enum BoneRole { Leg, Head, Tail, TailTip, Wing, Arm, Front, Horn, Ear, Hat, Board, Hand, Reach, Held, Still }
+    public enum BoneRole { Leg, Head, Tail, TailTip, Wing, Arm, Front, Horn, Ear, Hat, Board, Hand, Reach, Held, Brow, Still }
 
     /// <summary>A joint inside a single drawing. The area around it bends; the crayon texture is never cut.</summary>
     [Serializable]

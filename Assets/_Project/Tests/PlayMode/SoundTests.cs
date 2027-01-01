@@ -49,7 +49,7 @@ namespace PencilCase.PlayTests
                 foreach (var c in s.clips) Assert.IsNotNull(c, cue + " has an empty clip slot");
                 Assert.AreEqual(1, Array.FindAll(set.cues, x => x.cue == cue).Length, cue + " is listed twice");
             }
-            Assert.IsNotNull(set.titleMusic); Assert.IsNotNull(set.stageMusic); Assert.IsNotNull(set.bossMusic); Assert.IsNotNull(set.victoryMusic);
+            Assert.IsNotNull(set.titleMusic); Assert.IsNotNull(set.stageMusic); Assert.IsNotNull(set.bossMusic); Assert.IsNotNull(set.victoryMusic); Assert.IsNotNull(set.introMusic);
             foreach (var hero in _runner.Config.heroes) Assert.IsNotNull(hero.ultimateMusic, hero.displayName + " has no Ultimate music");
             yield break;
         }
@@ -59,6 +59,7 @@ namespace PencilCase.PlayTests
         {
             var heroes = _runner.Config.heroes;
             for (var i = 0; i < heroes.Length; i++) Sim.Join(i, i);
+            Sim.Begin();
             yield return Until(() => _sound.Playing == Tune.Stage, 1, "the stage tune starts");
             for (var i = 0; i < heroes.Length; i++)
             {
@@ -78,6 +79,9 @@ namespace PencilCase.PlayTests
             yield return Until(() => _sound.Count(Cue.Stamp) == 1, 3, "the logo landing is heard");
             Sim.Join(0);
             yield return Until(() => _sound.Count(Cue.Join) == 1, 1, "joining is heard"); // Frames can be shorter than a game tick.
+            Assert.AreEqual(Tune.Title, _sound.Playing, "the title tune plays on while everyone chooses");
+            Sim.Begin();
+            yield return Until(() => _sound.Count(Cue.DropIn) == 1, 1, "the run starts");
             Assert.AreEqual(Tune.Stage, _sound.Playing);
             Assert.AreEqual(set.stageMusic, _sound.Music);
             Assert.AreEqual(1, _sound.Count(Cue.DropIn));
@@ -95,6 +99,7 @@ namespace PencilCase.PlayTests
         public IEnumerator AnEnemyWarnsBeforeItSwings()
         {
             Sim.Join(0);
+            Sim.Begin();
             var body = Sim.Slots[0].Body;
             yield return Until(() => { body.Pos.X += 0.2f; return _sound.Count(Cue.Windup) > 0; }, 20, "a warning is heard");
             Assert.AreEqual(0, _sound.Count(Cue.HeroHurt), "and it comes before the hit");
@@ -104,6 +109,7 @@ namespace PencilCase.PlayTests
         public IEnumerator EveryNewMomentHasItsOwnSound()
         {
             Sim.Join(0);
+            Sim.Begin();
             yield return Until(() => _sound.Count(Cue.Land) > 0, 2, "the hero lands");
             var at = Sim.Slots[0].Body.Pos;
             var crate = Array.FindIndex(Sim.Level.Stage.Blocks, b => b.Hits > 0);
@@ -140,6 +146,7 @@ namespace PencilCase.PlayTests
         public IEnumerator ACrowdOfHoppersDoesNotChatter()
         {
             Sim.Join(0);
+            Sim.Begin();
             yield return Until(() => _sound.Count(Cue.Land) == 1, 2, "the hero lands");
             var hopper = Sim.Content.Enemy(EnemyKind.Hopper); var hero = Sim.Slots[0].Body.Pos;
             for (var i = 0; i < 6; i++)
@@ -164,7 +171,7 @@ namespace PencilCase.PlayTests
             _sound = new GameObject("Quiet").AddComponent<SoundView>();
             _sound.Init(_runner.Config);
             var sim = new GameSim(content, DefaultContent.Heroes());
-            sim.Join(0);
+            sim.Join(0); sim.Begin();
             return sim;
         }
 

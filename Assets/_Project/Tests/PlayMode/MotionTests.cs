@@ -41,7 +41,7 @@ namespace PencilCase.PlayTests
                 var stats = new HeroStats[config.heroes.Length];
                 for (var i = 0; i < stats.Length; i++) config.heroes[i].CopyTo(stats[i] = new HeroStats());
                 var sim = new GameSim(config.content, stats, 1, true);
-                sim.Join(0, hero);
+                sim.Join(0, hero); sim.Begin();
                 var cmd = new PlayerCommand[GameSim.MaxPlayers];
                 for (var i = 0; i < 70; i++) sim.Tick(cmd);
                 var slot = sim.Slots[0]; var f = slot.Body;

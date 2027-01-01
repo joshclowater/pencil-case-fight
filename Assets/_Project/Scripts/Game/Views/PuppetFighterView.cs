@@ -34,6 +34,23 @@ namespace PencilCase.Game.Views
         /// <summary>For showing a hero outside a game: no ring on the floor and no meter sparkles.</summary>
         public bool HidePlayerMarks;
 
+        /// <summary>For acting out a scene: what is added to whatever the body is doing by itself. All zero changes nothing.</summary>
+        public struct Acting
+        {
+            /// <summary>Head down, and the whole body: leaning forward, moving forward and up, wider and taller.</summary>
+            public float Nod, Tilt, Push, Hop, Wide, Tall;
+            public bool EyesShut;
+            /// <summary>Takes the place of the usual pose of an enemy.</summary>
+            public EnemyPose? Pose;
+            public Color Light;
+            /// <summary>Another picture of the same body, for a face it does not usually make.</summary>
+            public Texture2D Face;
+        }
+
+        public Acting Act;
+        /// <summary>For somebody who is not in the rules: this rig instead of the one that belongs to its kind. Set it before Setup.</summary>
+        public PuppetRig Costume;
+
         private GameConfig _config;
         private ArtSet _art;
         private Effects _effects;
@@ -97,7 +114,7 @@ namespace PencilCase.Game.Views
             for (var i = 0; i < _danger.Length; i++) { _danger[i] = Zone("Danger", 0); _dangerFill[i] = Zone("Danger Fill", 1); _danger[i].enabled = _dangerFill[i].enabled = false; }
             for (var i = 0; i < _stars.Length; i++) { _stars[i] = Draw.Sprite(transform, "Dizzy Star", _art.hitStar, _art.cutout, 0, Color.white); _stars[i].enabled = false; }
             _marks = FloorMarks.For(transform, _art, f.Def);
-            Wear(config.Look(f.Def.Kind).rig);
+            Wear(Costume != null ? Costume : config.Look(f.Def.Kind).rig);
         }
 
         private SpriteRenderer Zone(string label, int order)
@@ -164,6 +181,13 @@ namespace PencilCase.Game.Views
 
         private void OnDestroy() => Strip();
 
+        /// <summary>Where in the world a pixel of one of its parts is right now, for putting something into its hand.</summary>
+        public Vector3 Spot(BoneRole part, Vector2 px)
+        {
+            foreach (var p in _pieces) if (p.Part.bones.Length > 0 && p.Part.bones[0].role == part) return p.Renderer.transform.TransformPoint(p.Puppet.Carry(px));
+            return _bodyRoot.TransformPoint(_puppet.Carry(px));
+        }
+
         public override void OnHit() { if (_resisted == Time.frameCount) return; _flash = 1f; _pop = 1f; }
         /// <summary>A white flash and a shudder on the spot: the hit counts, but it did not stagger it. Works whichever of the two comes first.</summary>
         public override void OnResisted() { _resisted = Time.frameCount; _flash = _pop = 0f; _glint = 1f; }
@@ -199,7 +223,7 @@ namespace PencilCase.Game.Views
             {
                 // A drop or a leap ends in a splat, the harder it fell the flatter.
                 if (f.Airborne) _fall = Mathf.Max(0f, -f.Vel.Y); else if (_wasAirborne) { _splat = Mathf.Clamp01(_fall / 14f); _fall = 0f; }
-                _foe = EnemyPose.Ease(_foe, EnemyMoves.At(f, _clock, _walk, beat.Moving, _config.content.Tuning.BossRoarTicks), 1f - Mathf.Exp(-75f * live));
+                _foe = EnemyPose.Ease(_foe, Act.Pose ?? EnemyMoves.At(f, _clock, _walk, beat.Moving, _config.content.Tuning.BossRoarTicks), 1f - Mathf.Exp(-75f * live));
                 _level = Mathf.MoveTowards(_level, _foe.Loose ? 0f : 1f, live * 8f);
             }
             PlaceBody(f, beat, pos, live, out var hop);
@@ -319,6 +343,7 @@ namespace PencilCase.Game.Views
                 var flat = f.State == FighterState.Attack ? 0f : _splat * 0.34f; // An attack squashes it on its own.
                 sy -= flat; sx += flat * 0.8f;
             }
+            tilt += Act.Tilt; push += Act.Push; hop += Act.Hop; sx += Act.Wide; sy += Act.Tall;
             // The whole body eases from pose to pose. Attacks change pose every few ticks, so a hard cut would jerk.
             if (!_posed) { _posed = true; _lean = tumbling ? 0f : tilt; _spin = tumbling ? -tilt * f.Facing : 0f; _sx = sx; _sy = sy; _push = push; _hop = hop; _roll = tumbling ? 1f : 0f; _face = f.Facing; }
             var ease = 1f - Mathf.Exp(-26f * live); var quick = 1f - Mathf.Exp(-40f * live);
@@ -383,8 +408,8 @@ namespace PencilCase.Game.Views
                 if (_act != null && Strike(b, part, i, puppet)) continue;
                 switch (b.role)
                 {
-                    case BoneRole.Head: a = Head(f, beat); stretch = 1f + 0.08f * beat.Strike * beat.Head; break;
-                    case BoneRole.Front: a = Head(f, beat) * 0.55f; break;
+                    case BoneRole.Head: a = Head(f, beat) + Act.Nod; stretch = 1f + 0.08f * beat.Strike * beat.Head; break;
+                    case BoneRole.Front: a = Head(f, beat) * 0.55f + Act.Nod * 0.6f; break;
                     case BoneRole.Leg: a = Leg(f, beat, b, front); if (front) stretch = 1f + 0.18f * beat.Strike * beat.Limb; break;
                     case BoneRole.Arm: a = Arm(f, beat, b, front); if (front) stretch = 1f + 0.55f * beat.Strike * Mathf.Max(beat.Limb, beat.Head * 0.8f); break;
                     case BoneRole.Wing:
@@ -419,6 +444,7 @@ namespace PencilCase.Game.Views
         {
             var at = p.Renderer.transform; var joint = p.Part.bones[0];
             Vector2 Spot(Vector2 px) => new Vector2(px.x - _rig.texture.width * 0.5f, _rig.texture.height - px.y);
+            if (joint.role == BoneRole.Brow) { at.localPosition = new Vector3(0f, _foe.Brow, 0f); return; }
             if (joint.role == BoneRole.Hat) { at.localPosition = new Vector3(0f, _foe.HatUp, 0f); return; }
             if (joint.role != BoneRole.Reach && joint.role != BoneRole.Held) return;
             // Going round the front of the body it gets shorter but bigger, like something swung toward the camera. Never a stub.
@@ -678,10 +704,11 @@ namespace PencilCase.Game.Views
             // Over the red of a wind-up too, or hits on somebody who swings straight through them would not show. The red is back at once.
             if (_glint > 0f) { flash = Mathf.Max(flash, _glint * 0.8f); flashColor = Color.Lerp(flashColor, Color.white, _glint * 2f); }
 
+            if (Act.Light.a > flash) { flash = Act.Light.a; flashColor = Act.Light; }
             _blinkIn -= Time.deltaTime;
             if (_blinkIn < -0.12f) _blinkIn = Random.Range(2f, 5f);
-            var shut = _blinkIn < 0f || f.State == FighterState.Hitstun || f.State == FighterState.Launched || f.State == FighterState.Knockdown || f.State == FighterState.Downed || f.State == FighterState.Tired;
-            Fill(_bodyBlock, shut && _rig.blink != null ? _rig.blink : _rig.texture, c, flash, flashColor);
+            var shut = _blinkIn < 0f || Act.EyesShut || f.State == FighterState.Hitstun || f.State == FighterState.Launched || f.State == FighterState.Knockdown || f.State == FighterState.Downed || f.State == FighterState.Tired;
+            Fill(_bodyBlock, shut && _rig.blink != null && Act.Face == null ? _rig.blink : Act.Face != null ? Act.Face : _rig.texture, c, flash, flashColor);
             // As wide in the room for everybody, whatever the size of the drawing.
             var rim = Mathf.Min(PuppetMesh.Margin * 0.95f, Rim * _rig.texture.height / _rig.artHeight);
             _bodyBlock.SetFloat(EdgeId, rim);

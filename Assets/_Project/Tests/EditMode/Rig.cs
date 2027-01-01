@@ -18,6 +18,7 @@ namespace PencilCase.Sim.Tests
             edit?.Invoke(content);
             Sim = new GameSim(content, DefaultContent.Heroes(), seed, training);
             for (var i = 0; i < players; i++) Sim.Join(i, i);
+            Sim.Begin(); // Straight past the select screen.
             Tick();
             // Land, and drop the arrival protection so tests start from a plain state.
             for (var i = 0; i < 60; i++) Tick();

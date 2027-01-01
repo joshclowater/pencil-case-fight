@@ -48,6 +48,7 @@ MonoBehaviour:
       EnemyKnockdownTicks: 30
       EnemyWakeInvuln: 16
       VictimFreezeCooldown: 6
+      StreakTicks: 120
       JuggleCap: 12
       JuggleCapPerExtraPlayer: 2
       JuggleGravityPerHit: 0.08
@@ -75,8 +76,11 @@ MonoBehaviour:
       ContinueLockTicks: 60
       ResultsLockTicks: 180
       VictoryTicks: 75
+      SelectLockTicks: 30
       StartHoldLeaveTicks: 120
       StartTapTicks: 30
+      IntroTicks: 3127
+      IntroSkipTicks: 90
       PickupHeal: 35
       PickupRadius: 0.9
       WaveMultiplier:
@@ -1781,10 +1785,10 @@ MonoBehaviour:
           FromX: 151
         Blocks:
         - Kind: 0
-          X0: 2.6
-          X1: 4.4
-          Z0: 2
-          Z1: 3
+          X0: 15.7
+          X1: 17.5
+          Z0: 1
+          Z1: 2
           Top0: 2.35
           Top1: 2.35
           Hits: 0
@@ -3189,10 +3193,10 @@ MonoBehaviour:
           photo: {fileID: 2800000, guid: e8a1ed9492fed49f582b286e08ec3047, type: 3}
           clear: 0
           block: 0
-          x0: 2.6
-          x1: 4.4
-          z: 2.5
-          foot: {x: 3.5, y: 2, z: 2.5}
+          x0: 15.7
+          x1: 17.5
+          z: 1.5
+          foot: {x: 16.6, y: 2, z: 1.5}
           size: {x: 1.8000002, y: 0.3499999, z: 1}
         - name: Block01
           order: 1
@@ -4895,6 +4899,9 @@ MonoBehaviour:
       - model: {fileID: 919132149155446097, guid: accb1879d604d48478c0f257b534ff94, type: 3}
         color: {fileID: 2800000, guid: 0108dfde691d74de894535372812da7b, type: 3}
         bumps: {fileID: 2800000, guid: f9a3035da820149208f456f804a5f86e, type: 3}
+      - model: {fileID: 919132149155446097, guid: 51c67ebcbe44349e2be51f9fd870c2f4, type: 3}
+        color: {fileID: 2800000, guid: 5068f1fd4f50241aabeae709ebb081da, type: 3}
+        bumps: {fileID: 2800000, guid: 6c3124f879bab4b48acb8c94e8aec9c2, type: 3}
       - model: {fileID: 919132149155446097, guid: e5f712c02d7744bbba03baa5e9e5a599, type: 3}
         color: {fileID: 2800000, guid: fc867bd0177fb4059b4560dd0be3ca02, type: 3}
         bumps: {fileID: 2800000, guid: 55d7f9eb0dc944ff480b73acc5b6fea2, type: 3}
@@ -4907,6 +4914,32 @@ MonoBehaviour:
       roomSky: {r: 0.68, g: 0.67, b: 0.68, a: 1}
       roomFloor: {r: 0.47, g: 0.42, b: 0.38, a: 1}
       shade: {r: 0.7, g: 0.66, b: 0.7, a: 1}
+    intro:
+      wizard: {fileID: 11400000, guid: 87d6e4fe9d12a40f4b0927b11b161650, type: 2}
+      doodle: {fileID: 11400000, guid: afee894fd694346c7a1edc2cea995d54, type: 2}
+      wizardPage: {fileID: 2800000, guid: 8b25fa09e1e4249a78c9b1e2b8cb07d8, type: 3}
+      doodlePage: {fileID: 2800000, guid: 1d7733077fa7c4b37b0c1c21208d4421, type: 3}
+      wizardWhen: {fileID: 2800000, guid: 7212227c9f7ec43a3a46c74e34007824, type: 3}
+      scribbleWhen: {fileID: 2800000, guid: e724cc7d71ea54e72b7ca9cf01b2f5b4, type: 3}
+      scribble: {fileID: 2800000, guid: 13f7726661d23405492c4b496f33ec8f, type: 3}
+      strokes: {fileID: 4900000, guid: ac8ab9239f1b5499e96c8e96152064ef, type: 3}
+      hand: {fileID: 2800000, guid: 556101f6c911243ac818ac0d7d6ef7a0, type: 3}
+      handPalm: {fileID: 2800000, guid: 03bed51b849a5405487db5e71911db63, type: 3}
+      handThumb: {fileID: 2800000, guid: dc4b6f459af134a9fb89c094fde90e0f, type: 3}
+      handIndex: {fileID: 2800000, guid: 16b9c9e1b6e634b259589da9b4c1f7d6, type: 3}
+      handShadow: {fileID: 2800000, guid: 98b14d345da8f4d0b9e53569d9b567b3, type: 3}
+      pencilShadow: {fileID: 2800000, guid: dba39a3e27f2144ef8be7fd63bba4caf, type: 3}
+      wizardGap: {fileID: 2800000, guid: fc2334f41f93d4dc2b6ba309e65794b7, type: 3}
+      doodleGap: {fileID: 2800000, guid: 941a20f1330474ce782c9e31aaa4f1d2, type: 3}
+      wizardLaughs: {fileID: 2800000, guid: 955c5b786e6ca4565bd09eef6e814db5, type: 3}
+      pencilTaken: {fileID: 2800000, guid: 812a0f072235541169d62024d1d031d7, type: 3}
+      children:
+      - {fileID: 2800000, guid: a80072da644f34bf4bcc6e5c80702531, type: 3}
+      - {fileID: 2800000, guid: d62aee3a98363495d919537a0ddc2111, type: 3}
+      - {fileID: 2800000, guid: 4ff2e31567e68499881b2769c6903ac7, type: 3}
+      glow: {fileID: 2800000, guid: b4047295012af493688488780737f8fa, type: 3}
+      bolt: {fileID: 2800000, guid: 23a8fa38fded441abaf487696718d857, type: 3}
+      page: {fileID: 2100000, guid: 338cddae00320417985f95beb62864a7, type: 2}
     square: {fileID: 21300000, guid: 275f7eca2a0a3486f9f412f3efe7de86, type: 3}
     landingRing: {fileID: 21300000, guid: 218b476a5312c4c059deb523fd70bebd, type: 3}
     inkRing: {fileID: 21300000, guid: c516cdb3366e04ae48592d223a8e18b1, type: 3}
@@ -4933,7 +4966,33 @@ MonoBehaviour:
     logoTop: {fileID: 21300000, guid: ec78a88854e8248b0b19c1085ad399f3, type: 3}
     logoBig: {fileID: 21300000, guid: ca6d3d1f1801540b1888fe60158270c1, type: 3}
     buttonA: {fileID: 21300000, guid: 5f7d29a2474e047708a11d8c5eb86395, type: 3}
+    buttonB: {fileID: 21300000, guid: 6f145b7a6bfd34c0d9c234a1eab58a08, type: 3}
+    buttonX: {fileID: 21300000, guid: f4d6a3d4ac5484fbb8c499a7c0a0735f, type: 3}
     buttonY: {fileID: 21300000, guid: fb616b516bcb04a8eac47863a9b43e2e, type: 3}
+    startCard: {fileID: 21300000, guid: 2cad8052ba6af420b90e89cf09a5fb8c, type: 3}
+    pickPanel: {fileID: 21300000, guid: d8b725d660ac84634920758728379b64, type: 3}
+    pickBase: {fileID: 21300000, guid: 7df918aff0b604832a4b35da2ec04ce9, type: 3}
+    pickFrame: {fileID: 21300000, guid: 0ff366438ec234004b26bacfd1041597, type: 3}
+    pickRim: {fileID: 21300000, guid: 320b70bd405bb478ea4125f76abb4fad, type: 3}
+    pickSketch: {fileID: 21300000, guid: 62d774f49c3214ebc907431e87df6e6f, type: 3}
+    pickArrow: {fileID: 21300000, guid: af721a7459bea4975b0bb2179e8f29a5, type: 3}
+    pickHeading: {fileID: 21300000, guid: 5b8d90680d2e44a9c943583ae2cc06b2, type: 3}
+    pickReady: {fileID: 21300000, guid: e1152ceed0734417f8987a3ad2dc6a25, type: 3}
+    pickReadyRim: {fileID: 21300000, guid: d05e0a1af1a6c4e40b026c7e31b2c5e2, type: 3}
+    pickStart: {fileID: 21300000, guid: cddc76179e6154fb6898a99aef15dfc2, type: 3}
+    pickKey: {fileID: 21300000, guid: e2613cc31a9264b9082394bb64421725, type: 3}
+    pickKeyWide: {fileID: 21300000, guid: e8c7ac1591ee6451798599db24716dad, type: 3}
+    pickStars:
+    - {fileID: 21300000, guid: afdac1d20d7144d159883a726b63cccd, type: 3}
+    - {fileID: 21300000, guid: 89ab0e812b7fa4f45abde727d172c0f0, type: 3}
+    - {fileID: 21300000, guid: 113cbf21a640540c88c09353689c838a, type: 3}
+    pickStarsEmpty:
+    - {fileID: 21300000, guid: 5d93b14ed0c0f472d86cac32fbb94e06, type: 3}
+    - {fileID: 21300000, guid: 8c8fb6157973b40c6bbd27706bed7f61, type: 3}
+    - {fileID: 21300000, guid: c57b3a3edfb644be7af85d5263e4e70c, type: 3}
+    letters: {fileID: 12800000, guid: 172ced57a795b4738aac1c0099ab1262, type: 3}
+    skipRing: {fileID: 21300000, guid: e6b4f0cd1ae8845628a2b635030cb6c6, type: 3}
+    skipKey: {fileID: 21300000, guid: cf6d3f4864fb9407ba20c8c9c4530373, type: 3}
     card: {fileID: 21300000, guid: 3565633a6433d49a299b487029b61d8e, type: 3}
     rounded: {fileID: 21300000, guid: 4a162c3aee1fd4a22a7c7a0b118a2b63, type: 3}
     sketch: {fileID: 21300000, guid: 915b4a8e788bc4602ab231f17d969672, type: 3}
@@ -4945,6 +5004,27 @@ MonoBehaviour:
     notePage: {fileID: 21300000, guid: a5c53409009244e2ba462dc7f1b19d59, type: 3}
     bossFill: {fileID: 21300000, guid: 2073098f3f8324f6e92564650f809fc2, type: 3}
     bossEmpty: {fileID: 21300000, guid: d9bcb15f381c44aeba6f4faf329effa3, type: 3}
+    playerCard: {fileID: 21300000, guid: 5363debe00bf040d2acdd42fa3baecc4, type: 3}
+    playerCardEdge: {fileID: 21300000, guid: 2267808e7b7704ed987fe6a229784bc8, type: 3}
+    playerFace: {fileID: 21300000, guid: a8447d1704a054ca8b7a6f003181474d, type: 3}
+    captainCard: {fileID: 21300000, guid: 5aedd48e768e742678231571dd13337d, type: 3}
+    zoneCard: {fileID: 21300000, guid: 2a767285e08dc4f7b8068cdb6d570b64, type: 3}
+    levelCard: {fileID: 21300000, guid: 130b1cdda09ae41afa402c52c37ea04f, type: 3}
+    cardPaused: {fileID: 21300000, guid: 64868b15464de49a9987d150304a3486, type: 3}
+    cardHelp: {fileID: 21300000, guid: 0f1309bd15d1747ef8c0c7f4b78f9b3a, type: 3}
+    cardOops: {fileID: 21300000, guid: 690e5a288d6134b0b819f0c1b0e8b718, type: 3}
+    cardLost: {fileID: 21300000, guid: eaf84d59931374671abd72b2b8e7df98, type: 3}
+    cardNobody: {fileID: 21300000, guid: 4272ae113468a4bc5a611239c21a83af, type: 3}
+    controlsPage: {fileID: 21300000, guid: 03781c9d83991421c808bb9ef141c457, type: 3}
+    levelNames:
+    - {fileID: 21300000, guid: 2c1349d7b9a6347a08b488d102127d0c, type: 3}
+    - {fileID: 21300000, guid: 5bce63cf434534b2b91fee26598ad03e, type: 3}
+    levelClear: {fileID: 21300000, guid: dc92849b380234419bd06345c7f9e742, type: 3}
+    ruler: {fileID: 21300000, guid: d6838a5f255a3460ea431b598be13bd7, type: 3}
+    scoreCard: {fileID: 21300000, guid: 6a1a07e14694246278ee9a2f147e71ba, type: 3}
+    scoreCardEdge: {fileID: 21300000, guid: ab88c5af21abc4fe3a9034552f6b19e0, type: 3}
+    burst: {fileID: 21300000, guid: e3c50ad39ebe74b3ba82a4db03814fde, type: 3}
+    ribbon: {fileID: 21300000, guid: 99982d38fe48541ae8c7eaaeefc0e71a, type: 3}
   playerColors:
   - {r: 0.95, g: 0.35, b: 0.35, a: 1}
   - {r: 0.3, g: 0.6, b: 0.95, a: 1}
@@ -4957,6 +5037,7 @@ MonoBehaviour:
     stageMusic: {fileID: 8300000, guid: afd092738c4f84e2dae7af71e3ac6ef1, type: 3}
     bossMusic: {fileID: 8300000, guid: 9647baba17e1a4b828430490a002cc29, type: 3}
     victoryMusic: {fileID: 8300000, guid: f703f3569df464a67953dfe9d1516a29, type: 3}
+    introMusic: {fileID: 8300000, guid: 9a8cc1aba338240b89979779c363e23e, type: 3}
     cues:
     - name: Swing
       cue: 0
@@ -5250,32 +5331,160 @@ MonoBehaviour:
       - {fileID: 8300000, guid: bc201a67e2ceb486c9dde6a8fb64b79a, type: 3}
       volume: 0.6
       wobble: 0.04
-    - name: Flap
+    - name: Stroke
+      cue: 48
+      clips:
+      - {fileID: 8300000, guid: c77a077c267c24112871da92ed684f0f, type: 3}
+      - {fileID: 8300000, guid: 39df20419f57b47dc948b94fbfc64bd4, type: 3}
+      - {fileID: 8300000, guid: 62ff478f5ca2a4fef8a6dd077deb27a7, type: 3}
+      volume: 0.4
+      wobble: 0.08
+    - name: Slash
+      cue: 49
+      clips:
+      - {fileID: 8300000, guid: 035d66093368c493f95ed72a9549c98a, type: 3}
+      volume: 1
+      wobble: 0.03
+    - name: SchoolBell
       cue: 50
+      clips:
+      - {fileID: 8300000, guid: 34c9d371f182e4f9c882ad5791622c1b, type: 3}
+      volume: 0.8
+      wobble: 0
+    - name: ClassLeaves
+      cue: 51
+      clips:
+      - {fileID: 8300000, guid: be9e82de132a846bda4f7a764a6007fb, type: 3}
+      volume: 1
+      wobble: 0
+    - name: DoorShuts
+      cue: 52
+      clips:
+      - {fileID: 8300000, guid: 8f86cef6b06e04528a4e77a4bdfffc0b, type: 3}
+      volume: 0.95
+      wobble: 0
+    - name: LightSwitch
+      cue: 53
+      clips:
+      - {fileID: 8300000, guid: ab41b10ce170c4ab69f30c72a0d10237, type: 3}
+      volume: 0.8
+      wobble: 0
+    - name: ClockTick
+      cue: 54
+      clips:
+      - {fileID: 8300000, guid: 1a00800d2241f4dfb9152e2c1162b98d, type: 3}
+      volume: 0.62
+      wobble: 0
+    - name: Thunder
+      cue: 55
+      clips:
+      - {fileID: 8300000, guid: 3417dc5d259bf43e2aa2f29b22ca5ab8, type: 3}
+      volume: 1
+      wobble: 0
+    - name: FarThunder
+      cue: 56
+      clips:
+      - {fileID: 8300000, guid: ff108cb4e5da045ea9f4b2d677cc66ba, type: 3}
+      volume: 0.85
+      wobble: 0
+    - name: PaperPop
+      cue: 57
+      clips:
+      - {fileID: 8300000, guid: 527586dd852f34e87bb6e6f2a332f3c7, type: 3}
+      volume: 0.85
+      wobble: 0.02
+    - name: Purr
+      cue: 58
+      clips:
+      - {fileID: 8300000, guid: 6bb8454ef74944784a7506407c8cdfc5, type: 3}
+      volume: 1
+      wobble: 0
+    - name: Mew
+      cue: 59
+      clips:
+      - {fileID: 8300000, guid: 94b6af9c823434873998985c8ee1bdf2, type: 3}
+      volume: 0.55
+      wobble: 0.03
+    - name: Scrawl
+      cue: 60
+      clips:
+      - {fileID: 8300000, guid: ce8cec56338e8479395f6d4229c62b92, type: 3}
+      volume: 1
+      wobble: 0
+    - name: Shimmer
+      cue: 61
+      clips:
+      - {fileID: 8300000, guid: 33ab97ba2237a41d48cb54bca3f5802b, type: 3}
+      volume: 0.55
+      wobble: 0.03
+    - name: Snatch
+      cue: 62
+      clips:
+      - {fileID: 8300000, guid: a526bc481b6ba418aa0222c1fead465f, type: 3}
+      volume: 1
+      wobble: 0
+    - name: WizardLaugh
+      cue: 63
+      clips:
+      - {fileID: 8300000, guid: 7583f99d4a83b427b8a6415db6e7a687, type: 3}
+      volume: 1
+      wobble: 0
+    - name: Giggle
+      cue: 64
+      clips:
+      - {fileID: 8300000, guid: a20a54cbcec1b4d37a54351f93b5f520, type: 3}
+      volume: 1
+      wobble: 0
+    - name: BigGrowl
+      cue: 66
+      clips:
+      - {fileID: 8300000, guid: d2392d438b4c148c2a10fa7f35ba6137, type: 3}
+      volume: 0.8
+      wobble: 0
+    - name: Rattle
+      cue: 67
+      clips:
+      - {fileID: 8300000, guid: 37d83b5a268724f73abca4b40783a3c7, type: 3}
+      volume: 0.7
+      wobble: 0.05
+    - name: Drawing
+      cue: 65
+      clips:
+      - {fileID: 8300000, guid: e3304a9731ae743758d5926004163eb5, type: 3}
+      volume: 0.3
+      wobble: 0
+    - name: PencilDrop
+      cue: 68
+      clips:
+      - {fileID: 8300000, guid: 93c344088d0604a298b4ef9c60cd4abe, type: 3}
+      volume: 0.8
+      wobble: 0
+    - name: Flap
+      cue: 71
       clips:
       - {fileID: 8300000, guid: 84e7d1d88445445989055247dfb542e0, type: 3}
       volume: 0.42
       wobble: 0.06
     - name: Whistle
-      cue: 48
+      cue: 69
       clips:
       - {fileID: 8300000, guid: b561a2a9cc5264084904658dbd0f5dd9, type: 3}
       volume: 0.38
       wobble: 0.01
     - name: Slide
-      cue: 51
+      cue: 72
       clips:
       - {fileID: 8300000, guid: 6a0f16992b58044a2b9b9e6b94e40878, type: 3}
       volume: 0.36
       wobble: 0.04
     - name: Tumble
-      cue: 52
+      cue: 73
       clips:
       - {fileID: 8300000, guid: 7abe2e40666754ce9b368254223ad381, type: 3}
       volume: 0.55
       wobble: 0.05
     - name: Magnet
-      cue: 49
+      cue: 70
       clips:
       - {fileID: 8300000, guid: aa5ead1aa41cd46ff81825f31c0daf15, type: 3}
       volume: 0.43

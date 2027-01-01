@@ -1,6 +1,6 @@
 """The things of the classroom as they really are, all at one scale. Runs inside Blender, on top of kit.py.
 
-ONE UNIT IS FIVE CENTIMETRES. A hero is a paper figure about 11 cm tall. Everything is measured with cm(). SIZES says how big
+ONE UNIT IS FIVE CENTIMETRES. A hero is a paper figure 10 cm tall. docs/level_design.md has the rules. Everything is measured with cm(). SIZES says how big
 the usual things are, and every crayon, book or pencil in the level uses the same ones, so that they fit each other.
 
 Materials are photographs of real surfaces (CC0, from polyhaven.com, fetched by fetch_materials.py) moved to the colours of

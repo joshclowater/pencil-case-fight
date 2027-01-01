@@ -13,6 +13,8 @@ A kid-friendly couch co-op belt-scroller for 1 to 4 players. Villains keep steal
 1. Open this folder from Unity Hub with **6000.3.31f1**.
 2. Open **Pencil Case > Open Game Scene** and press **Play**.
 3. Press **A** on an Xbox pad, or **Space** on the keyboard.
+4. Everyone joins and chooses a hero. When all are ready, press the same button once more.
+5. The opening scene plays, and then level 1 begins. Hold the same button for a second and a half to skip the scene.
 
 If the scene is missing, run **Pencil Case > Set Up Project** first. It only creates what is missing and never overwrites your tuning.
 
@@ -25,6 +27,7 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 | Ultimate | Y | G | / |
 | Dodge / Block | B or RB | H or Left Shift | M or Right Shift |
 | Swap hero | LB | Q | N |
+| Choose: look / select / back | Stick / A / B | WASD / Space / H | Arrows / . / M |
 | How to Play (on the title screen) | Y | Tab | |
 | Pause (tap) / leave (hold 2 s) | Menu | Tab | Enter |
 
@@ -33,6 +36,8 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 - **Launcher / sweep:** flick up or down, then Attack. In the air, flick down and Attack to dive.
 - **Dash-Attack:** Attack during a dodge.
 - **Ultimate:** needs a full blue bar and an enemy on screen. Pressed before the bar is full, nothing happens except that the bar shakes.
+- **Joining:** before the run on the select screen, or at any moment during it.
+- **One of each:** two players can never be the same hero. Choosing and swapping skip the heroes that are taken, so with four players there is nobody to swap to. More about that in [docs/IDEAS.md](docs/IDEAS.md).
 - **Back to the title:** the last player holds Menu, Tab or Enter.
 - **Revive:** stand next to a teammate who is down.
 - **Big enemies:** they shrug off hits and swing right through them. Block or dodge first, then hit them while they are tired.
@@ -84,6 +89,9 @@ Each character is one drawing with joints, described by a rig in `Assets/_Projec
 
 - **New drawing:** change `texture` on the rig, then move its joints to match. Changes to joints and limbs apply the next time you press Play. The `sprite` on a hero is only its portrait.
 - **Attack moves:** each hero has an `attackStyle` on its rig: claws, horn, tail or bump. `AttackMoves.cs` lists a different move for every attack as a few poses. Timing and reach still come from GameConfig.
+- **Select screen:** `Tools/Art/draw_picker.py` draws everything on it with the crayon from `crayon.py`: panels, stars, arrows and words (needs Python 3 with numpy and Pillow). The stars of a hero come from its sliders.
+- **Bars and cards:** `Tools/Art/draw_hud.py` does the same for the start card, the players' cards and bars, and the pause cards.
+- **Lettering:** `Fonts/PencilCaseCrayon.ttf` is the game's own alphabet in the style of the logo, made by `draw_picker.py`, so there is no licence to track. It has capitals, digits and common punctuation. Anything else, such as accents, falls back to a system font until you add it to `LETTERS` in `crayon.py`.
 - **Parts:** tails, wings, legs and claws are separate pictures, listed under `parts` on the rig from back to front, so nothing tears when they move. `Tools/Art/cut_parts.py` cuts them out of the drawings in `Art/Heroes` and draws the missing outline back onto the body (needs Python 3 with numpy and Pillow). If you change where the cuts or joints are, run it and then **Pencil Case > Reset Hero Rigs To Defaults**:
 
 ```bash
@@ -97,12 +105,18 @@ python3 Tools/Art/cut_parts.py
 - **Sprite sheets or 3D models:** make a prefab with a component that extends `FighterView` and set it as `viewPrefab`.
 - **Pose sheets:** run the `PoseSheets` play mode test with the `PCF_SHOTS` environment variable set to a folder. It draws every character in every pose. `AttackFilms` saves the attacks and movements of every hero and every enemy tick by tick, which is where ugly in-between frames show up.
 
+- **The score screen:** `Tools/Art/results_art.py` draws LEVEL 1, LEVEL 2, CLEAR!, the ruler, the cards and the heroes as stickers with the same crayon (needs Python 3 with numpy and Pillow). Run it after changing a drawing in `Art/Heroes`. What each title is given for is in `Mvp.cs`, and the `ResultsPictures` play mode test takes a picture for every number of players:
+
+```bash
+python3 Tools/Art/results_art.py
+```
+
 ### The school
 
 The world is a miniature 3D school, and only the characters are flat. Everything is under **GameConfig.asset > Art > Diorama**, and the files are in `Assets/_Project/Art/Diorama`.
 
 - **Levels:** each level is built in Blender out of real things at one scale (1 unit is 5 cm), lit by one sun through a row of windows, and then photographed piece by piece from where the game's camera is. The game shows those photographs on simple models, so its light is already in the pictures. Only the shadows of whoever moves are added while playing.
-- **Scale:** the heroes are paper figures 10 cm tall in a real world, so everything has its real size. The sizes are in `SIZES` in `Tools/Art/diorama/real.py`, and `level.py --sizes` measures the models. Big things run off the screen, and an obstacle is a real thing of the size that is needed, never a big thing made small.
+- **Scale:** the heroes are paper figures 10 cm tall in a real world, so everything has its real size. The sizes are in `SIZES` in `Tools/Art/diorama/real.py`, and `level.py --sizes` measures the models. Big things run off the screen, and an obstacle is a real thing of the size that is needed, never a big thing made small. **Read [docs/level_design.md](docs/level_design.md) before adding anything to a level.**
 - **Backdrops:** one wide picture per zone for the wall behind everything. `wallAway` is how far behind the path each one stands.
 - **Treasure:** what the boss of a level stole, how big it is, and where he runs past with it (`cameoAt`).
 - **Props:** the chalk, the marker, the blades of the fan, the tennis ball and the apple. They roll, spin and bounce, so they are lit while the game runs.
@@ -140,13 +154,28 @@ Afterwards run **Pencil Case > Set Up Project**. `level.py` can also show a quic
 
 To see every part of both levels without playing them, run the `StagePictures` play mode test with `PCF_SHOTS` set to a folder.
 
+### The opening scene
+
+A child draws the Scribble Wizard, the bell rings before he is coloured in, and lightning does the rest. The story is in [docs/opening_cutscene.md](docs/opening_cutscene.md).
+
+- **What happens when:** `IntroView.cs`. Everything follows from one clock: who goes where is in `Direct`, who does what in the `Act` functions, the camera in `Moves`, sounds and sparks in `Script`. The rules only know how long it lasts (`IntroTicks`).
+- **Its music** is written to the same clock, so a moment that moves has to move in `Tools/Audio/generate_intro.py` too.
+- **Its pictures** are under **GameConfig.asset > Art > Intro** and in `Art/Intro`. The scripts in `Tools/Art/intro` make them: `strokes.py` the order in which lines appear, `shapes.py` the lightning and the shadows, `faces.py` the wizard's laugh and the gaps in the page, and `hand.py` the child's hand. In Blender, `sleeve.py` makes its sleeve and `pencil.py` the pencil. The child's picture around the heroes is in `Tools/Art/diorama/doodles.py`; run `drawings_walls.py` and then `photograph.py NotebookA` after changing it.
+- **Watch it as a video:** run the `IntroFilm` play mode test with `PCF_FILM` set to a folder, then:
+
+```bash
+python3 Tools/Art/intro/film.py FOLDER intro.mp4
+```
+
+The hand is cut out of [a photograph by Neven Krcmarek](https://unsplash.com/photos/person-holding-brown-pencil-V4EOZj7g1gw), free to use in a game under the [Unsplash licence](https://unsplash.com/license).
+
 ## Sound and music
 
-Everything in `Assets/_Project/Audio` is original and made by code, so there are no licences to track.
+Almost everything in `Assets/_Project/Audio` is original and made by code. Only the children, the school bell, the cat and the pencil of the opening scene are recordings. They are all in the public domain (CC0), and [listed here](Tools/Audio/recordings/SOURCES.md).
 
 - **Your own sound or tune:** drop the file in and put it in its slot under **GameConfig > Sound**. Several clips in one slot are picked at random.
 - **A hero's Ultimate theme:** set `ultimateMusic` on the hero. The blast comes 0.67 seconds in.
-- **Change a generated one:** edit its script in `Tools/Audio` and run it (needs Python 3 and numpy). `generate_music.py` makes the title and fight tunes, `generate_boss_victory.py` the boss and victory tunes with the same instruments, `generate_ultimates.py` each hero's Ultimate theme, and `make_sfx.py` the sounds:
+- **Change a generated one:** edit its script in `Tools/Audio` and run it (needs Python 3 and numpy). `generate_music.py` makes the title and fight tunes, `generate_boss_victory.py` the boss and victory tunes with the same instruments, `generate_intro.py` the music of the opening scene, `generate_ultimates.py` each hero's Ultimate theme, `recorded.py` the sounds cut from recordings, and `make_sfx.py` all the others:
 
 ```bash
 python3 Tools/Audio/generate_boss_victory.py

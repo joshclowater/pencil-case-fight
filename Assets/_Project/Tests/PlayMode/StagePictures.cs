@@ -40,6 +40,7 @@ namespace PencilCase.PlayTests
                 yield return new WaitForSeconds(0.6f);
                 if (level == 0) Pictures.Shot("stage-title");
                 for (var i = 0; i < 4; i++) sim.Join(i, i);
+                sim.Begin();
                 if (level > 0) { runner.GoTo(level); sim = runner.Sim; }
                 yield return new WaitForSeconds(1.2f);
                 runner.enabled = false;
@@ -81,7 +82,7 @@ namespace PencilCase.PlayTests
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Game");
             yield return null;
             var runner = UnityEngine.Object.FindFirstObjectByType<GameRunner>(); var sim = runner.Sim;
-            sim.Join(0, 0);
+            sim.Join(0, 0); sim.Begin();
             if (level > 0) { runner.GoTo(level); sim = runner.Sim; }
             yield return new WaitForSeconds(1.2f);
             runner.enabled = false;
@@ -119,7 +120,7 @@ namespace PencilCase.PlayTests
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Game");
             yield return null;
             var runner = UnityEngine.Object.FindFirstObjectByType<GameRunner>();
-            runner.Sim.Join(0, 0); runner.GoTo(1);
+            runner.Sim.Join(0, 0); runner.Sim.Begin(); runner.GoTo(1);
             var sim = runner.Sim; var still = new PlayerCommand[GameSim.MaxPlayers];
             yield return new WaitForSeconds(0.9f);
             runner.enabled = false;

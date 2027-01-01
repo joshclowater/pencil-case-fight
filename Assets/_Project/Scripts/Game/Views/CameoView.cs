@@ -33,9 +33,10 @@ namespace PencilCase.Game.Views
             // Every run has its own terrain.
             var fresh = _terrain != sim.Stage.Terrain;
             if (fresh) { End(); _terrain = sim.Stage.Terrain; _second = false; _look = _config.art.diorama.Level(sim.LevelIndex); }
-            var start = fresh && sim.Phase == GamePhase.Playing;
+            // The opening scene has just shown it as well, unless somebody skipped it.
+            var start = (fresh || _phase == GamePhase.Intro) && sim.Phase == GamePhase.Playing && !sim.SawIntro;
             _phase = sim.Phase;
-            if (_terrain.Flat || sim.Phase == GamePhase.Title) { End(); return; }
+            if (_terrain.Flat || sim.Phase == GamePhase.Title || sim.Phase == GamePhase.Select) { End(); return; }
             if (!_second && _look.cameoAt > 0f && cameraX >= _look.cameoAt) { _second = true; start = true; }
             if (HasBoss(sim)) { End(); return; }
             if (start) Begin(cameraX + sim.Tuning.HalfWidth * 0.6f, BossOf(sim.Level));

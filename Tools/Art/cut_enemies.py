@@ -12,10 +12,10 @@ import numpy as np
 from PIL import Image
 from cut_parts import ART, load, save, inside, over, ink, crayon, cut, distance, tidy, curve, noise
 
-KINDS = ("Grunt", "Brute", "Boss", "Hopper", "Tosser", "Dasher", "Captain", "Swooper", "MagnetImp", "LockerTroll", "HallMonitor")
+KINDS = ("Grunt", "Brute", "Boss", "Hopper", "Tosser", "Dasher", "Captain", "Wizard", "Swooper", "MagnetImp", "LockerTroll", "HallMonitor")
 # How high each cleaned drawing gets, then places that have to go too although ink closes them off, as shares of the
 # scan: the gap between legs and board, and the hopper's two motion lines.
-HEIGHT = {"Grunt": 680, "Brute": 800, "Boss": 900, "Hopper": 680, "Tosser": 800, "Dasher": 780, "Captain": 840,
+HEIGHT = {"Grunt": 680, "Brute": 800, "Boss": 900, "Hopper": 680, "Tosser": 800, "Dasher": 780, "Captain": 840, "Wizard": 900,
           "Swooper": 560, "MagnetImp": 680, "LockerTroll": 880, "HallMonitor": 900}
 HOLES = {"Dasher": [(0.507, 0.713), (0.41, 0.707), (0.605, 0.707)]}
 DROP = {"Hopper": [(0.43, 0.81), (0.6, 0.81), (0.6, 0.93), (0.43, 0.93)]}
@@ -501,6 +501,57 @@ def hall_monitor():
         save("HallMonitor" + name, grow_up(cut(art, area), 787, x0, x1, 110, 20))
 
 
+def wizard():
+    """He was never coloured in, so every part is an outline on white paper. Hat, brows and arms are cut so that each can get its colour later."""
+    art = load("Enemies/Wizard.png"); tone, white = 0.24, (0.995, 0.995, 0.99); s = art.shape
+    hat = [(0, 372), (0, 330), (60, 316), (112, 302), (120, 270), (150, 215), (170, 150), (196, 90), (310, 0), (345, 0), (470, 110), (470, 140), (380, 134), (376, 168), (412, 214), (446, 284),
+           (545, 292), (545, 326), (470, 324), (418, 322), (340, 317), (270, 317), (205, 327), (142, 338), (60, 357)]
+    brows = [[(152, 358), (158, 342), (176, 334), (250, 378), (246, 392), (232, 400), (214, 392)], [(310, 380), (324, 400), (340, 394), (408, 350), (402, 334), (386, 332)]]
+    left = [(182, 528), (160, 524), (96, 566), (44, 612), (40, 640), (26, 676), (40, 706), (74, 708), (96, 690), (112, 692), (138, 666), (160, 636), (168, 602), (182, 560)]
+    right = [(384, 528), (398, 526), (440, 536), (504, 546), (514, 560), (526, 556), (520, 380), (641, 370), (641, 500), (586, 640), (530, 640), (510, 740), (474, 740), (492, 648), (478, 648), (412, 616), (392, 604), (384, 570)]
+
+    b = art.copy()
+    erase(b, hat); erase(b, left); erase(b, right)
+    erase(b, [(120, 900), (130, 806), (170, 802), (174, 800), (212, 806), (214, 900)]); erase(b, [(348, 900), (350, 812), (384, 802), (440, 802), (440, 900)])
+    # A bald head under the hat, for when it comes off, and a robe under the sleeves.
+    fill(b, [(122, 345), (132, 312), (152, 288), (190, 268), (240, 257), (296, 254), (350, 262), (392, 280), (420, 305), (436, 330), (420, 345)], white)
+    fill(b, [(172, 545), (192, 545), (192, 640), (152, 652), (160, 600)], white); fill(b, [(372, 545), (396, 545), (404, 600), (410, 622), (376, 625)], white)
+    ink(b, [(120, 352), (126, 326), (144, 298), (182, 274), (240, 259), (296, 256), (350, 264), (394, 283), (420, 306), (436, 334)], 17, tone)
+    ink(b, [(176, 532), (166, 560), (160, 600), (150, 644)], 17, tone); ink(b, [(394, 530), (402, 560), (406, 600), (412, 628)], 17, tone)
+    ink(b, [(146, 508), (166, 521), (190, 532), (222, 542)], 17, tone); ink(b, [(352, 544), (380, 534), (404, 521), (430, 504)], 17, tone)
+    ink(b, [(100, 792), (160, 792), (210, 795), (260, 804)], 17, tone); ink(b, [(330, 804), (380, 796), (420, 792), (456, 786)], 17, tone)
+    for area in brows:
+        fill(b, area, white)
+    b = heal(b); save("WizardBody", b)
+    shut("Wizard", b, white, [(200, 411, 18, 21), (362, 406, 18, 21)], [], tone, 13)
+
+    bows = np.zeros_like(art)
+    for area in brows:
+        ink_only = cut(art, area); ink_only[..., 3] *= np.clip((0.80 - ink_only[..., :3].mean(2)) / 0.35, 0, 1); over(bows, ink_only[..., :3], ink_only[..., 3])
+    save("WizardBrows", bows)
+    save("WizardHat", cut(art, hat))
+    for name, area, joint in (("WizardHand", left, (168, 566)), ("WizardStaff", right, (398, 566))):
+        arm = np.zeros_like(art); fill(arm, oval(*joint, 27, 27), white)  # The shoulder: plain paper that covers the seam however the arm swings.
+        part = cut(art, area); over(arm, part[..., :3], part[..., 3]); save(name, arm)
+    for name, area, y, x0, x1 in (("WizardLegA", [(120, 900), (120, 850), (172, 850), (172, 812), (208, 812), (208, 900)], 813, 174, 206), ("WizardLegB", [(350, 900), (356, 814), (392, 814), (392, 850), (440, 850), (440, 900)], 815, 360, 390)):
+        save(name, grow_up(cut(art, area), y, x0 - 2, x1 + 2, 60, 24))
+
+
+def doodle():
+    """The little cat from the notebook: the same pencil lines, on the bit of paper they were drawn on."""
+    line = np.asarray(Image.open(Path(__file__).resolve().parent / "intro/DoodleCat.png").convert("RGBA")).astype(np.float32) / 255
+    wall = line[..., 3] > 0.25
+    for _ in range(4):  # Closes the small gaps between the strokes.
+        wall = wall | np.roll(wall, 1, 0) | np.roll(wall, -1, 0) | np.roll(wall, 1, 1) | np.roll(wall, -1, 1)
+    seed = np.zeros_like(wall); seed[0] = seed[-1] = True; seed[:, 0] = seed[:, -1] = True
+    paper = ~spread(seed, ~wall)
+    for _ in range(4):
+        paper = paper & np.roll(paper, 1, 0) & np.roll(paper, -1, 0) & np.roll(paper, 1, 1) & np.roll(paper, -1, 1)
+    b = np.zeros_like(line); over(b, np.broadcast_to(np.float32([0.985, 0.975, 0.95]), line.shape[:2] + (3,)), np.clip(soften(paper.astype(np.float32), 1), 0, 1))
+    over(b, line[..., :3] * 0.72, np.clip(line[..., 3] * 1.15, 0, 1)); save("DoodleBody", b)
+    shut("Doodle", b, (0.985, 0.975, 0.95), [(142, 215, 17, 20), (250, 215, 17, 20)], [], 0.28, 9)
+
+
 if __name__ == "__main__":
     if "--clean" in sys.argv:
         folder = Path(sys.argv[sys.argv.index("--clean") + 1])
@@ -511,5 +562,5 @@ if __name__ == "__main__":
         for scan, k in scans:
             print("cleaning", scan.name)
             clean(scan, k)
-    grunt(); brute(); boss(); hopper(); tosser(); dasher(); captain()
+    grunt(); brute(); boss(); hopper(); tosser(); dasher(); captain(); wizard(); doodle()
     swooper(); magnet_imp(); locker_troll(); hall_monitor()

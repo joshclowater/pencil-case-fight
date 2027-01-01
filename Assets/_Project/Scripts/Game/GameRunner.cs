@@ -33,10 +33,16 @@ namespace PencilCase.Game
         private TitleView _title;
         private SoundView _sound;
         private float _time;
-        private int _from;
+        private bool _jumped;
 
         /// <summary>Runs the rules faster than real time, so a test can play the whole stage quickly.</summary>
         public float Speed { get; set; } = 1f;
+
+        /// <summary>For tests that are about the game itself: starting goes straight to level 1. Set it before the scene is loaded.</summary>
+        public static bool SkipIntro { get; set; }
+
+        /// <summary>For making films: every frame moves the game on by this much, however long it takes to draw. 0 is real time.</summary>
+        public float FilmStep { get; set; }
 
         /// <summary>The running game. Read it; do not change it.</summary>
         public GameSim Sim => _sim;
@@ -58,21 +64,23 @@ namespace PencilCase.Game
             _title.Init(config);
             _sound = new GameObject("Sound View").AddComponent<SoundView>();
             _sound.Init(config);
-            NewSim(startInTraining, 0);
+            _belt.Intro.Sound = _sound.Play;
+            NewSim(startInTraining, 0, !SkipIntro);
         }
 
         /// <summary>Starts this level from its beginning. Everybody keeps their seat and their hero.</summary>
-        public void GoTo(int level) => NewSim(false, level);
+        public void GoTo(int level) { NewSim(false, level, false); _jumped = true; }
 
-        private void NewSim(bool training, int level)
+        private void NewSim(bool training, int level, bool intro)
         {
             var old = _sim;
-            _sim = new GameSim(config.content, _stats, (uint)Random.Range(1, int.MaxValue), training, level);
-            _time = 0; _from = level;
+            _sim = new GameSim(config.content, _stats, (uint)Random.Range(1, int.MaxValue), training, intro, level);
+            _time = 0;
             if (old == null) return;
             _belt.Clear();
             _sound.Clear();
             foreach (var s in old.Slots) if (s.Occupied) _sim.Join(s.Index, s.HeroIndex);
+            if (old.Phase != GamePhase.Select) _sim.Begin(); // They have chosen already.
         }
 
         private void Update()
@@ -80,12 +88,12 @@ namespace PencilCase.Game
             if (_sim == null) return; // Scripts were recompiled while playing. Press Play again.
             DebugKeys();
             // Whoever jumped ahead with F3 still gets the whole game from the title.
-            if (_from > 0 && _sim.Phase == GamePhase.Title) NewSim(_sim.Training, 0);
+            if (_jumped && _sim.Phase == GamePhase.Title) { _jumped = false; NewSim(_sim.Training, 0, !SkipIntro); }
             CopyStats();
             _sim.UseContent(config.content);
             _input.Poll(_sim);
 
-            _time += Mathf.Min(Time.unscaledDeltaTime, 0.1f) * Speed;
+            _time += FilmStep > 0f ? FilmStep : Mathf.Min(Time.unscaledDeltaTime, 0.1f) * Speed;
             for (var n = 0; _time >= TickLength; n++)
             {
                 if (n >= MaxTicksPerFrame * Speed) { _time = 0; break; } // A long hitch slows the game instead of skipping ahead.
@@ -98,13 +106,15 @@ namespace PencilCase.Game
                 _sound.OnTick(_sim);
             }
 
-            var running = _sim.Phase == GamePhase.Playing && _sim.Paused == PauseReason.None;
+            var running = (_sim.Phase == GamePhase.Playing || _sim.Phase == GamePhase.Intro) && _sim.Paused == PauseReason.None;
             _belt.Render(_sim, running ? _time / TickLength : 1f, running);
             var onTitle = _sim.Phase == GamePhase.Title;
             if (!onTitle) _hud.ShowHelp = false; else if (InputHub.HelpPressed()) _hud.ShowHelp = !_hud.ShowHelp;
             _title.Render(onTitle);
-            _hud.Render(_sim, gameCamera);
-            _sound.Render(_sim, _hud.ShowHelp, _hud.TitleStamped);
+            _hud.Bolt(gameCamera, IntroView.BoltAt, IntroView.BoltHigh, _belt.Intro.BoltStrength); _hud.Veil(_belt.Intro.Veil);
+            _hud.SkipKey = InputHub.JumpKey(_input.Scheme(_sim.SkipBy));
+            _hud.Render(_sim, gameCamera, _input);
+            _sound.Render(_sim, _hud.ShowHelp, _hud.TitleStamped, _hud.Results);
         }
 
         private void CopyStats()
@@ -117,7 +127,7 @@ namespace PencilCase.Game
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb.f1Key.wasPressedThisFrame) { _belt.ShowBoxes = !_belt.ShowBoxes; _hud.ShowDebug = _belt.ShowBoxes; }
-            if (kb.f2Key.wasPressedThisFrame) NewSim(!_sim.Training, _sim.LevelIndex);
+            if (kb.f2Key.wasPressedThisFrame) NewSim(!_sim.Training, _sim.LevelIndex, !SkipIntro);
             if (kb.f3Key.wasPressedThisFrame && _sim.Phase != GamePhase.Title && _sim.OccupiedCount > 0) GoTo((_sim.LevelIndex + 1) % config.content.Levels.Length);
         }
     }

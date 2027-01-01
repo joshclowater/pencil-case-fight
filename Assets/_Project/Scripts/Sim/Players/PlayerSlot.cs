@@ -8,10 +8,20 @@ namespace PencilCase.Sim
     public struct PlayerStats
     {
         public int KOs;
+        /// <summary>Hits landed, and the most of them in one streak.</summary>
+        public int Hits, BestStreak;
         public float Damage;
         public int Revives;
         /// <summary>Health actually given back to other players.</summary>
         public float TeamHeals;
+    }
+
+    /// <summary>What the whole team did in this run. Keeps the share of anyone who left halfway.</summary>
+    public struct TeamStats
+    {
+        /// <summary>Time spent playing. Pauses and the Oops screen do not count.</summary>
+        public int Ticks;
+        public int KOs, Hits, BestStreak;
     }
 
     public sealed class PlayerSlot
@@ -28,10 +38,18 @@ namespace PencilCase.Sim
         public int InputIdleTicks;
         public Vital Vital;
         public int HeroIndex;
+        /// <summary>Has chosen on the select screen, which claims the hero.</summary>
+        public bool Ready;
+        /// <summary>The stick is still pushed from the last step on the select screen.</summary>
+        public bool Browsing;
+        /// <summary>Somebody else just took the hero this player was looking at. For a moment A does not select the next one by accident.</summary>
+        public int MovedOnTicks;
         public float Meter;
         public int DownedTicks, ReviveTicks, OutTicks;
         public bool BeingRevived;
         public PlayerStats Stats;
+        /// <summary>Hits in a row right now, and how long the next one may take. Getting hurt ends it too.</summary>
+        public int Streak, StreakTicks;
 
         public int StartHeld;
         /// <summary>Buttons already down on joining are ignored until released, so the join press does not also jump.</summary>

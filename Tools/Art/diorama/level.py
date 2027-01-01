@@ -167,7 +167,7 @@ def notebook(x0, x1, left, right, seed):
 
 
 def sets():
-    part("NotebookA", -3.4, 17.0, lambda: notebook(-3.4, 17.0, "page1", "page2", 1), "set", 8.2, wide=True, ppu=104, sides=False)
+    part("NotebookA", -3.4, 17.0, lambda: notebook(-3.4, 17.0, "page1", "page2", 1), "set", 8.2, wide=True, ppu=150, sides=False)  # Sharper, for the opening scene goes close.
     part("NotebookB", 18.2, 38.6, lambda: notebook(18.2, 38.6, "page3", "page4", 2), "set", 8.2, wide=True, ppu=104, sides=False)
     n = [0]
 

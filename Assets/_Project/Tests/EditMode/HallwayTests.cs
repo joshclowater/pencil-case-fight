@@ -61,9 +61,9 @@ namespace PencilCase.Sim.Tests
         {
             var c = DefaultContent.Create();
             foreach (var l in c.Levels) l.Arenas = new[] { new ArenaDef { LockX = 18f, Waves = l.Arenas[l.Arenas.Length - 1].Waves } };
-            var r = new Rig(new GameSim(c, DefaultContent.Heroes(), 1, training, firstLevel));
+            var r = new Rig(new GameSim(c, DefaultContent.Heroes(), 1, training, firstLevel: firstLevel));
             for (var i = 0; i < players; i++) r.Sim.Join(i, 3 - i);
-            r.Tick(60);
+            r.Sim.Begin(); r.Tick(60);
             return r;
         }
 
@@ -75,7 +75,8 @@ namespace PencilCase.Sim.Tests
             Assert.AreEqual(GamePhase.Results, r.Sim.Phase);
         }
 
-        private static void PressOn(Rig r) { r.Tick(r.Sim.Tuning.ResultsLockTicks + 1); r.Press(Btn.Attack); Assert.AreEqual(GamePhase.Playing, r.Sim.Phase); }
+        /// <summary>Any button after the scores. The next level begins at once, and after the last one everybody chooses again.</summary>
+        private static void PressOn(Rig r, GamePhase to = GamePhase.Playing) { r.Tick(r.Sim.Tuning.ResultsLockTicks + 1); r.Press(Btn.Attack); Assert.AreEqual(to, r.Sim.Phase); }
 
         [Test]
         public void TheHallwayFollowsTheClassroomAndThenItStartsAllOver()
@@ -94,8 +95,18 @@ namespace PencilCase.Sim.Tests
                 Assert.AreEqual(3 - i, r.Slot(i).HeroIndex, "and everyone keeps their hero");
                 Assert.Less(r.Body(i).Pos.X, 0f, "everyone starts on the left, like in a new game");
             }
-            Win(r); Assert.AreEqual(Hall, sim.LevelIndex); PressOn(r);
-            Assert.AreEqual(0, sim.LevelIndex); Assert.AreEqual(1, sim.Stage.Fans.Length); Assert.AreEqual(2, sim.StandingCount);
+            Win(r); Assert.AreEqual(Hall, sim.LevelIndex); PressOn(r, GamePhase.Select);
+            Assert.AreEqual(0, sim.LevelIndex); Assert.AreEqual(1, sim.Stage.Fans.Length, "the classroom is back already while they choose"); Assert.AreEqual(2, sim.OccupiedCount);
+            sim.Begin(); r.Tick(); Assert.AreEqual(GamePhase.Playing, sim.Phase); Assert.AreEqual(0, sim.LevelIndex); Assert.AreEqual(2, sim.StandingCount);
+        }
+
+        [Test]
+        public void TheOpeningSceneBelongsToTheClassroom()
+        {
+            GameSim Make(int level) { var s = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), 1, false, true, level); s.Join(0); return s; }
+            var first = Make(0); Assert.IsTrue(first.StoryNext); first.Begin(); Assert.AreEqual(GamePhase.Intro, first.Phase);
+            var later = Make(Hall); Assert.AreEqual(Hall, later.LevelIndex, "they choose in front of the place they go to"); Assert.IsFalse(later.StoryNext);
+            later.Begin(); Assert.AreEqual(GamePhase.Playing, later.Phase); Assert.AreEqual(Hall, later.LevelIndex);
         }
 
         [Test]
@@ -114,7 +125,7 @@ namespace PencilCase.Sim.Tests
             var r = OnlyBosses(1); Win(r); PressOn(r); Assert.AreEqual(Hall, r.Sim.LevelIndex);
             for (var t = 0; t < 130 && r.Sim.Phase != GamePhase.Title; t++) r.Hold(Btn.Start);
             Assert.AreEqual(GamePhase.Title, r.Sim.Phase); Assert.AreEqual(0, r.Sim.LevelIndex); Assert.AreEqual(1, r.Sim.Stage.Fans.Length, "the title shows the classroom");
-            r.Sim.Join(0); r.Tick();
+            r.Sim.Join(0); r.Sim.Begin(); r.Tick();
             Assert.AreEqual(GamePhase.Playing, r.Sim.Phase); Assert.AreEqual(0, r.Sim.LevelIndex);
         }
 
@@ -129,7 +140,7 @@ namespace PencilCase.Sim.Tests
         [Test]
         public void AGameCanBeginInTheHallway()
         {
-            var r = OnlyBosses(1, Hall); Assert.AreEqual(Hall, r.Sim.LevelIndex); Win(r); PressOn(r); Assert.AreEqual(0, r.Sim.LevelIndex);
+            var r = OnlyBosses(1, Hall); Assert.AreEqual(Hall, r.Sim.LevelIndex); Win(r); PressOn(r, GamePhase.Select); Assert.AreEqual(0, r.Sim.LevelIndex);
             Assert.AreEqual(Hall, OnlyBosses(1, 99).Sim.LevelIndex, "there is nothing after the last one");
             Assert.IsTrue(OnlyBosses(1, Hall, true).Sim.Stage.Terrain.Flat, "the training room stays as it is");
         }
@@ -607,7 +618,7 @@ namespace PencilCase.Sim.Tests
             const int runs = 5; var hurt = new float[7]; var cmd = new PlayerCommand[4];
             for (uint seed = 1; seed <= runs; seed++)
             {
-                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed, false, level); sim.Join(0);
+                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed, false, firstLevel: level); sim.Join(0); sim.Begin();
                 for (var t = 0; t < 60 * 60 * 12 && sim.Phase != GamePhase.Results; t++)
                 {
                     cmd[0] = Bots.OnlyMash(sim, sim.Slots[0], t); var fight = Math.Min(6, sim.Stage.ArenaIndex); sim.Tick(cmd);

@@ -161,7 +161,9 @@ namespace PencilCase.EditorTools
                 var align = path.Contains("/Heroes/") ? SpriteAlignment.BottomCenter : file == "Foot" || file == "Claw" ? SpriteAlignment.Custom : SpriteAlignment.Center;
                 var pivot = file == "Foot" ? new Vector2(0.79f, 0.94f) : file == "Claw" ? new Vector2(0.78f, 0.97f) : new Vector2(0.5f, 0.5f);
                 var border = file == "Danger" ? new Vector4(40, 40, 40, 40) : Vector4.zero;
-                var done = imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Single && s.spriteAlignment == (int)align &&
+                var times = file.EndsWith("When"); // Not a picture but numbers, so nothing may touch them up.
+                var fine = imp.GetPlatformTextureSettings("Standalone"); // 16 bits, or a line would appear in chunks.
+                var done = (!times || !imp.sRGBTexture && fine.overridden && fine.format == TextureImporterFormat.R16) && imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Single && s.spriteAlignment == (int)align &&
                            s.spriteBorder == border && (align != SpriteAlignment.Custom || s.spritePivot == pivot) &&
                            s.wrapMode == TextureWrapMode.Clamp;
                 if (done) continue;
@@ -169,6 +171,7 @@ namespace PencilCase.EditorTools
                 s.spritePixelsPerUnit = 100; s.mipmapEnabled = true; s.alphaIsTransparency = true;
                 s.spriteMeshType = SpriteMeshType.FullRect; s.wrapMode = TextureWrapMode.Clamp;
                 s.spriteAlignment = (int)align; s.spritePivot = pivot; s.spriteBorder = border;
+                if (times) { s.sRGBTexture = false; s.mipmapEnabled = false; s.alphaIsTransparency = false; imp.textureCompression = TextureImporterCompression.Uncompressed; fine.overridden = true; fine.format = TextureImporterFormat.R16; imp.SetPlatformTextureSettings(fine); }
                 imp.SetTextureSettings(s);
                 imp.SaveAndReimport();
                 Notes.Add("Imported " + Path.GetFileName(path));
@@ -288,6 +291,7 @@ namespace PencilCase.EditorTools
                 var n = i; var hero = c.heroes[i];
                 if (hero == null) { Notes.Add("PROBLEM: hero slot " + (i + 1) + " in GameConfig is empty."); continue; }
                 if (hero.sprite == null) hero.sprite = Art("Heroes/" + files[i]);
+                if (hero.sticker == null) hero.sticker = Art("Results/" + files[i]);
                 if (hero.rig == null) hero.rig = Make(Root + "Config/Rigs/" + files[i] + ".asset", () => HeroRig(n));
                 EditorUtility.SetDirty(hero);
             }
@@ -315,6 +319,7 @@ namespace PencilCase.EditorTools
             a.puppet = a.puppet != null ? a.puppet : AssetDatabase.LoadAssetAtPath<Material>(Root + "Materials/Puppet.mat");
             a.limb = a.limb != null ? a.limb : Picture("Characters/Limb");
             DioramaSetup.Fill(a.diorama ??= new DioramaSet(), Notes);
+            FillIntro(a.intro ??= new IntroSet());
             Fill(ref a.square, "Effects/Square");
             Fill(ref a.landingRing, "Effects/LandingRing"); Fill(ref a.inkRing, "Effects/InkRing");
             Fill(ref a.whistleRing, "Effects/WhistleRing"); Fill(ref a.magnetArc, "Effects/MagnetArc");
@@ -329,8 +334,26 @@ namespace PencilCase.EditorTools
             Fill(ref a.barBack, "Hud/BarBack"); Fill(ref a.barFill, "Hud/BarFill"); Fill(ref a.barFrame, "Hud/BarFrame");
             Fill(ref a.goArrow, "Hud/GoArrow"); Fill(ref a.notePage, "Hud/Page");
             Fill(ref a.bossFill, "Hud/BossFill"); Fill(ref a.bossEmpty, "Hud/BossEmpty");
+            if (a.levelNames == null || a.levelNames.Length == 0 || a.levelNames.Any(x => x == null)) a.levelNames = new[] { Art("Results/LevelOne"), Art("Results/LevelTwo") };
+            Fill(ref a.levelClear, "Results/Clear"); Fill(ref a.ruler, "Results/Ruler"); Fill(ref a.scoreCard, "Results/ScoreCard"); Fill(ref a.scoreCardEdge, "Results/ScoreCardEdge");
+            Fill(ref a.burst, "Results/Burst"); Fill(ref a.ribbon, "Results/Ribbon");
             Fill(ref a.logoTop, "Title/LogoTop"); Fill(ref a.logoBig, "Title/LogoBig");
-            Fill(ref a.buttonA, "Title/ButtonA"); Fill(ref a.buttonY, "Title/ButtonY");
+            Fill(ref a.buttonA, "Title/ButtonA"); Fill(ref a.buttonB, "Title/ButtonB"); Fill(ref a.buttonX, "Title/ButtonX"); Fill(ref a.startCard, "Hud/StartCard"); Fill(ref a.buttonY, "Title/ButtonY");
+            Fill(ref a.playerCard, "Hud/PlayerCard"); Fill(ref a.playerCardEdge, "Hud/PlayerCardEdge");
+            Fill(ref a.playerFace, "Hud/PlayerFace"); Fill(ref a.captainCard, "Hud/CaptainCard"); Fill(ref a.zoneCard, "Hud/ZoneCard"); Fill(ref a.levelCard, "Hud/LevelCard");
+            Fill(ref a.cardPaused, "Hud/CardPaused"); Fill(ref a.cardHelp, "Hud/CardHelp"); Fill(ref a.cardOops, "Hud/CardOops");
+            Fill(ref a.cardLost, "Hud/CardLost"); Fill(ref a.cardNobody, "Hud/CardNobody"); Fill(ref a.controlsPage, "Hud/ControlsPage");
+            Fill(ref a.pickPanel, "Hud/PickPanel"); Fill(ref a.pickBase, "Hud/PickBase"); Fill(ref a.pickFrame, "Hud/PickFrame");
+            Fill(ref a.pickRim, "Hud/PickRim"); Fill(ref a.pickSketch, "Hud/PickSketch"); Fill(ref a.pickArrow, "Hud/PickArrow");
+            Fill(ref a.pickHeading, "Hud/PickHeading"); Fill(ref a.pickReady, "Hud/PickReady"); Fill(ref a.pickReadyRim, "Hud/PickReadyRim");
+            Fill(ref a.pickStart, "Hud/PickStart"); Fill(ref a.pickKey, "Hud/PickKey"); Fill(ref a.pickKeyWide, "Hud/PickKeyWide");
+            if (a.pickStars == null || a.pickStars.Length == 0 || a.pickStars.Any(x => x == null))
+                a.pickStars = new[] { Art("Hud/PickStar1"), Art("Hud/PickStar2"), Art("Hud/PickStar3") };
+            if (a.pickStarsEmpty == null || a.pickStarsEmpty.Length == 0 || a.pickStarsEmpty.Any(x => x == null))
+                a.pickStarsEmpty = new[] { Art("Hud/PickStarEmpty1"), Art("Hud/PickStarEmpty2"), Art("Hud/PickStarEmpty3") };
+            if (a.letters == null) a.letters = AssetDatabase.LoadAssetAtPath<Font>(Root + "Fonts/PencilCaseCrayon.ttf");
+            if (a.letters == null) Notes.Add("PROBLEM: missing font PencilCaseCrayon");
+            Fill(ref a.skipRing, "Hud/SkipRing"); Fill(ref a.skipKey, "Hud/SkipKey");
             EditorUtility.SetDirty(c);
         }
 
@@ -345,6 +368,20 @@ namespace PencilCase.EditorTools
                 case EnemyKind.HallMonitor: return "THE HALL MONITOR";
                 default: return "";
             }
+        }
+
+        /// <summary>What Tools/Art/intro makes for the opening scene.</summary>
+        private static void FillIntro(IntroSet n)
+        {
+            if (n.wizard == null) n.wizard = Make(Root + "Config/Rigs/Wizard.asset", () => RigDefaults.Wizard(Picture));
+            if (n.doodle == null) n.doodle = Make(Root + "Config/Rigs/Doodle.asset", () => RigDefaults.Doodle(Picture));
+            void Pic(ref Texture2D slot, string name) { if (slot == null) slot = Picture("Intro/" + name); }
+            Pic(ref n.wizardPage, "WizardPage"); Pic(ref n.wizardWhen, "WizardWhen"); Pic(ref n.doodlePage, "DoodlePage"); Pic(ref n.scribble, "Scribble"); Pic(ref n.scribbleWhen, "ScribbleWhen");
+            Pic(ref n.hand, "Hand"); Pic(ref n.handPalm, "HandPalm"); Pic(ref n.handThumb, "HandThumb"); Pic(ref n.handIndex, "HandIndex"); Pic(ref n.pencilShadow, "PencilShadow"); Pic(ref n.handShadow, "HandShadow"); Pic(ref n.wizardGap, "WizardGap"); Pic(ref n.doodleGap, "DoodleGap");
+            Pic(ref n.wizardLaughs, "WizardLaugh"); Pic(ref n.pencilTaken, "PencilTaken"); Pic(ref n.glow, "Glow"); Pic(ref n.bolt, "Bolt");
+            if (n.children == null || n.children.Length == 0 || n.children.Any(x => x == null)) n.children = new[] { Picture("Intro/Child1"), Picture("Intro/Child2"), Picture("Intro/Child3") };
+            if (n.strokes == null) n.strokes = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "Art/Intro/Strokes.json");
+            if (n.page == null) n.page = Make(Root + "Materials/Page.mat", () => new Material(LoadShader("Page")));
         }
 
         private static AudioClip Clip(string name)
@@ -369,11 +406,12 @@ namespace PencilCase.EditorTools
             if (s.stageMusic == null) s.stageMusic = Clip("FightMusic");
             if (s.bossMusic == null) s.bossMusic = Clip("BossMusic");
             if (s.victoryMusic == null) s.victoryMusic = Clip("VictoryMusic");
+            if (s.introMusic == null) s.introMusic = Clip("IntroMusic");
             foreach (var d in SoundDefaults.All())
             {
                 if (s.Find(d.cue) != null) continue;
                 var n = d.name;
-                var takes = d.cue == Cue.Swing || d.cue == Cue.HitLight ? new[] { n + "1", n + "2", n + "3" } : new[] { n };
+                var takes = d.cue == Cue.Swing || d.cue == Cue.HitLight || d.cue == Cue.Stroke ? new[] { n + "1", n + "2", n + "3" } : new[] { n };
                 d.clips = takes.Select(t => Clip("Sfx/" + t)).ToArray();
                 if (!d.clips.Contains(null)) s.cues = s.cues.Append(d).ToArray(); // Otherwise the next run tries again.
             }
