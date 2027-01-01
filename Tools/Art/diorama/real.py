@@ -27,11 +27,11 @@ def cm(x):
 
 
 SIZES = {  # In centimetres: what a ruler would say.
-    "pencil": (19, 1.3), "crayon": (9.2, 1.1), "marker": (14, 1.5), "brush": (18, 0.7), "chalk": (8, 1.0),
+    "pencil": (19, 0.8), "crayon": (9.2, 1.1), "marker": (14, 1.5), "brush": (18, 0.7), "chalk": (8, 1.0),
     "eraser": (6.5, 2.8, 1.25), "toy block": (5, 5, 5), "ruler": (31, 3.4, 0.4), "crayon box": (10.5, 7.5, 2.6),
     "storybook": (21, 15, 2.2), "textbook": (26.5, 18.5, 3), "dictionary": (22, 15.5, 3.25), "notepad": (25.5, 18.2, 1.3), "sketchbook": (21, 15, 2.0),
-    "paint pot": (4.2, 4.6), "jam jar": (6.5, 8.5), "plant pot": (6.4, 5.4), "paperclip": (4.6, 1.3), "lunchbox": (15.5, 11, 7),
-    "tape": (5.2, 1.9), "paint tray": (24, 12, 1.6), "pencil case": (15, 6, 6.5),
+    "paint pot": (4.2, 4.6), "jam jar": (6.5, 8.5), "plant pot": (6.4, 5.4), "paperclip": (4.6, 1.3), "lunchbox": (23.5, 16.5, 7),
+    "tape": (5.2, 1.9), "paint tray": (24, 12, 1.6), "pencil case": (21, 7, 6.5),
     # Level 2. Heroes are 10 cm tall, so most of these reach far beyond the edge of the screen, and that is how it should look.
     # Width, depth, height as they usually stand or lie.
     "pavement chalk": (10, 2.5), "felt eraser": (12.5, 5, 3.5), "chalk box": (10.5, 7.5, 6.7), "yardstick": (91.4, 2.9, 0.5), "ruler mark": (2.54,), "door post": (9, 2, 210),
@@ -333,13 +333,13 @@ def at(objects, x=0, y=0, z=0, turn=0.0, tilt=0.0, roll=0.0):
     return move(objects, (x, y, z), turn, tilt, roll)
 
 
-def pencil(color="#e2a32c", length=None, tip="#2c2a2c", eraser=True, thick=None):
+def pencil(color="#e2a32c", length=None, tip="#2c2a2c", eraser=True, thick=None, metal=1.4):
     """Lies along X on Z = 0, its point to the right, its middle at the origin."""
     long, d = size("pencil")
     d = thick or d
     long, r = length or long, d / 2
-    x0, n, flat, slope, thin = -long / 2, 72, math.sqrt(0.75), 0.24, 0.026
-    start = x0 + (d * 1.2 if eraser else 0)
+    x0, n, flat, slope, thin, e = -long / 2, 72, math.sqrt(0.75), 0.24, 0.020, d * metal  # e: the ring and the rubber are measured in this.
+    start = x0 + (e * 1.2 if eraser else 0)
     turn = [i / n * math.tau for i in range(n)]
     six = [min(r * flat / math.cos((t % (math.pi / 3)) - math.pi / 6), r * 0.985) for t in turn]  # Edges are a little round.
     ring = lambda q, x: [(x(i) if callable(x) else x, math.cos(t) * q(i), r * flat + math.sin(t) * q(i)) for i, t in enumerate(turn)]
@@ -351,9 +351,9 @@ def pencil(color="#e2a32c", length=None, tip="#2c2a2c", eraser=True, thick=None)
     out = [mesh("Shaft", body, sides[:2 * n] + [tuple(range(n))], painted(color, 0.34), smooth=False), mesh("Wood", wood, sides[:n], veneer("#d8ae7c", 0, 1.0)),
            mesh("Lead", core, sides[:2 * n], Mat("Lead" + tip, tip, "Satin", 0.5).mottle(0.1, 20))]
     if eraser:
-        band = [(r * 0.98, 0), (r * 1.04, 0.01), (r * 1.04, d * .28), (r * 0.98, d * .31), (r * 1.05, d * .36), (r * 1.05, d * .42), (r * .98, d * .46), (r * 1.05, d * .51), (r * 1.05, d * .9), (r * .98, d * .94), (r * 1.05, d * .99), (r * 1.05, d * 1.05), (r * 0.98, d * 1.1), (r * 1.04, d * 1.15), (r * 1.02, d * 1.25)]
-        out += move([lathe(band, steel("#c4c1b8", 0.3), sides=36)], (x0 + d * 0.7, 0, r * 0.87), roll=90)
-        rub = [(0, 0), (r * 0.7, 0.005), (r * 0.9, d * 0.08), (r * 0.95, d * 0.2), (r * 0.95, d * 0.8)]
+        band = [(r * 0.98, 0), (r * 1.04, 0.01), (r * 1.04, e * .28), (r * 0.98, e * .31), (r * 1.05, e * .36), (r * 1.05, e * .42), (r * .98, e * .46), (r * 1.05, e * .51), (r * 1.05, e * .9), (r * .98, e * .94), (r * 1.05, e * .99), (r * 1.05, e * 1.05), (r * 0.98, e * 1.1), (r * 1.04, e * 1.15), (r * 1.02, e * 1.25)]
+        out += move([lathe(band, steel("#c4c1b8", 0.3), sides=36)], (x0 + e * 0.7, 0, r * 0.87), roll=90)
+        rub = [(0, 0), (r * 0.7, 0.005), (r * 0.9, e * 0.08), (r * 0.95, e * 0.2), (r * 0.95, e * 0.8)]
         out += move([lathe(rub, rubber("#d9808a"), sides=36)], (x0, 0, r * 0.87), roll=90)
     return out
 

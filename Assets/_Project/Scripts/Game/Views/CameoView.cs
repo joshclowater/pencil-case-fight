@@ -119,10 +119,12 @@ namespace PencilCase.Game.Views
         private void Carry(Vector3 at)
         {
             var bob = Mathf.Abs(Mathf.Sin(Time.time * 11f)) * 0.2f;
-            var held = at + new Vector3(2.1f, 1.05f + bob, -0.02f);
-            _treasure.Place(held - Vector3.up * (_look.treasureSize.y * 0.5f), Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 14f) * 7f - 8f), Vector3.one);
+            // Held by its end, in front of the flat villain. Something long rocks less, for its ends are far out.
+            var size = _look.treasureSize; var swing = Mathf.Min(7f, 19f / size.x);
+            var held = at + new Vector3(Mathf.Max(2.1f, 0.65f + size.x * 0.5f), 0.5f + bob, -0.17f * size.x);
+            _treasure.Place(held, Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 14f) * swing - swing - 0.5f), Vector3.one);
             _treasure.Order = ViewMap.Order(at.z) + 4;
-            StandIn.Flat(_treasureShadow, new Vector3(held.x, _terrain.Floor(held.x, at.z), at.z), 1.7f, 0.8f);
+            StandIn.Flat(_treasureShadow, new Vector3(held.x, _terrain.Floor(held.x, held.z), held.z), Mathf.Max(1.7f, size.x * 0.6f), Mathf.Max(0.8f, size.x * 0.25f));
             _treasureShadow.sortingOrder = ViewMap.OnFloor(_terrain, _treasureShadow.transform.position, ViewMap.ShadowOrder);
         }
 

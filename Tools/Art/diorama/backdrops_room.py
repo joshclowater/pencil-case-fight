@@ -1,8 +1,9 @@
 """The far walls of zone 2 (Cubby), zone 3 (Sill) and zone 4 (ArtTable), rendered from real little scenes.
 
 blender -b --factory-startup -P backdrops_room.py -- Cubby                   the finished picture into Backdrops/
-blender -b --factory-startup -P backdrops_room.py -- Cubby look.png 24 16    a look: pixels per unit, samples, and if
+blender -b --factory-startup -P backdrops_room.py -- Cubby look.jpg 24 16    a look: pixels per unit, samples, and if
                                                                              wanted the left and right edge in units
+One unit is five centimetres, as everywhere, and everything has the size that it has in a real classroom.
 The pictures in drawings/room come from drawings_room.py. X starts at 0 on the left edge of the picture. The wall or shelf
 stands on Z = 0 at Y = 0, which is 3.5 units above the bottom of the picture; the camera looks down 30 degrees.
 """
@@ -19,10 +20,13 @@ from mathutils.geometry import delaunay_2d_cdt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit  # noqa: E402
+import real  # noqa: E402
+import things_cubby as things  # noqa: E402
 from kit import Mat, lathe, mesh, plain, wire  # noqa: E402
 
 DRAWINGS = Path(__file__).resolve().parent / "drawings/room"
 HIGH, LINE = 12.5, 3.5
+ZONE = 46  # Where the cubby begins in the level.
 WAX = {"red": "#c9483f", "orange": "#dd8640", "yellow": "#e6bd4d", "green": "#6c9c58", "blue": "#5079b0", "purple": "#8a68a6", "pink": "#d57c92", "teal": "#4c9690", "brown": "#8c6248", "sky": "#86b2cf"}
 
 
@@ -110,12 +114,15 @@ def milky(name="Milky", color="#f1ede4", alpha=0.17, edge=0.62, rough=0.28):
     return m
 
 
-def picture(name, rough=0.85):
-    """A sheet with one of the drawings on it."""
+def picture(name, rough=0.85, pale=0.0):
+    """A sheet with one of the drawings on it. pale: how far its colours have faded, for the calmer they are, the better the characters in front of them stand out."""
     m = Mat(name, "#ffffff", "Matte", rough)
     t = m.node("ShaderNodeTexImage")
     t.image = bpy.data.images.load(str(DRAWINGS / (name + ".jpg")), check_existing=True)
-    m.paint(t.outputs["Color"])
+    old = m.node("ShaderNodeMix", data_type="RGBA")
+    old.inputs[0].default_value, old.inputs[7].default_value = pale, (*kit.srgb("#eee3cf"), 1)
+    m.link(t.outputs["Color"], old.inputs[6])
+    m.paint(old.outputs[2])
     m.b.inputs["Specular IOR Level"].default_value = 0.2
     m.size = t.image.size[:]
     return m.bump(m.noise((1, 1, 1), 1.6, 3), 0.25, 0.06)
@@ -153,7 +160,7 @@ def rrect(w, d, r, n=6):
 
 
 def smooth(points, n=8):
-    """A smooth closed outline through a few points."""
+    """A smooth closed outline through a few points. Level 2 uses it, in hall_hooks.py."""
     p = np.asarray(points, float)
     q = np.vstack([p[-1:], p, p[:2]])
     t = np.linspace(0, 1, n, endpoint=False)[:, None]
@@ -188,14 +195,6 @@ def tube(points, thick, mat, resolution=4):
     return wire(points, thick, mat, resolution=resolution)
 
 
-def stitches(path, mat, thick=0.012, dash=0.09, gap=0.06):
-    """Sewing thread along a line of points."""
-    p = np.asarray(path, float)
-    d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
-    on = lambda s: tuple(np.interp(s, d, p[:, i]) for i in range(3))  # noqa: E731
-    return [tube([on(s), on(s + dash / 2), on(s + dash)], thick, mat, 1) for s in np.arange(0, d[-1] - dash, dash + gap)]
-
-
 def proto(objects):
     """Melts parts into one shape that can be put down many times."""
     o = kit.join(objects, "Proto")
@@ -225,7 +224,6 @@ class Shop:
         self.label = plain("Label", "#f1e8d3", "Matte", 0.05)
         self.milky = milky()
         self.rim = milky("Rim", "#f4f0e8", 0.5, 0.85, 0.3)
-        self.paper = kit.pages()
         self.steel = kit.metal("Steel", "#c4beb2", 0.35)
 
     def keep(self, key, build):
@@ -240,66 +238,71 @@ class Shop:
         return self.made[key]
 
     def crayon(self, color, worn=0):
-        """A chunky crayon, 3 high: wax with a paper sleeve and two dark bands."""
-        def build():
-            wax = Mat("Wax " + color, WAX[color], "Satin", 0.42).mottle(0.12, 5)
-            pale = tuple(c * 0.66 + g * 0.34 for c, g in zip([int(WAX[color][i:i + 2], 16) / 255 for i in (1, 3, 5)], (0.95, 0.90, 0.80)))
-            sleeve = Mat("Sleeve " + color, pale, "Matte").mottle(0.1, 6)
-            band = Mat("Band " + color, tuple(c * 0.42 for c in pale), "Matte")
-            top = (2.72, 2.84, 2.95)[worn]
-            parts = [lathe([(0, 0), (0.23, 0), (0.255, 0.03), (0.255, 2.56), (0.247, 2.58), (0.155, top), (0.148, top + 0.03), (0.13, top + 0.045), (0, top + 0.05)], wax, sides=28),
-                     lathe([(0.255, 0.16), (0.272, 0.165), (0.272, 2.52), (0.255, 2.525)], sleeve, sides=28)]
-            for z in (0.3, 0.42, 2.26, 2.38):
-                parts.append(lathe([(0.272, z), (0.2755, z + 0.004), (0.2755, z + 0.056), (0.272, z + 0.06)], band, sides=28))
-            return parts
-        return self.keep(("crayon", color, worn), build)
+        """The same crayon as in every box of the level, 9.2 long and 1.1 thick, lying along X. Worn ones are shorter, never thinner."""
+        return self.keep(("crayon", color, worn), lambda: real.crayon(WAX[color], real.cm((9.2, 8.1, 6.2)[worn])))
 
     def jar(self, color, tall=1.5):
-        """A paint jar with a white ribbed lid and a label with a dab of its colour."""
+        """A paint jar, 6.2 across, with a white lid of 90 fine ribs and a printed label with a dab of its colour."""
         def build():
             body = Mat("Paint " + color, WAX[color], "Gloss", 0.2).mottle(0.06, 3)
             r = 0.62
-            lid = [[((r * 1.0 + 0.026 * (i // 2 % 2) - in_) * math.cos(i / 96 * math.tau), (r * 1.0 + 0.026 * (i // 2 % 2) - in_) * math.sin(i / 96 * math.tau), tall + z) for i in range(96)]
-                   for z, in_ in ((-0.03, 0.02), (0, 0), (0.3, 0.0), (0.35, 0.03), (0.37, 0.09), (0.35, 0.13), (0.35, 0.5))]
+            lid = [[((r + 0.010 + rib * math.cos(i / 4 * math.tau) - in_) * math.cos(i / 360 * math.tau), (r + 0.010 + rib * math.cos(i / 4 * math.tau) - in_) * math.sin(i / 360 * math.tau), tall + z) for i in range(360)]
+                   for z, in_, rib in ((-0.03, 0.02, 0), (-0.01, 0, 0), (0.02, 0, 0.008), (0.29, 0, 0.008), (0.32, 0.004, 0), (0.35, 0.03, 0), (0.37, 0.09, 0), (0.35, 0.13, 0), (0.35, 0.5, 0))]
             parts = [lathe([(0, 0), (r * 0.9, 0), (r * 0.98, 0.04), (r, 0.12), (r, tall - 0.24), (r * 0.94, tall - 0.12), (r * 0.86, tall - 0.06), (r * 0.86, tall)], body),
                      loft(lid, self.white, cap1=True)]
             arc = lambda rr, a0, a1, z: [(rr * math.sin(a), -rr * math.cos(a), z) for a in np.linspace(a0, a1, 30)]  # noqa: E731
             parts.append(loft([arc(r + 0.008, -1.25, 1.25, 0.26), arc(r + 0.008, -1.25, 1.25, tall - 0.34)], self.label, closed=False))
-            blob = [(0.23 * (1 + 0.16 * math.sin(3 * a + 1)) * math.cos(a), 0.23 * (1 + 0.16 * math.sin(4 * a)) * math.sin(a)) for a in np.linspace(0, math.tau, 30, endpoint=False)]
-            z = 0.26 + (tall - 0.6) / 2
+            blob = [(0.20 * (1 + 0.16 * math.sin(3 * a + 1)) * math.cos(a), 0.20 * (1 + 0.16 * math.sin(4 * a)) * math.sin(a)) for a in np.linspace(0, math.tau, 30, endpoint=False)]
+            z = 0.25 + (tall - 0.6) / 2
             parts.append(loft([[((r + 0.013) * math.sin(k * x / r), -(r + 0.013) * math.cos(k * x / r), z + k * y) for x, y in blob] for k in (1, 0.75, 0.5, 0.25, 0.02)], body))
+            for words, high, up in (("PAINT", 0.11, tall - 0.45), ("washable  250 ml", 0.045, 0.32)):
+                o = things._finer(things.letters(words, high, self.ink, "Futura.ttc"))
+                for p in o.data.vertices:
+                    p.co = ((r + 0.011) * math.sin(p.co.x / r), -(r + 0.011) * math.cos(p.co.x / r), up + p.co.y)
+                parts.append(o)
             return parts
         return self.keep(("jar", color, tall), build)
 
-    def bin(self, w=3.0, d=1.9, h=1.9):
-        """A milky plastic tub with a lip."""
+    def bin(self, w, d, h):
+        """A milky plastic box with a lip."""
         def build():
             ring = lambda k, z, more=0.0: [(x, y, z) for x, y in rrect(w * k + more, d * k + more, 0.26)]  # noqa: E731
-            wall = loft([ring(0.85, 0), ring(0.87, 0.02), ring(0.965, h - 0.32), ring(0.975, h - 0.30), ring(0.985, h - 0.04)], self.milky, cap0=True)
-            lip = loft([ring(0.985, h - 0.05), ring(0.985, h, 0.02), ring(0.985, h + 0.02, 0.06), ring(0.985, h + 0.015, 0.2), ring(0.985, h - 0.02, 0.24), ring(0.985, h - 0.14, 0.24)], self.rim)
+            wall = loft([ring(0.90, 0), ring(0.91, 0.02), ring(0.975, h - 0.22), ring(0.98, h - 0.20), ring(0.985, h - 0.04)], self.milky, cap0=True)
+            lip = loft([ring(0.985, h - 0.05), ring(0.985, h, 0.02), ring(0.985, h + 0.02, 0.05), ring(0.985, h + 0.015, 0.17), ring(0.985, h - 0.02, 0.2), ring(0.985, h - 0.11, 0.2)], self.rim)
             return [wall, lip]
         return self.keep(("bin", w, d, h), build)
 
-    def book(self, w, d, h, color):
-        """Stands upright with a rounded spine to the front and two gold lines."""
+    def book(self, w, d, h, color, title="", mark=""):
+        """Stands upright, its rounded spine to the front with two gold lines at each end. mark: the sticker of the school library."""
         def build():
-            cover, gold = kit.cloth("Cloth " + color, WAX.get(color, color)), self.mat("#cfa65a", "Satin")
-            out = [box(-w / 2, -w / 2 + 0.05, 0.06, d, 0, h, cover, 0.015), box(w / 2 - 0.05, w / 2, 0.06, d, 0, h, cover, 0.015),
-                   box(-w / 2 + 0.03, w / 2 - 0.03, 0.08, d - 0.05, 0.05, h - 0.07, self.paper, 0)]
-            arc = [(w / 2 * math.sin(a), 0.09 - 0.12 * math.cos(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, 14)] + [(w / 2 - 0.05, 0.1), (-w / 2 + 0.05, 0.1)]
+            cover, gold = real.linen(WAX.get(color, color)), self.mat("#cfa65a", "Satin")
+            out = [box(-w / 2, -w / 2 + 0.045, 0.06, d, 0, h, cover, 0.012), box(w / 2 - 0.045, w / 2, 0.06, d, 0, h, cover, 0.012),
+                   box(-w / 2 + 0.03, w / 2 - 0.03, 0.08, d - 0.06, 0.06, h - 0.07, real.sheets(axis="Z"), 0)]
+            bow = min(0.12, w * 0.3)
+            arc = [(w / 2 * math.sin(a), 0.09 - bow * math.cos(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, 14)] + [(w / 2 - 0.045, 0.1), (-w / 2 + 0.045, 0.1)]
             out.append(loft([[(x, y, z) for x, y in arc] for z in (0, h)], cover, True, True))
-            for z in (0.3, 0.38, h - 0.45, h - 0.37):
-                a = [(x * 1.01, y - 0.004) for x, y in arc[:14]]
-                out.append(loft([[(x, y, z) for x, y in a], [(x, y, z + 0.035) for x, y in a]], gold, closed=False))
+            band = lambda z, high, m, lift=0.004: out.append(loft([[(x * 1.01, y - lift, q) for x, y in arc[:14]] for q in (z, z + high)], m, closed=False))  # noqa: E731
+            for z in (0.2, 0.27, h - 0.31, h - 0.24):
+                band(z, 0.03, gold)
+            if mark:  # 3.2 high, a little under 4 above the foot of the book, as librarians glue them.
+                foot = 0.66 + 0.2 * (h % 1)
+                band(foot, 0.64, self.label, 0.006)
+                out.extend(kit.text(words, 0.13, self.ink, (0, 0.09 - bow - 0.008, foot + z), font="Arial Bold.ttf", depth=0.002) for words, z in ((mark[:1], 0.45), (mark[1:], 0.22)))
+            if title:
+                high = min(w * 0.62, 0.24)
+                o = kit.text(title, high, gold, (0, 0, 0), font="Georgia Bold.ttf", depth=0.003, turn=-90)
+                top = max(p.co.z for p in o.data.vertices)
+                kit.move(o, (0, 0.09 - bow - 0.003, h - 0.55 - top if not mark else foot + 0.85 - min(p.co.z for p in o.data.vertices)))
+                out.append(o)
             return out
-        return self.keep(("book", w, d, h, color), build)
+        return self.keep(("book", w, d, h, color, title, mark), build)
 
-    def tub(self, color, r=0.75, h=1.5):
-        """A plain coloured beaker."""
-        return self.keep(("tub", color, r, h), lambda: [lathe([(0, 0), (r * 0.8, 0), (r * 0.84, 0.05), (r, h - 0.06), (r * 1.05, h - 0.05), (r * 1.05, h), (r * 0.96, h), (r * 0.8, 0.1), (0, 0.1)], self.mat(color, "Satin", 0.05))])
+    def tub(self, color, r=0.75, h=1.9):
+        """A plain coloured beaker for pencils, 7.5 across and 9.5 high."""
+        return self.keep(("tub", color, r, h), lambda: [lathe([(0, 0), (r * 0.84, 0), (r * 0.87, 0.04), (r * 0.97, h - 0.10), (r, h - 0.09), (r, h), (r * 0.94, h), (r * 0.84, 0.06), (0, 0.06)], self.mat(color, "Satin", 0.05))])
 
-    def block(self, letter, color, s=0.9):
-        """A wooden alphabet block with a coloured frame."""
+    def block(self, letter, color, s=0.95):
+        """A wooden alphabet block with a coloured frame, not quite 5 wide."""
         def build():
             w, c = oak("Block", "#e2bd84", "#c4935a", "X", 0.6), self.mat(color, "Matte")
             h, e, t = s / 2, 0.09 * s, 0.012
@@ -311,176 +314,131 @@ class Shop:
             return out
         return self.keep(("block", letter, color, s), build)
 
-    def basket(self, w=2.8, d=1.8, h=1.7):
-        """Really woven: rods that go in front of and behind the uprights by turns."""
+    def basket(self, w=5.6, d=3.8, h=3.0):
+        """Really woven: canes half a centimetre thick that go in front of and behind the uprights by turns."""
         def build():
             cane, dark = Mat("Cane", "#c99c62", "Satin", 0.6).mottle(0.28, 5), Mat("Cane 2", "#ad7e48", "Satin", 0.6).mottle(0.25, 5)
-            out, posts = [], 34
+            out, posts, step = [], 56, 0.112
             p = np.array(rrect(1, d / w, 0.12, 8) + rrect(1, d / w, 0.12, 8)[:1])
             s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
             at = lambda u, k: np.array([np.interp(u % 1 * s[-1], s, p[:, i]) for i in (0, 1)]) * k  # noqa: E731
-            rows = int(h / 0.125)
-            for row in range(rows):
-                z = 0.07 + row * 0.125
-                k = w * (0.82 + 0.18 * z / h)
-                ring = []
-                for i in range(posts * 4):
-                    u = i / posts / 4
-                    q = at(u, k)
-                    q = q * (1 + 0.026 * math.cos(math.pi * (i / 4 * 2 / 2 + row)))
-                    ring.append((q[0], q[1], z))
-                out.append(wire(ring, 0.062, cane if row % 3 else dark, closed=True, resolution=2))
+            for row in range(int(h / step)):
+                z = 0.06 + row * step
+                k = w * (0.84 + 0.16 * z / h)
+                ring = [(*(at(i / posts / 4, k) * (1 + 0.072 / w * math.cos(math.pi * (i / 4 + row)))), z) for i in range(posts * 4)]
+                out.append(wire(ring, 0.054, cane if row % 3 else dark, closed=True, resolution=2))
             for i in range(posts):
-                a, b = at(i / posts, w * 0.82), at(i / posts, w)
+                a, b = at(i / posts, w * 0.84), at(i / posts, w)
                 out.append(wire([(*a, 0), (*((a + b) / 2), h / 2), (*b, h)], 0.045, dark, resolution=2))
-            for turn in (0, 1):
-                ring = [(*(at(i / 220, w * 1.005) * (1 + 0.018 * math.cos(i * math.tau / 11 + turn * math.pi))), h + 0.03 + 0.05 * math.sin(i * math.tau / 11 + turn * math.pi)) for i in range(220)]
+            for turn in (0, 1):  # Two thick canes twisted around each other are its rim.
+                ring = [(*(at(i / 400, w * 1.005) * (1 + 0.05 / w * math.cos(i * math.tau / 10 + turn * math.pi))), h + 0.03 + 0.05 * math.sin(i * math.tau / 10 + turn * math.pi)) for i in range(400)]
                 out.append(wire(ring, 0.07, cane, closed=True, resolution=1))
-            inside = loft([[(x * 0.94, y * 0.94, 0.05) for x, y in rrect(w * 0.82, d * 0.82, 0.3)], [(x * 0.94, y * 0.94, h) for x, y in rrect(w, d, 0.3)]], self.mat("#7d5631"), True)
+            inside = loft([[(x * 0.96, y * 0.95, 0.05) for x, y in rrect(w * 0.84, d * 0.84, 0.5)], [(x * 0.97, y * 0.96, h) for x, y in rrect(w, d, 0.6)]], self.mat("#7d5631"), True)
             return out + [inside]
         return self.keep(("basket", w, d, h), build)
 
-    def roll(self, color, r=0.26, h=3.0):
-        """A sheet of paper rolled up."""
+    def roll(self, color, r=0.35, h=6.0):
+        """A big sheet of paper rolled up, 3.5 across and as long as the sheet is wide."""
         def build():
             a = np.linspace(0, 3.3 * math.tau, 110)
             ring = [((r - 0.018 * t / math.tau) * math.cos(t), (r - 0.018 * t / math.tau) * math.sin(t)) for t in a]
             return [loft([[(x, y, z) for x, y in ring] for z in (0, h)], self.mat(color), closed=False)]
         return self.keep(("roll", color, r, h), build)
 
-    def yarn(self, color, r=0.62):
-        def build():
-            rng = random.Random(color)
-            m = self.mat(color, "Matte", 0.2)
-            out = [ball((0, 0, r), (r * 0.95,) * 3, m)]
-            for k in range(6):
-                turn = Euler((rng.uniform(0, 6), rng.uniform(0, 6), rng.uniform(0, 6))).to_matrix()
-                pts = []
-                for i in range(14 * 14):
-                    a, lat = i / 14 * math.tau, 0.95 * math.sin(i / (14 * 14) * math.pi * 2)
-                    pts.append(tuple(turn @ Vector((math.cos(a) * math.cos(lat * 0.55), math.sin(a) * math.cos(lat * 0.55), math.sin(lat * 0.55))) * r * (1 + 0.012 * k) + Vector((0, 0, r))))
-                out.append(wire(pts, 0.036, m, resolution=1))
-            return out
-        return self.keep(("yarn", color, r), build)
-
     # ---- one-offs ----
-    def fill_bin(self, x, y, z, how="jumble", seed=1, w=3.0, d=1.9, h=1.9, colors=None):
-        """A tub on a shelf with crayons lying about in it, or standing in it."""
-        rng = random.Random(seed)
+    def crayon_box(self, x, y, z, w=6.6, d=4.0, h=2.2, seed=1, count=420):
+        """A storage box of 33 x 20 x 11 heaped with crayons. Each one drops to the lowest of a few places and comes to rest on those below."""
         put(self.bin(w, d, h), (x, y, z))
-        colors = colors or list(WAX)[:7]
-        if how in ("jumble", "both"):
-            for i in range(26):
-                level = i // 7
-                t = rng.uniform(-42, 42) + (180 if rng.random() < 0.5 else 0)
-                reach = 0.65 * abs(math.cos(math.radians(t)))
-                cx = rng.uniform(-1, 1) * max(0.05, w * 0.43 - reach)
-                cy = -d * 0.3 + (i % 7) / 6 * d * 0.6
-                roll = rng.uniform(-9, 9)
-                c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
-                put(self.crayon(rng.choice(colors), rng.randrange(3)), (x + cx - c * 0.65, y + cy * (1 - 0.8 * abs(s)) - s * 0.65, z + 0.17 + level * 0.23 + rng.uniform(0, 0.05)), turn=t, roll=90 - roll, size=0.44)
-        if how in ("stand", "both"):
-            n = len(colors) if how == "stand" else 4
-            for i, c in enumerate(colors[:n]):
-                u = (i + 0.5) / n * 2 - 1
-                put(self.crayon(c, i % 3), (x + u * w * 0.33 + rng.uniform(-0.05, 0.05), y + (0.32 if i % 2 else -0.12), z + 0.04), turn=rng.uniform(0, 360) * 0, tilt=rng.uniform(-7, 1), roll=u * 5 + rng.uniform(-4, 4), size=rng.uniform(0.93, 1.02))
+        rng, r, cell = random.Random(seed), real.size("crayon")[1] / 2, 0.04
+        floor = np.full((int(w / cell) + 1, int(d / cell) + 1), 0.03)
+        cells = lambda a, b: (np.clip(((a + w / 2) / cell).astype(int), 0, floor.shape[0] - 1), np.clip(((b + d / 2) / cell).astype(int), 0, floor.shape[1] - 1))  # noqa: E731
+        around = np.linspace(-0.9 * r, 0.9 * r, 5)[:, None]
+        for _ in range(count):
+            worn, best = rng.choice((0, 0, 0, 1, 1, 2)), None
+            half = real.cm((9.2, 8.1, 6.2)[worn]) / 2
+            t = np.linspace(-half, half, 33)
+            for _ in range(26):
+                a = math.radians(rng.gauss(0, 38) + 180 * rng.randrange(2))
+                c, s = math.cos(a), math.sin(a)
+                wide, deep = w * 0.49 - 0.12 - half * abs(c), d * 0.49 - 0.12 - half * abs(s)
+                px, py = rng.uniform(-wide, wide), rng.uniform(-deep, deep)
+                need = (floor[cells(px + t * c - around * s, py + t * s + around * c)] + np.sqrt(r * r - around ** 2)).max(0)
+                left, right = np.arange(16), np.arange(17, 33)
+                up = max(need[16], ((need[left][:, None] * t[right] - need[right] * t[left][:, None]) / (t[right] - t[left][:, None])).max())
+                slope = float(np.clip(0, ((need[right] - up) / t[right]).max(), ((up - need[left]) / -t[left]).min()))
+                lean = 0.04 * max(0, 1 - up / h)  # The walls come in towards the floor.
+                if abs(slope) < 0.6 and abs(px) < wide - w * lean and abs(py) < deep - d * lean and (best is None or up < best[0]):
+                    best = up, slope, px, py, a
+            if best is None or best[0] > h + 0.05 + 0.5 * (1 - (2 * best[2] / w) ** 2 - (2 * best[3] / d) ** 2):
+                continue
+            up, slope, px, py, a = best
+            c, s, t = math.cos(a), math.sin(a), np.linspace(-half, half, 90)
+            np.maximum.at(floor, cells(px + t * c - around * s, py + t * s + around * c), up + slope * t + np.sqrt(r * r - around ** 2))
+            put(self.crayon(rng.choice(list(WAX)), worn), (x + px, y + py, z + up - r), turn=math.degrees(a), roll=-math.degrees(math.atan(slope)))
 
-    def stack(self, x, y, z, w=2.5, d=1.7, seed=1, sheets=16, colors=("#e8b7b4", "#f0dca2", "#bcd3b0", "#aecbdc", "#cdbbdc", "#f0e8d6")):
-        """Folded coloured paper, not quite straight."""
-        rng = random.Random(seed)
-        for i in range(sheets):
-            t = rng.uniform(0.05, 0.11)
-            m = self.mat(rng.choice(colors))
-            fold = loft([[(-w / 2, d / 2, 0), (-w / 2, -d / 2 + t / 2, 0), (-w / 2, -d / 2, t * 0.25), (-w / 2, -d / 2, t * 0.7), (-w / 2, -d / 2 + t / 2, t * 0.96), (-w / 2, d / 2, t * 0.9)][::1],
-                         [(w / 2, d / 2, 0), (w / 2, -d / 2 + t / 2, 0), (w / 2, -d / 2, t * 0.25), (w / 2, -d / 2, t * 0.7), (w / 2, -d / 2 + t / 2, t * 0.96), (w / 2, d / 2, t * 0.9)]], m, True, True)
-            kit.move(fold, (x + rng.uniform(-0.07, 0.07), y + rng.uniform(-0.05, 0.05), z), turn=rng.uniform(-2.5, 2.5))
+    def stack(self, x, y, z, w=4.6, d=6.0, seed=1, colors=("#e8b7b4", "#f0dca2", "#bcd3b0", "#aecbdc", "#cdbbdc", "#f0e8d6", "#e3a98a")):
+        """Packs of coloured paper of 30 x 23, each a centimetre or less, not quite straight, with single sheets slipping out. Hands back its top."""
+        rng, last = random.Random(seed), None
+        for i in range(9):
+            t, color = rng.uniform(0.10, 0.19), rng.choice([c for c in colors if c != last]) if i < 8 else "#f0dca2"
+            last = color
+            dx, dy, turn = rng.uniform(-0.06, 0.06), rng.uniform(-0.06, 0.06), rng.uniform(-1.6, 1.6)
+            kit.move(box(-w / 2, w / 2, -d / 2, d / 2, 0, t, real.sheets(color, real.shade(color, -0.28)), 0.006), (x + dx, y + dy, z), turn=turn)
             z += t
+            top = real.paper(color if i % 3 or i == 8 else rng.choice(colors))  # The sheet on top of it is a little askew.
+            kit.move(box(-w / 2 - 0.03, w / 2 + 0.03, -d / 2 - 0.03, d / 2 + 0.03, 0, 0.008, top, 0), (x + dx + rng.uniform(-0.03, 0.03), y + dy + rng.uniform(-0.06, 0.02), z), turn=turn + rng.uniform(-0.9, 0.9))
+            z += 0.009
         return z
 
-    def backpack(self, x, y, z, size=1.0):
-        """Denim, with a felt star, a front pocket with a zip, piping and a loop on top."""
-        denim, dark = kit.cloth("Denim", "#5c7da6", 90, amount=0.24), kit.cloth("Denim dark", "#3f5a80", 90, amount=0.2)
-        denim.bump(denim.noise((1, 1, 1), 2.2, 3), 0.35, 0.12)
-        felt, thread, brass = Mat("Felt", "#e2b34d", "Matte").mottle(0.12, 7), self.mat("#d9b26a"), kit.metal("Brass", "#c79a55", 0.35)
-        body = smooth([(-1.32, 0.1), (0, 0.02), (1.32, 0.1), (1.46, 0.75), (1.34, 1.75), (1.05, 2.5), (0.5, 2.92), (0, 3.0), (-0.5, 2.92), (-1.05, 2.5), (-1.34, 1.75), (-1.46, 0.75)])
-        pocket = smooth([(-1.0, 0.16), (0, 0.1), (1.0, 0.16), (1.1, 0.6), (1.03, 1.12), (0.8, 1.3), (0, 1.34), (-0.8, 1.3), (-1.03, 1.12), (-1.1, 0.6)])
-        out = [pillow(body, 0.75, denim, 0.35, 5), pillow(body * (0.985, 0.985), -0.6, denim, 0.35, 5)]
-        out.append(wire([(a * 1.005, 0.33, b * 1.003) for a, b in body[::2]], 0.045, dark, closed=True, resolution=3))
-        out.append(pillow(pocket, 0.38, denim, -0.3, 5))
-        out.append(wire([(a, -0.36, b) for a, b in pocket[::2]], 0.03, dark, closed=True, resolution=3))
-        zip_ = [(u * 0.86, -0.69 + 0.10 * abs(u) ** 3, 1.0 - 0.05 * u * u) for u in np.linspace(-1, 1, 15)]
-        out += [tube([(a, b + 0.03, c) for a, b, c in zip_], 0.055, dark), tube([(a, b - 0.02, c) for a, b, c in zip_], 0.022, brass)]
-        out.append(box(-0.84, -0.72, -0.72, -0.67, 0.70, 0.99, brass, 0.02))
-        inner = body.mean(0) + (body - body.mean(0)) * 0.885
-        out += stitches([(a, -0.30 - 0.018, b) for a, b in inner if b > 1.4][::1], thread, 0.014)
-        inner = pocket.mean(0) + (pocket - pocket.mean(0)) * 0.86
-        out += stitches([(a, -0.628, b) for a, b in inner if b < 0.9], thread, 0.013)
-        star = [(a, b + 2.05) for a, b in star_outline(0.44, 0.52, 94)]
-        out.append(pillow(star, 0.06, felt, -0.385, 6))
-        out.append(tube([(-0.42, 0.4, 2.9), (-0.4, 0.4, 3.22), (0, 0.4, 3.36), (0.4, 0.4, 3.22), (0.42, 0.4, 2.9)], 0.075, dark))
-        for k in (-1, 1):
-            out.append(tube([(k * 1.0, 0.5, 2.5), (k * 1.62, 0.6, 1.7), (k * 1.66, 0.55, 0.7), (k * 1.3, 0.45, 0.2)], 0.09, dark))
-        put(proto(out), (x, y, z), turn=-7, size=size)
-
-    def teddy(self, x, y, z, size=1.0, turn=-8):
-        """A sitting bear with real fur, cloth pads and a bow tie."""
-        fur, pad, dark = Mat("Fur", "#c9965f", "Matte", 0.95).mottle(0.12, 4), kit.cloth("Pad", "#e3c597"), Mat("Button", "#2b211d", "Gloss", 0.15)
-        eggs = [((0, 0.1, 0.92), (0.78, 0.62, 0.92)), ((0, 0.0, 2.25), (0.72, 0.62, 0.64)), ((-0.56, 0.08, 2.78), (0.27, 0.15, 0.27)), ((0.56, 0.08, 2.78), (0.27, 0.15, 0.27)),
-                ((-0.55, -0.62, 0.3), (0.31, 0.68, 0.30)), ((0.55, -0.62, 0.3), (0.31, 0.68, 0.30)), ((-0.82, -0.18, 1.12), (0.24, 0.30, 0.56)), ((0.82, -0.18, 1.12), (0.24, 0.30, 0.56))]
-        out = [ball(a, r, fur) for a, r in eggs]
-        out += [ball((0, -0.52, 2.1), (0.33, 0.24, 0.25), pad), ball((-0.55, -1.27, 0.32), (0.21, 0.07, 0.21), pad), ball((0.55, -1.27, 0.32), (0.21, 0.07, 0.21), pad),
-                ball((-0.56, -0.05, 2.77), (0.16, 0.06, 0.16), pad), ball((0.56, -0.05, 2.77), (0.16, 0.06, 0.16), pad), ball((0, -0.75, 2.2), (0.11, 0.06, 0.075), dark)]
-        out += [ball((k * 0.27, -0.575, 2.4), (0.07, 0.05, 0.075), dark) for k in (-1, 1)]
-        out += [tube([(0, -0.775, 2.13), (0, -0.775, 2.05), (k * 0.09, -0.755, 1.98), (k * 0.17, -0.72, 2.03)], 0.016, dark) for k in (-1, 1)]
-        bow = self.mat("#7a9a72", "Satin")
-        out += [ball((k * 0.25, -0.60, 1.62), (0.25, 0.09, 0.15), bow) for k in (-1, 1)] + [ball((0, -0.65, 1.62), (0.085, 0.08, 0.09), bow)]
-        o = put(proto(out), (x, y, z), turn, size=size)
+    def teddy(self, x, y, z, turn=8):
+        """A plush bear of 30, lying on its tummy with its chin up, so that its face looks out of the shelf. The fur is about half a centimetre long."""
+        fur, pale, pad, dark = Mat("Fur", "#c9965f", "Matte", 0.95).mottle(0.12, 2.5), Mat("Muzzle", "#e2c49a", "Matte", 0.95).mottle(0.06, 3), kit.cloth("Pad", "#dcbc8c"), Mat("Button", "#2b211d", "Gloss", 0.15)
+        body = [((0, 2.0, 1.15), (1.35, 1.7, 1.1)), ((-1.2, 3.1, 0.5), (0.5, 1.0, 0.48)), ((1.2, 3.1, 0.5), (0.5, 1.0, 0.48)), ((-1.12, -0.72, 0.42), (0.42, 1.0, 0.40)), ((1.12, -0.78, 0.42), (0.42, 1.0, 0.40))]
+        head = [((0, -0.2, 1.6), (1.32, 1.12, 1.16)), ((-0.98, 0.05, 2.48), (0.46, 0.24, 0.46)), ((0.98, 0.05, 2.48), (0.46, 0.24, 0.46))]
+        nose = [((0, -1.10, 1.25), (0.62, 0.48, 0.48))]
+        face = [ball((0, -1.55, 1.46), (0.20, 0.12, 0.14), dark)] + [ball((k * 0.5, -1.17, 1.95), (0.125, 0.10, 0.13), dark) for k in (-1, 1)] + [ball((k * 0.98, -0.13, 2.46), (0.27, 0.10, 0.27), pad) for k in (-1, 1)]
+        face += [tube([(0, -1.63, 1.36), (0, -1.645, 1.2), (k * 0.10, -1.625, 1.07), (k * 0.24, -1.55, 1.08)], 0.024, dark) for k in (-1, 1)]
+        face += [ball(a, r, m) for eggs, m in ((head, fur), (nose, pale)) for a, r in eggs]
+        kit.move(face, roll=-7, about=head[0][0])  # It holds its head a little askew.
+        askew = np.array(Euler((0, math.radians(-7), 0)).to_matrix())
+        o = put(proto([ball(a, r, fur) for a, r in body] + face), (x, y, z), turn)
         rng = np.random.default_rng(5)
-        roots, normals = [], []
-        for a, r in eggs:
-            n = int(5200 * (r[0] * r[2] + r[1] * r[2]) / 1.3)
-            d = rng.standard_normal((n, 3))
-            d /= np.linalg.norm(d, axis=1)[:, None]
-            roots.append(np.array(a) + d * r)
-            nn = d / np.array(r)
-            normals.append(nn / np.linalg.norm(nn, axis=1)[:, None])
-        p, nn = np.vstack(roots), np.vstack(normals)
-        lean = nn + rng.standard_normal(p.shape) * 0.3 + np.array([0, 0, -0.3])
-        long = rng.uniform(0.05, 0.10, len(p))[:, None]
-        pts = np.stack([p - nn * 0.01, p + (nn * 0.6 + lean * 0.4) * long * 0.5, p + lean * long], 1).astype(np.float32)
-        c = bpy.data.hair_curves.new("Fur")
-        c.add_curves([3] * len(p))
-        c.attributes["position"].data.foreach_set("vector", pts.ravel())
-        rad = c.attributes.get("radius") or c.attributes.new("radius", "FLOAT", "POINT")
-        rad.data.foreach_set("value", np.tile(np.float32([0.013, 0.011, 0.004]), len(p)))
-        c.materials.append(fur.m)
-        h = bpy.data.objects.new("Fur", c)
-        bpy.context.collection.objects.link(h)
-        h.matrix_world = o.matrix_world
-
-    def globe(self, x, y, z, size=1.0):
-        sea = Mat("Globe", "#7fa9bd", "Satin", 0.35)
-        n = sea.noise((1, 1, 1), 1.5, 5, 0.55)
-        sea.paint(sea.ramp(n, [(0.50, "#7aa6bd"), (0.52, "#8fae72"), (0.60, "#c9b679"), (0.72, "#b98f5c")]))
-        brass, base = kit.metal("Brass 2", "#c79a55", 0.3), oak("Globe foot", "#a86d3c", "#7d4b27", "X", 0.4)
-        arc = [(1.16 * math.sin(a), 0, 1.75 + 1.16 * math.cos(a)) for a in np.linspace(-0.5, math.pi + 0.35, 24)]
-        out = [ball((0, 0, 1.75), (1.05,) * 3, sea, 48), tube(arc, 0.045, brass), lathe([(0, 0), (0.7, 0), (0.72, 0.06), (0.66, 0.14), (0.3, 0.2), (0.12, 0.3), (0.1, 0.6), (0, 0.6)], base)]
-        put(proto(out), (x, y, z), 20, size=size)
-
-    def carton(self, x, y, z, w=2.6, d=1.7, h=1.5, words="PAPER", turn=0):
-        """A brown cardboard box with a lid and a label."""
-        card = Mat("Card", "#b98a5c", "Matte").mottle(0.1, 3)
-        out = [box(-w / 2, w / 2, -d / 2, d / 2, 0, h, card, 0.03), box(-w / 2 - 0.05, w / 2 + 0.05, -d / 2 - 0.05, d / 2 + 0.05, h - 0.42, h + 0.04, card, 0.035),
-               box(-0.75, 0.75, -d / 2 - 0.012, -d / 2, 0.22, h - 0.56, self.label, 0), kit.text(words, 0.34, self.ink, (0, -d / 2 - 0.014, 0.22 + (h - 0.78) / 2), font="Bradley Hand Bold.ttf", depth=0.004)]
-        put(proto(out), (x, y, z), turn)
+        for eggs, m, long, tilted in ((body, fur, 0.12, False), (head, fur, 0.12, True), (nose, pale, 0.05, True)):
+            roots, normals = [], []
+            for a, r in eggs:
+                n = int(5200 * (r[0] * r[2] + r[1] * r[2]) / 1.3)
+                d = rng.standard_normal((n, 3))
+                d /= np.linalg.norm(d, axis=1)[:, None]
+                roots.append(np.array(a) + d * r)
+                nn = d / np.array(r)
+                normals.append(nn / np.linalg.norm(nn, axis=1)[:, None])
+            p, nn = np.vstack(roots), np.vstack(normals)
+            free = np.ones(len(p), bool)
+            for spot, q in (((-0.5, -1.17, 1.95), 0.17), ((0.5, -1.17, 1.95), 0.17), ((0, -1.55, 1.46), 0.19), ((-0.98, -0.16, 2.46), 0.25), ((0.98, -0.16, 2.46), 0.25)):  # Nothing grows over its eyes, its nose and inside its ears.
+                free &= np.linalg.norm(p - spot, axis=1) > q
+            p, nn = p[free], nn[free]
+            if tilted:
+                p, nn = (p - head[0][0]) @ askew.T + head[0][0], nn @ askew.T
+            lean = nn + rng.standard_normal(p.shape) * 0.3 + np.array([0, 0, -0.3])
+            far = rng.uniform(0.5, 1, len(p))[:, None] * long
+            pts = np.stack([p - nn * 0.01, p + (nn * 0.6 + lean * 0.4) * far * 0.5, p + lean * far], 1).astype(np.float32)
+            c = bpy.data.hair_curves.new("Fur")
+            c.add_curves([3] * len(p))
+            c.attributes["position"].data.foreach_set("vector", pts.ravel())
+            rad = c.attributes.get("radius") or c.attributes.new("radius", "FLOAT", "POINT")
+            rad.data.foreach_set("value", np.tile(np.float32([0.013, 0.011, 0.004]), len(p)))
+            c.materials.append(m.m)
+            h = bpy.data.objects.new("Fur", c)
+            bpy.context.collection.objects.link(h)
+            h.matrix_world = o.matrix_world
 
     def brush(self, color, wet):
-        """A paint brush 3 high: standing on its handle, bristles up."""
+        """A school paint brush, 15.6 long and nowhere thicker than 0.8: standing on its handle, bristles up."""
         def build():
             hair, tip = Mat("Bristles", "#8a5a38", "Matte").mottle(0.25, 12, (6, 6, 0.6)), self.mat(wet, "Satin")
-            return [lathe([(0, 0), (0.035, 0.02), (0.05, 0.4), (0.085, 1.5), (0.06, 2.1), (0.062, 2.15)], self.mat(color, "Gloss"), sides=16),
-                    lathe([(0.066, 2.1), (0.07, 2.14), (0.07, 2.2), (0.064, 2.22), (0.078, 2.48), (0.08, 2.5)], self.steel, sides=16),
-                    lathe([(0.074, 2.48), (0.115, 2.62), (0.11, 2.78)], hair, sides=16), lathe([(0.112, 2.76), (0.1, 2.88), (0.06, 3.02), (0.0, 3.12)], tip, sides=16)]
+            return [lathe([(0, 0), (0.025, 0.02), (0.035, 0.4), (0.074, 1.5), (0.056, 2.05), (0.056, 2.12)], self.mat(color, "Gloss"), sides=16),
+                    lathe([(0.058, 2.08), (0.062, 2.11), (0.062, 2.17), (0.057, 2.19), (0.061, 2.32), (0.057, 2.34), (0.063, 2.66), (0.064, 2.70)], self.steel, sides=16),
+                    lathe([(0.060, 2.69), (0.074, 2.80), (0.073, 2.90)], hair, sides=16), lathe([(0.0745, 2.88), (0.066, 2.98), (0.040, 3.06), (0.0, 3.12)], tip, sides=16)]
         return self.keep(("brush", color, wet), build)
 
     def glass(self, x, y, z, r=0.62, h=1.6, water=None, seed=1, brushes=4):
@@ -497,24 +455,24 @@ class Shop:
             a = i / brushes * math.tau + rng.uniform(-0.5, 0.5) + 0.5
             c, s = math.cos(a), math.sin(a)
             wet = rng.choice(["#8a5a38", "red", "blue", "yellow", "green", "purple"])
-            put(self.brush(rng.choice(["#b8834e", "#c9a26a", "#456a92", "#a8453c", "#c79a55", "#5b7f58"]), wet), (x - c * r * 0.45, y - s * r * 0.4, z + 0.12), roll=c * 17, tilt=-s * 11, size=rng.uniform(0.84, 1.1))
+            put(self.brush(rng.choice(["#b8834e", "#c9a26a", "#456a92", "#a8453c", "#c79a55", "#5b7f58"]), wet), (x - c * r * 0.45, y - s * r * 0.4, z + 0.12), roll=c * 17, tilt=-s * 11, size=rng.uniform(1.03, 1.15))
 
 
 # ---- wall things --------------------------------------------------------------------------------------------------------
 
-def sheet(name, x, z, wide, wall=0.0, turn=0.0, curl=0.10, seed=0):
-    """A drawing on the wall with its lower corners coming away a little. Hands back its height."""
-    m = picture(name)
+def sheet(name, x, z, wide, wall=0.0, turn=0.0, curl=0.10, seed=0, held="", pale=0.0):
+    """A drawing on the wall, its middle at the height z. Its lower corners come away a little, except the ones held ("l", "r" or "lr"). Hands back its height."""
+    m = picture(name, pale=pale)
     high = wide * m.size[1] / m.size[0]
     rng = random.Random(name + str(seed))
-    lift = [rng.uniform(0.3, 1.3) * curl for _ in range(4)]
-    n = 12
+    lift = [0 if side in held else rng.uniform(0.5, 1.3) * curl for side in "lr"]
+    n = 24
     v, uv = [], []
     for j in range(n + 1):
         for i in range(n + 1):
             a, b = i / n, j / n
-            corner = lift[0] * max(0, 1 - (a + b) * 1.5) ** 1.6 + lift[1] * max(0, 1 - (1 - a + b) * 1.5) ** 1.6
-            bow = 0.02 + curl * 0.35 * (1 - b) ** 2 + 0.03 * math.sin(a * 3 + rng.random() * 0.0 + seed) * (1 - b)
+            corner = lift[0] * max(0, 1 - (a + b) * 2.2) ** 1.6 + lift[1] * max(0, 1 - (1 - a + b) * 2.2) ** 1.6
+            bow = 0.02 + (curl * 0.35 * (1 - b) ** 2 + 0.03 * math.sin(a * 3 + seed) * (1 - b)) * (0.3 if held == "lr" else 1)
             v.append(((a - 0.5) * wide, -abs(bow) - corner * 2.2, (b - 0.5) * high))
             uv.append((a, b))
     f = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(n) for i in range(n)]
@@ -528,23 +486,46 @@ def sheet(name, x, z, wide, wall=0.0, turn=0.0, curl=0.10, seed=0):
     return high
 
 
-def tape(mat, x, z, wall, turn, long=0.98, wide=0.27, seed=0):
-    """A strip of masking tape with torn ends."""
+def hang(name, x, foot, wide, *how, **more):
+    """The same, but its lower edge is at the height foot."""
+    w, h = bpy.data.images.load(str(DRAWINGS / (name + ".jpg")), check_existing=True).size
+    return sheet(name, x, foot + wide * h / w / 2, wide, *how, **more)
+
+
+def on_sheet(x, foot, wide, high, turn, a, b):
+    """Where a spot of a sheet is on the wall: a and b run from -1 to 1, from its middle to its edges."""
+    r, a, b = math.radians(turn), a * wide / 2, b * high / 2
+    return x + a * math.cos(r) - b * math.sin(r), foot + high / 2 + a * math.sin(r) + b * math.cos(r)
+
+
+def tape(mat, x, z, wall, turn, long=0.98, wide=0.38, seed=0):
+    """A strip of masking tape, 4.9 x 1.9 cm, with torn ends."""
     rng = random.Random(seed)
-    teeth = [(long / 2 + rng.uniform(-0.04, 0.03), -wide / 2 + wide * i / 6) for i in range(7)] + [(-long / 2 - rng.uniform(-0.04, 0.03), wide / 2 - wide * i / 6) for i in range(7)]
-    o = mesh("Tape", [(a, 0, b) for a, b in teeth], [tuple(range(14))], mat)
+    teeth = [(long / 2 + rng.uniform(-0.04, 0.03), -wide / 2 + wide * i / 9) for i in range(10)] + [(-long / 2 - rng.uniform(-0.04, 0.03), wide / 2 - wide * i / 9) for i in range(10)]
+    o = mesh("Tape", [(a, 0, b) for a, b in teeth], [tuple(range(20))], mat)
     return kit.move(o, (x, wall, z), roll=-turn)
 
 
 def flat_star(x, z, wall, r, mat, turn=0):
-    o = pillow(star_outline(r, 0.5, 90 + turn, False), 0.05, mat, 0, 8)
+    o = pillow(star_outline(r, 0.5, 90 + turn, False), 0.02, mat, 0, 8)
     return kit.move(o, (x, wall, z))
 
 
-def pin(x, z, wall, mat, size=1.0):
-    """A push pin seen from the front: a round head on a collar."""
-    out = [lathe([(0, 0), (0.12, 0), (0.12, 0.03), (0.06, 0.05), (0.055, 0.16), (0.1, 0.2), (0.125, 0.25), (0.12, 0.31), (0.07, 0.35), (0, 0.36)], mat, sides=24)]
-    kit.move(out, (x, wall, z), tilt=78, scale=size)
+def pin(x, z, wall, mat):
+    """A push pin seen from the front: a round head on a collar. 1 cm across, and it stands out 1.3 cm."""
+    out = [lathe([(0, 0), (0.082, 0), (0.084, 0.02), (0.045, 0.035), (0.04, 0.12), (0.07, 0.15), (0.098, 0.19), (0.096, 0.23), (0.06, 0.255), (0, 0.26)], mat, sides=24)]
+    kit.move(out, (x, wall, z), tilt=78)
+
+
+def note(words, x, z, wall, turn=0.0, wide=1.52):
+    """A sticky note, 7.6 cm square, with a few words in pencil. It is stuck along its top, and its lower edge comes away."""
+    m = Mat("Note", "#f2dd90", "Matte", 0.8).mottle(0.04, 2)
+    bow = lambda u: -0.01 - 0.16 * (1 - u) ** 2  # noqa: E731
+    out = [loft([[(-wide / 2, bow(u), (u - 0.5) * wide), (wide / 2, bow(u) - 0.03 * (1 - u), (u - 0.5) * wide)] for u in np.linspace(0, 1, 9)], m, closed=False, name="Note")]
+    for i, line in enumerate(words):
+        u = 0.80 - i * 0.235
+        out.append(kit.text(line, 0.36, plain("Pencil", "#5b5550"), (0.03 * (-1) ** i, bow(u) - 0.02, (u - 0.5) * wide), font="Bradley Hand Bold.ttf", depth=0.001))
+    kit.move(out, (x, wall, z), roll=-turn)
 
 
 def dapple(width, seed=1, height=10.0, bar=0.7):
@@ -581,129 +562,115 @@ def windows(width):
 # ---- the three walls ----------------------------------------------------------------------------------------------------
 
 def cubby(width):
+    """Shelves of 36.5 wide, 35 high and 30 deep, as schools have them. The game shows the lowest 14 centimetres, so that is where things have their faces."""
     s = Shop()
     honey = lambda n, a: oak(n, "#cb9a62", "#a87443", a, 0.45)  # noqa: E731
     across, up, back = honey("Shelf", "X"), honey("Upright", "Z"), oak("Back", "#ad7c4c", "#8d6036", "X", 0.6)
-    floor = oak("Floorboard", "#c4976a", "#b08457", "Y", 0.4, 0.1, 0.3)
-    x = -0.6
-    box(-3, width + 3, -10, 4, -1, -0.12, s.mat("#5a3b22"), 0)
-    while x < width + 1:
-        w = 1.55
-        box(x + 0.012, x + w - 0.012, -9, 3, -0.4, 0, floor, 0.022)
-        x += w
+    kit.move(things.floorboards(ZONE - 3, ZONE + width + 3, -8, 1, 0), (-ZONE, 0, 0))  # The very boards that the heroes walk on.
     posts = [0.25 + 7.7 * i for i in range(6)]
-    deep = 2.6
-    for i, z in enumerate((0.0, 4.5, 9.0)):
+    deep, step = 6.0, 7.38
+    for z in (0.0, step, 2 * step):
         for a, b in zip(posts[:-1], posts[1:]):
             box(a + 0.17, b - 0.17, 0, deep, z, z + 0.38, across, 0.045)
     for a in posts:
-        box(a - 0.2, a + 0.2, -0.05, deep, 0, 13, up, 0.05)
-    box(-3, posts[0] - 0.2, 0, deep, 0, 13, up, 0.05)
-    for i in range(9):
+        box(a - 0.2, a + 0.2, -0.05, deep, 0, 16, up, 0.05)
+    for a, b in ((-3, posts[0] - 0.2), (posts[-1] + 0.2, width + 3)):  # Its sides, as far as the picture goes.
+        box(a, b, 0, deep, 0, 16, up, 0.05)
+    for i in range(11):
         box(-1, width + 1, deep, deep + 0.1, i * 1.5 + 0.01, i * 1.5 + 1.49, back, 0.02)
-    low, mid, top = 0.38, 4.88, 9.38
+    low, mid = 0.38, step + 0.38
     c = [p + 3.85 for p in posts[:-1]]
 
-    # The row the heroes walk past.
-    s.fill_bin(c[0] - 1.8, 1.15, low, "both", 3, colors=["red", "yellow", "green", "purple", "orange", "blue"])
-    s.fill_bin(c[0] + 1.75, 1.2, low, "stand", 4, colors=["pink", "purple", "sky", "brown", "orange"])
-    for i, (k, t) in enumerate((("teal", 1.55), ("yellow", 1.35), ("pink", 1.5))):
-        put(s.jar(k, t), (c[1] - 2.95 + i * 1.36, 1.25 - (i == 1) * 0.35, low), turn=(-12, 8, 4)[i])
-    s.backpack(c[1] + 2.08, 1.15, low, 1.03)
-    at = c[2] - 3.35
-    for w, h, k in ((0.42, 2.7, "red"), (0.55, 2.45, "blue"), (0.36, 2.85, "yellow"), (0.6, 2.6, "green"), (0.4, 2.3, "purple"), (0.46, 2.7, "orange")):
-        put(s.book(w, 1.7, h, k), (at + w / 2, 0.55, low))
-        at += w + 0.015
-    put(s.book(0.42, 1.7, 2.55, "teal"), (at + 0.62, 0.55, low), roll=-13)
-    s.teddy(c[2] + 1.9, 1.35, low, 1.02)
-    s.fill_bin(c[3] + 1.85, 1.2, low, "stand", 9, colors=["yellow", "red", "blue", "green"])
-    z = s.stack(c[3] - 1.9, 1.15, low, 2.9, 1.8, 5, 20)
-    put(s.tub("teal", 0.42, 0.75), (c[3] - 2.5, 1.2, z))
-    for i, k in enumerate(("orange", "purple", "red")):
-        put(s.crayon(k, i), (c[3] - 2.6 + i * 0.13, 1.25, z + 0.1), roll=-10 + 11 * i, tilt=-5, size=0.42)
-    put(s.keep("tape", lambda: [lathe([(0.3, 0), (0.55, 0), (0.55, 0.32), (0.3, 0.32), (0.3, 0)], s.mat("#dcc48c", "Satin")), lathe([(0.27, 0), (0.3, 0), (0.3, 0.32), (0.27, 0.32), (0.27, 0)], s.mat("#a67c50"))]), (c[3] - 1.2, 1.0, z))
-    put(s.basket(), (c[4] - 1.9, 1.2, low))
-    for i, k in enumerate(("#efe5cf", "#dfa3a5", "#a3bfd2", "#ecd08c", "#b5cda3")):
-        put(s.roll(k, 0.25, 2.85), (c[4] - 2.75 + i * 0.42, 1.2 + (0.3 if i % 2 else -0.15), low + 0.1), roll=-9 + 4.5 * i, tilt=-3)
-    for l, k, dx, dz, t in (("A", "red", 0.75, 0, 10), ("B", "blue", 1.95, 0, -8), ("C", "green", 3.0, 0, 5), ("D", "orange", 1.4, 0.9, -5)):
-        put(s.block(l, k), (c[4] + dx, 0.95, low + dz), turn=t)
+    # Crayons, hundreds of them, and one that got away.
+    s.crayon_box(c[0] + 0.05, 2.75, low, seed=3)
+    put(s.crayon("red"), (c[0] - 1.3, 0.34, low), turn=-9)
+    # The school bag.
+    kit.move(things.backpack(), (c[1] + 0.22, 2.35, low), turn=-9)
+    put(s.jar("yellow", 1.35), (c[1] - 2.9, 0.72, low), turn=12)
+    # Picture books, one of them leaning, and the bear.
+    at = c[2] - 3.62
+    for w, h, d, k, title, mark in ((0.24, 5.0, 4.0, "red", "The Little Boat", ""), (0.36, 4.3, 3.1, "blue", "Moon Garden", "EMOO"), (0.20, 5.6, 4.2, "yellow", "Ten Ducks", ""), (0.30, 5.2, 4.1, "green", "In the Woods", "EWOO"),
+                                    (0.44, 4.2, 3.0, "brown", "Big Book of Bears", ""), (0.22, 5.5, 4.2, "teal", "Snow Day", "ESNO"), (0.26, 4.9, 3.9, "purple", "Good Night, Owl", ""), (0.18, 5.8, 4.2, "sky", "Rain", ""),
+                                    (0.40, 4.4, 3.1, "orange", "Stories for Autumn", "EAUT"), (0.24, 5.3, 4.0, "pink", "Where Is Otter?", "")):
+        put(s.book(w, d, h, k, title, mark), (at + w / 2, 0.55 + 0.12 * math.sin(at * 9), low))
+        at += w + 0.02
+    put(s.book(0.3, 3.8, 4.8, "green", "Trains", ""), (at + 0.62, 0.6, low), roll=-6)
+    s.teddy(c[2] + 1.85, 1.9, low)
+    # Coloured paper with a roll of masking tape on it, and a beaker with brushes.
+    z = s.stack(c[3] - 1.15, 3.35, low, seed=5)
+    crepe = Mat("Crepe", "#dcc48c", "Satin", 0.6).mottle(0.06, 3)
+    crepe.bump(crepe.noise((1, 1, 1), 22, 3, 0.6), 0.2, 0.006)
+    put(s.keep("tape", lambda: [lathe([(0.78, 0.01), (1.08, 0.01), (1.1, 0.03), (1.1, 0.45), (1.08, 0.47), (0.78, 0.47)], crepe, sides=96), lathe([(0.78, 0.47), (0.78, 0.48), (0.745, 0.48), (0.745, 0), (0.78, 0), (0.78, 0.01)], s.mat("#a67c50"), sides=96)]), (c[3] - 1.9, 1.75, z))
+    x, y = c[3] + 2.45, 1.15
+    put(s.tub("teal"), (x, y, low))
+    for i, (k, wet, dx, dy) in enumerate((("#b8834e", "red", -0.5, 0.1), ("#456a92", "#8a5a38", 0.35, 0.3), ("#a8453c", "blue", 0.1, -0.4), ("#c9a26a", "green", -0.15, 0.4), ("#5b7f58", "yellow", 0.5, -0.15))):
+        put(s.brush(k, wet), (x - dx * 0.8, y - dy * 0.8, low + 0.08), roll=dx * 32, tilt=-dy * 32, size=1.05 + 0.03 * i)
+    # Rolled paper in a basket, and alphabet blocks that are tiny next to it.
+    x, y = c[4] - 0.62, 3.3
+    put(s.basket(), (x, y, low))
+    for i, (k, h, dx, dy) in enumerate((("#efe5cf", 6.0, -1.9, 0.5), ("#dfa3a5", 5.6, -1.1, -0.9), ("#a3bfd2", 6.1, -0.2, 0.7), ("#ecd08c", 5.5, 0.7, -0.7), ("#b5cda3", 5.9, 1.7, 0.3), ("#efe5cf", 5.3, 0.1, -1.1))):
+        put(s.roll(k, 0.33 + 0.03 * (i % 3), h), (x + dx * 0.75, y + dy * 0.75, low + 0.1), turn=i * 70, tilt=-dy * 9, roll=dx * 6)
+    for l, k, dx, y, dz, t in (("A", "red", 3.02, 1.15, 0, 9), ("D", "orange", 2.97, 1.2, 0.965, -6), ("B", "blue", 1.55, 0.72, 0, -14), ("C", "green", -2.3, 0.78, 0, 11)):
+        put(s.block(l, k), (c[4] + dx, y, low + dz), turn=t)
 
-    # The row above it.
-    for i, k in enumerate(("red", "orange", "teal")):
-        put(s.tub(k, 0.72, 1.6), (c[0] - 2.75 + i * 1.6, 1.1, mid))
-        for j, q in enumerate(("yellow", "blue", "green", "pink")):
-            put(s.crayon(q, j % 3), (c[0] - 2.75 + i * 1.6 + 0.3 * math.cos(j * 1.6 + i), 1.1 + 0.25 * math.sin(j * 1.6 + i), mid + 0.15), roll=12 * math.cos(j * 1.6 + i), size=0.75)
-    s.stack(c[0] + 2.2, 1.1, mid, 2.3, 1.7, 8, 12)
-    s.carton(c[1] - 1.9, 1.15, mid, 2.9, 1.8, 1.7, "CHALK", 3)
-    s.fill_bin(c[1] + 1.8, 1.15, mid, "jumble", 12, colors=["purple", "blue", "sky", "pink"])
-    s.globe(c[2] - 2.0, 1.3, mid, 1.0)
-    for i, (k, t) in enumerate((("orange", 1.4), ("blue", 1.55), ("green", 1.4))):
-        put(s.jar(k, t), (c[2] + 0.15 + i * 1.4, 1.2 - (i == 1) * 0.25, mid), turn=10 - 9 * i)
-    put(s.basket(3.0, 1.9, 1.3), (c[3] - 1.75, 1.2, mid))
-    for i, k in enumerate(("#c9736e", "#e0b65c", "#7fa6a0", "#a78bb8")):
-        put(s.yarn(k), (c[3] - 2.65 + i * 0.62, 1.15 + (0.35 if i % 2 else -0.1), mid + 0.55 + 0.28 * (i % 2)), turn=i * 50)
-    at = c[3] + 0.6
-    for w, h, k in ((0.5, 2.5, "teal"), (0.4, 2.75, "orange"), (0.6, 2.4, "red"), (0.42, 2.65, "sky"), (0.5, 2.5, "purple")):
-        put(s.book(w, 1.7, h, k), (at + w / 2, 0.55, mid))
-        at += w + 0.015
-    s.fill_bin(c[4] - 1.8, 1.15, mid, "stand", 21, colors=["teal", "orange", "red", "purple", "yellow"])
-    s.carton(c[4] + 1.85, 1.15, mid, 2.6, 1.8, 1.4, "PAPER", -3)
-
-    # Mostly above the screen.
-    for i in range(5):
-        for j in range(3):
-            put(s.tub(("yellow", "purple", "green", "blue", "pink", "orange", "red")[(i * 3 + j) % 7], 0.85, 1.8), (c[i] - 2.4 + j * 2.4, 1.2, top))
+    # The row above stands behind the players' panels; no more than its feet are ever seen.
+    for i, (w, h, words, color) in enumerate(((6.4, 3.2, "PUZZLES", "#b89a6e"), (6.2, 4.0, "", "#94683d"), (5.8, 3.4, "GAMES", "#b89a6e"), (6.4, 3.0, "", "#a98557"), (6.4, 3.2, "CARD", "#b89a6e"))):
+        kit.move(things._carton(w, 4.6, h, words, color), (c[i] + 0.2 * (-1) ** i, 2.9, mid), turn=(-1) ** i * 2)
     dapple(width, 4)
 
 
 def sill(width):
-    s = Shop()
     end = 28.0
     wall = painted("Wall", "#e8d8b9", "#decba7", "Z", 0.7, 0.35, False)
     white = painted("White", "#f1eadf", "#e5dac7", "X", 0.45, 0.8)
     upright = painted("White up", "#f1eadf", "#e0d4bf", "Z", 0.45)
-    sun_out = 1.45
-    wins = [(0.9, 8.3), (19.3, 26.7)]
-    z0, z1 = 0.95, 8.9
-    # The wall, with holes for the windows.
-    xs = [-2] + [v for w in wins for v in w] + [width + 2]
-    for a, b in zip(xs[::2], xs[1::2]):
-        box(a, b, 0, 0.5, 0, 13, wall, 0)
-    for a, b in wins:
-        box(a, b, 0, 0.5, 0, z0 - 0.06, wall, 0)
-        box(a, b, 0, 0.5, z1, 13, wall, 0)
-    for n, (a, b) in enumerate(wins):
-        g = Mat("Garden", "#000000", "Matte", 1)
-        t = g.node("ShaderNodeTexImage")
-        t.image = bpy.data.images.load(str(DRAWINGS / "Garden.jpg"), check_existing=True)
-        gamma = g.node("ShaderNodeGamma")
-        gamma.inputs[1].default_value = 1.45
-        g.link(t.outputs[0], gamma.inputs[0])
-        calm = g.node("ShaderNodeHueSaturation", Hue=0.488, Saturation=0.82)
-        g.link(gamma.outputs[0], calm.inputs["Color"])
-        g.link(calm.outputs[0], g.b.inputs["Emission Color"])
-        g.b.inputs["Emission Strength"].default_value = sun_out
-        o = mesh("Garden", [(a - 0.5, 0.6, z0 - 0.5), (b + 0.5, 0.6, z0 - 0.5), (b + 0.5, 0.6, z1 + 0.5), (a - 0.5, 0.6, z1 + 0.5)], [(0, 1, 2, 3)], g)
-        layer = o.data.uv_layers.new()
-        flip = [(0, 0.05), (1, 0.05), (1, 0.95), (0, 0.95)] if n == 0 else [(1, 0), (0.1, 0), (0.1, 0.9), (1, 0.9)]
-        for l in o.data.loops:
-            layer.data[l.index].uv = flip[l.vertex_index]
-        # The case around it, then the sash and its bars.
-        for x0, x1 in ((a - 0.62, a), (b, b + 0.62)):
-            box(x0, x1, -0.16, 0.02, z0 - 0.1, z1 + 0.1, upright, 0.04)
-            box(x0 + 0.14, x1 - 0.14, -0.21, -0.1, z0, z1 + 0.05, upright, 0.03)
-        box(a - 0.75, b + 0.75, -0.2, 0.02, z1 + 0.05, z1 + 0.8, white, 0.05)
-        box(a - 0.85, b + 0.85, -0.3, 0.02, z1 + 0.78, z1 + 0.95, white, 0.05)
-        box(a - 0.85, b + 0.85, -0.42, 0.3, z0 - 0.26, z0, white, 0.07)
-        box(a - 0.65, b + 0.65, -0.13, 0.02, z0 - 0.72, z0 - 0.24, white, 0.03)
-        for x0, x1 in ((a, a + 0.32), (b - 0.32, b)):
-            box(x0, x1, 0.12, 0.34, z0, z1, upright, 0.05)
-        for q0, q1 in ((z0, z0 + 0.42), (z1 - 0.35, z1), ((z0 + z1) / 2 - 0.17, (z0 + z1) / 2 + 0.17)):
-            box(a, b, 0.11, 0.35, q0, q1, white, 0.05)
-        for i in (1, 2):
-            x = a + (b - a) * i / 3
-            box(x - 0.1, x + 0.1, 0.16, 0.32, z0, z1, upright, 0.05)
-    # The two cork boards.
+    # One window, 90 cm between its jambs. It stands on the board the heroes walk on, which is its sill. The cubby hides its left
+    # jamb, and it runs out of the top: of its panes, 27 cm wide and 40 high, one sees the lowest row.
+    a, b, high, rail, stile, bar = -3.0, 15.0, 14.0, 1.4, 0.9, 0.46
+    box(b, width + 2, 0, 0.6, 0, 13, wall, 0)
+    g = Mat("Garden", "#000000", "Matte", 1)
+    t = g.node("ShaderNodeTexImage")
+    t.image = bpy.data.images.load(str(DRAWINGS / "Garden.jpg"), check_existing=True)
+    gamma = g.node("ShaderNodeGamma")
+    gamma.inputs[1].default_value = 1.45
+    g.link(t.outputs[0], gamma.inputs[0])
+    calm = g.node("ShaderNodeHueSaturation", Hue=0.488, Saturation=0.82)
+    g.link(gamma.outputs[0], calm.inputs["Color"])
+    g.link(calm.outputs[0], g.b.inputs["Emission Color"])
+    g.b.inputs["Emission Strength"].default_value = 1.3
+    o = mesh("Garden", [(a - 1, 1.2, -1), (b + 1, 1.2, -1), (b + 1, 1.2, high), (a - 1, 1.2, high)], [(0, 1, 2, 3)], g)
+    layer = o.data.uv_layers.new()
+    for l in o.data.loops:
+        layer.data[l.index].uv = ((0, 0.1), (1, 0.1), (1, 1), (0, 1))[l.vertex_index]
+    # The jamb, and the casing on the wall around it: a flat board with a bead inside and a raised edge outside, 8 cm in all.
+    box(b - 0.06, b + 0.1, -0.02, 0.9, 0, high, upright, 0.02)
+    box(b, b + 1.6, -0.16, 0.02, -0.02, high, upright, 0.03)
+    box(b + 0.06, b + 0.24, -0.21, -0.1, 0, high, upright, 0.045)
+    box(b + 1.26, b + 1.62, -0.27, 0.02, -0.02, high, upright, 0.06)
+    # The sash, with a thin moulding all around the glass.
+    box(b - 0.06 - stile, b - 0.08, 0.14, 0.42, -0.03, high, upright, 0.04)
+    box(a, b - 0.08, 0.135, 0.42, -0.03, rail, white, 0.05)
+    box(a, b, -0.01, 0.6, -0.5, -0.02, white, 0)  # Or a line of garden would show below it.
+    edge, step = b - 0.06 - stile, (b - a - 2 * stile) / 3
+    box(edge - 0.11, edge + 0.02, 0.2, 0.4, rail - 0.02, high, upright, 0.03)
+    box(a, edge + 0.02, 0.19, 0.39, rail - 0.03, rail + 0.11, white, 0.03)
+    for i in (1, 2):
+        x = edge - step * i
+        box(x - bar / 2, x + bar / 2, 0.24, 0.42, rail, high, upright, 0.05)
+        box(x - 0.11, x + 0.11, 0.16, 0.3, rail - 0.04, high, upright, 0.04)
+    box(a, edge, 0.25, 0.41, rail + 8 - bar / 2, rail + 8 + bar / 2, white, 0.05)
+    brass = kit.metal("Window brass", "#b9935a", 0.38)
+    for x in (2.1, 10.6):  # The handles to push it up with, 9 cm wide.
+        out = [tube([(-0.72, 0, 0), (-0.72, -0.2, 0.02), (-0.5, -0.27, 0.03), (0.5, -0.27, 0.03), (0.72, -0.2, 0.02), (0.72, 0, 0)], 0.062, brass)]
+        for k in (-1, 1):
+            out += [box(k * 0.72 - 0.15, k * 0.72 + 0.15, -0.03, 0.01, -0.19, 0.19, brass, 0.025), ball((k * 0.72, -0.03, -0.12), (0.035, 0.02, 0.035), brass, 12)]
+        kit.move(out, (x, 0.135, 0.72))
+    # A ladybird, 7 mm long, on its way up the casing.
+    red, black = Mat("Ladybird", "#b8402f", "Gloss", 0.25), Mat("Ladybird black", "#2b2422", "Satin", 0.4)
+    bug = [ball((0, 0, 0), (0.06, 0.05, 0.07), red, 20), ball((0, 0.005, 0.07), (0.035, 0.03, 0.025), black, 14), tube([(0, -0.052, -0.06), (0, -0.054, 0.05)], 0.004, black)]
+    bug += [ball((k * 0.03, -0.042, q), (0.011, 0.008, 0.011), black, 10) for k in (-1, 1) for q in (-0.03, 0.02)]
+    kit.move(bug, (b + 0.74, -0.18, 2.35), roll=-24)
+    # A cork board of 60 x 90 cm, hung upright, so that it runs out of the top too.
     cork = Mat("Cork", "#b88a58", "Matte", 0.95)
     v = cork.node("ShaderNodeTexVoronoi")
     v.inputs["Scale"].default_value = 11
@@ -720,30 +687,26 @@ def sill(width):
     frame_x, frame_z = oak("Frame", "#cf9c5e", "#a97340", "X", 0.45), oak("Frame up", "#cf9c5e", "#a97340", "Z", 0.45)
     gold = Mat("Sticker", "#ecc14e", "Satin", 0.35).mottle(0.06)
     pins = {k: Mat("Pin " + k, WAX[k], "Gloss", 0.18) for k in ("red", "yellow", "green", "blue", "orange")}
-    boards = [(10.3, 17.6, [("Flowerbed", 12.1, 6.15, 2.6, -2, "red"), ("Butterfly", 15.6, 6.35, 2.3, 4, "green"), ("StarYellow", 11.6, 3.05, 1.7, 3, "yellow"), ("HouseRed", 14.05, 3.0, 2.3, -2, "red"), ("Heart", 16.4, 3.55, 1.35, 6, "blue")],
-               [(13.9, 5.0, 0.34, 8), (10.95, 4.45, 0.33, -10), (16.9, 5.05, 0.3, 14)]),
-              (28.7, 35.4, [("Rainbow", 30.5, 6.3, 2.7, 3, "blue"), ("FlowerPink", 33.8, 6.1, 1.9, -3, "yellow"), ("CatOrange", 29.95, 3.05, 1.7, -4, "red"), ("Snail", 32.4, 3.1, 2.1, 3, "green"), ("StarPink", 34.55, 3.2, 1.2, -7, "orange")],
-               [(32.3, 4.95, 0.34, -8), (29.35, 4.75, 0.3, 12), (34.9, 4.5, 0.3, 5)])]
-    for a, b, drawings, stars in boards:
-        lo, hi, t = 1.3, 8.2, 0.42
-        box(a, b, -0.1, 0.02, lo, hi, cork, 0)
-        box(a - t, b + t, -0.26, 0.02, lo - t, lo, frame_x, 0.05)
-        box(a - t, b + t, -0.26, 0.02, hi, hi + t, frame_x, 0.05)
-        for x in (a - t, b):
-            box(x, x + t, -0.255, 0.02, lo - t * 0.02, hi + t * 0.02, frame_z, 0.05)
-        for i, (name, x, z, w, turn, k) in enumerate(drawings):
-            h = sheet(name, x, z, w * 1.12, -0.11, turn, 0.09, i)
-            r = math.radians(turn)
-            pin(x - math.sin(r) * (h / 2 - 0.16), z + math.cos(r) * (h / 2 - 0.16), -0.14, pins[k], 1.15)
-        for x, z, r, turn in stars:
-            flat_star(x, z, -0.105, r, gold, turn)
+    a, b, lo, hi, t = 18.0, 30.0, 1.6, 19.6, 0.6
+    box(a, b, -0.1, 0.02, lo, hi, cork, 0)
+    box(a - t, b + t, -0.3, 0.02, lo - t, lo, frame_x, 0.06)
+    for x in (a - t, b):
+        box(x, x + t, -0.295, 0.02, lo - t * 0.02, hi, frame_z, 0.06)
+    for name, x, foot, w, turn, held, k in (("Family", 20.6, 1.86, 4.6, -1.6, "l", "red"), ("Rainbow", 26.8, 2.02, 6.0, 1.4, "r", "green")):
+        h = hang(name, x, foot, w, -0.11, turn, 0.09, held=held, pale=0.25)
+        pin(*on_sheet(x, foot, w, h, turn, -0.93 if held == "l" else 0.95, -0.94), -0.15, pins[k])
+        pin(*on_sheet(x, foot, w, h, turn, 0, 0.95), -0.14, pins[k])
+    for x, z, k in ((23.45, 2.3, "blue"), (23.2, 2.78, "yellow"), (29.86, 3.3, "orange")):  # Nothing hangs from these any more.
+        pin(x, z, -0.1, pins[k])
+    flat_star(18.9, 1.3, -0.3, 0.26, gold, 9)
+    note(("Please", "water the", "plant!"), 32.9, 1.95, 0, 4)
     # The sill, and past its end the panelled wall going on down.
     y = 0.0
     for d in (1.15, 2.3, 2.3, 2.3, 2.3):
         box(-2, end, y - d + 0.018, y - 0.018, -0.42, 0, white, 0.03)
         y -= d
     box(end - 0.22, end + 0.03, -11, 0, -0.45, 0.012, upright, 0.05)
-    box(-2, width + 2, -0.07, 0.02, 0.0, 0.2, white, 0.03)
+    box(16.6, width + 2, -0.07, 0.02, 0.0, 0.2, white, 0.03)
     box(end, width + 2, -0.16, 0.02, -0.12, 0.24, white, 0.05)
     x = end - 6
     while x < width + 2:
@@ -775,16 +738,12 @@ def art_table(width):
 
     strip = Mat("Tape", "#e2c26e", "Satin", 0.4)
     strip.b.inputs["Alpha"].default_value = 0.66
-    low = [("StarOrange", 1.75, 3.9, 2.35, -3), ("HouseRed", 5.6, 3.75, 3.0, 2), ("FlowerRed", 9.3, 3.95, 2.15, -2), ("Rainbow", 13.35, 3.85, 3.2, 2), ("CatOrange", 17.3, 3.8, 2.3, -3), ("TreeAutumn", 20.9, 3.95, 2.25, 3), ("Fish", 24.6, 3.75, 3.0, -2), ("FlowerPurple", 28.3, 3.95, 2.1, 2)]
-    high = [("Family", 3.5, 7.7, 3.1, -2), ("Boat", 7.7, 7.9, 2.7, 3), ("Butterfly", 11.4, 7.8, 2.7, -3), ("Tree", 15.2, 7.8, 2.4, 2), ("HouseBlue", 19.0, 7.8, 2.8, -2), ("Snail", 22.9, 7.7, 3.0, 2), ("CatGrey", 26.6, 7.8, 2.4, -2)]
-    for i, (name, x, z, w, turn) in enumerate(low + high):
-        h = sheet(name, x, z, w, 0, turn, 0.13, i)
-        for k in (-1, 1):
-            r = math.radians(turn)
-            a, b = k * (w / 2 - 0.12), h / 2 - 0.1
-            tape(strip, x + a * math.cos(r) - b * math.sin(r), z + a * math.sin(r) + b * math.cos(r), -0.075, turn - k * 42, seed=i * 2 + k)
-    spots = [(3.65, 4.5, 2.3, 1, "pink"), (7.6, 4.6, 1.9, 2, "purple"), (11.15, 4.0, 2.3, 3, "green"), (15.45, 4.1, 2.0, 4, "orange"), (19.15, 4.4, 2.1, 5, "sky"), (22.75, 4.2, 2.1, 1, "yellow"), (26.65, 4.3, 2.1, 3, "pink"),
-             (1.0, 7.4, 2.2, 4, "teal"), (9.6, 7.9, 1.7, 5, "yellow"), (17.0, 7.6, 1.6, 2, "pink"), (28.9, 7.6, 2.2, 2, "purple")]
+    # Five sheets of 30 x 23 cm. The first one is upright: from the easel one sees this end of the wall up to 35 cm above the table.
+    for i, (name, x, foot, w, turn, held) in enumerate((("FlowerRed", 2.95, 2.05, 4.6, -2.5, ""), ("HouseRed", 8.7, 1.5, 6.0, 1.8, "l"), ("Tree", 14.65, 2.2, 4.6, -1, "r"), ("Fish", 20.3, 1.55, 6.0, 1.2, ""), ("CatOrange", 26.5, 1.8, 4.6, -2.8, "l"))):
+        h = hang(name, x, foot, w, 0, turn, 0.13, i, held, 0.38)
+        for a, b in [(-0.96, 0.96), (0.96, 0.96)] + [({"l": -0.96, "r": 0.96}[q], -0.96) for q in held]:
+            tape(strip, *on_sheet(x, foot, w, h, turn, a, b), -0.085, turn + a * b * -42, seed=i * 4 + a * 2 + b)
+    spots = [(5.5, 2.7, 2.2, 1, "pink"), (11.95, 2.5, 2.0, 2, "purple"), (17.1, 2.3, 2.1, 4, "orange"), (23.75, 2.8, 2.2, 3, "green"), (29.2, 3.6, 2.2, 5, "sky"), (5.6, 6.9, 1.9, 4, "teal"), (17.1, 6.8, 2.0, 5, "yellow")]
     for i, (x, z, w, k, color) in enumerate(spots):
         p = Mat("Splat %d" % i, {"pink": "#ec9fb0", "purple": "#b99bd4", "green": "#a4cb7c", "orange": "#f2a766", "sky": "#9bcbee", "yellow": "#f2d068", "teal": "#7fc8bd"}[color], "Matte", 0.6)
         t = p.node("ShaderNodeTexImage")
@@ -798,31 +757,15 @@ def art_table(width):
         layer = o.data.uv_layers.new()
         for l in o.data.loops:
             layer.data[l.index].uv = ((0, 0), (1, 0), (1, 1), (0, 1))[l.vertex_index]
-    # Close to the wall on the table: jars of brushes, paint pots and crayons in a jar, with room between them.
-    s.glass(1.0, -0.8, 0, seed=2, brushes=5)
-    s.glass(2.75, -0.95, 0, 0.52, 1.35, "#9bb9c4", 5, 3)
-    for x, k, t in ((7.3, "yellow", 1.3), (8.55, "red", 1.45)):
-        put(s.jar(k, t), (x, -0.8 - (k == "red") * 0.12, 0), turn=x * 3 % 20 - 10)
-    s.glass(11.5, -0.85, 0, 0.66, 1.65, None, 8, 6)
-    put(s.jar("blue", 1.3), (12.95, -0.95, 0), turn=6)
-    s.glass(16.0, -0.85, 0, 0.55, 1.4, "#c79aa6", 13, 3)
-    for x, k in ((17.6, "green"), (18.75, "purple")):
-        put(s.jar(k, 1.35), (x, -0.8, 0), turn=x * 5 % 20 - 10)
-    s.glass(22.8, -0.85, 0, 0.64, 1.6, None, 21, 5)
-    put(s.jar("orange", 1.4), (24.3, -0.9, 0), turn=-6)
-    s.glass(27.0, -0.9, 0, 0.55, 1.4, "#a9bf95", 34, 4)
-    put(s.jar("teal", 1.35), (28.5, -0.85, 0), turn=5)
-    # Little flags on a string, near the top of the picture.
-    string, felt = s.mat("#cbb48a"), [s.mat(k) for k in ("#cf7b72", "#dfa062", "#e3c274", "#93b283", "#7f9fc0", "#a48bb8")]
-    for i in range(3):
-        a, b = i * 10.5 - 1, i * 10.5 + 9.5
-        drop = lambda u: 10.6 - 0.75 * (1 - (2 * u - 1) ** 2)  # noqa: E731
-        tube([(a + (b - a) * u, -0.08, drop(u)) for u in np.linspace(0, 1, 14)], 0.02, string)
-        for j in range(8):
-            u = (j + 0.5) / 8
-            x, z = a + (b - a) * u, drop(u)
-            box(x - 0.36, x + 0.36, -0.10, -0.085, z - 0.06, z, felt[(i * 8 + j) % 6], 0)
-            mesh("Flag", [(x - 0.36, -0.09, z), (x + 0.36, -0.09, z), (x, -0.13, z - 0.8)], [(0, 1, 2)], felt[(i * 8 + j) % 6], smooth=False)
+    # Close to the wall on the table. Only a few, because real jars like these stand right in front.
+    s.glass(5.6, -1.15, 0, 0.52, 1.35, "#9bb9c4", 5, 3)
+    s.glass(11.75, -0.85, 0, 0.66, 1.65, None, 8, 6)
+    s.glass(13.1, -1.5, 0, 0.55, 1.4, "#c79aa6", 13, 2)
+    put(s.jar("blue", 1.3), (16.3, -0.85, 0), turn=16)
+    for x, y, k in ((18.5, -1.45, "green"), (19.75, -0.8, "purple")):
+        put(s.jar(k, 1.35), (x, y, 0), turn=x * 5 % 20 - 10)
+    put(s.jar("orange", 1.4), (25.15, -1.3, 0), turn=-14)
+    put(s.jar("teal", 1.35), (28.2, -0.8, 0), turn=11)
     dapple(width, 2)
 
 
@@ -855,7 +798,8 @@ def finish(path):
 SCENES = {"Cubby": (cubby, 39.0, 3.2, "#ffe6c0", 0.66), "Sill": (sill, 36.0, 2.7, "#ffefdc", 0.42), "ArtTable": (art_table, 30.0, 3.7, "#ffecce", 0.78)}
 
 
-def main(name, out=None, ppu=64, samples=80, x0=None, x1=None):
+def main(name, out=None, ppu=100, samples=80, x0=None, x1=None):
+    """ppu: pixels per unit. The game shows about 90, and Unity takes pictures of up to 4096: 39 units are 3900."""
     build, width, strength, color, sky = SCENES[name]
     s = kit.reset(7)
     build(width)
@@ -893,6 +837,10 @@ def main(name, out=None, ppu=64, samples=80, x0=None, x1=None):
 
 
 if __name__ == "__main__":
-    # Names, or nothing for all three.
-    for scene in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or SCENES:
-        main(scene)
+    # Names, or nothing for all three. One name and a file is a look.
+    given = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if len(given) > 1 and given[1] not in SCENES:
+        main(*given)
+    else:
+        for scene in given or SCENES:
+            main(scene)

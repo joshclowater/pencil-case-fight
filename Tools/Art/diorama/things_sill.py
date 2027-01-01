@@ -1,5 +1,5 @@
-"""The things of the window sill (zone 3), and the window that also shines into zones 1 and 5. Runs inside Blender, on top
-of real.py: one unit is five centimetres, and every function returns a list of objects standing on Z = 0.
+"""The things of the window sill (zone 3). Runs inside Blender, on top of real.py: one unit is five centimetres, and
+every function returns a list of objects standing on Z = 0.
 """
 import math
 import random
@@ -10,11 +10,8 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector, noise
 
-import light
 import real
 from real import Mat, Photo, at, cached, eraser, lathe, mesh, move, soft_box, srgb, steel
-
-EXPOSURE = 1.05  # As in shoot.py.
 
 
 # ---- helpers -----------------------------------------------------------------------------------------------------------
@@ -520,96 +517,10 @@ def sill(x0, x1, y0=-0.6, y1=6.8):
     return out
 
 
-def board(x0, x1, y0, y1, z0, z1, mat, bevel=0.03):
-    """A plain painted board whose edges are a little worn (from its own rounding)."""
-    return soft_box(x0, x1, y0, y1, z0, z1, mat, bevel, 3, "Board")
-
-
-def wainscot(x0, x1, z0, z1, y):
-    """Painted panelling whose face stands at Y = y, for below a window: rails, stiles and raised fields."""
-    lie, stand, rail, stile = cream("#dfd0b2", "X", 0.4), cream("#dfd0b2", "Z", 0.4), min(0.85, (z1 - z0) * 0.16), 0.75
-    out = [board(x0, x1, y + 0.22, y + 0.4, z0, z1, cream("#d9c9a9", "Z", 0.2), 0)]
-    out += [board(x0, x1, y, y + 0.3, z1 - rail, z1, lie), board(x0, x1, y, y + 0.3, z0, z0 + rail * 1.2, lie)]
-    n = max(1, round((x1 - x0) / 4.4))
-    step = (x1 - x0) / n
-    for i in range(n + 1):
-        c = x0 + step * i
-        out.append(board(max(x0, c - stile / 2), min(x1, c + stile / 2), y + 0.004, y + 0.3, z0 + rail * 1.2, z1 - rail, stand, 0.02))
-    for i in range(n):
-        a, b, c, d = x0 + step * i + stile / 2, x0 + step * (i + 1) - stile / 2, z0 + rail * 1.2, z1 - rail
-        # From the edge inwards: a small moulding, a groove, and the field that rises again.
-        ring = lambda q, h: [(a + q, y + h, c + q), (b - q, y + h, c + q), (b - q, y + h, d - q), (a + q, y + h, d - q)]
-        steps = [ring(0, 0.03), ring(0.05, 0.05), ring(0.09, 0.13), ring(0.13, 0.20), ring(0.24, 0.20), ring(0.52, 0.09), ring(0.54, 0.075)]
-        v = [p for r in steps for p in r]
-        f = [(k * 4 + j, k * 4 + (j + 1) % 4, k * 4 + 4 + (j + 1) % 4, k * 4 + 4 + j) for k in range(len(steps) - 1) for j in range(4)] + [tuple(range(len(v) - 4, len(v)))]
-        out.append(mesh("Field", v, f, stand, smooth=False))
-    return out
-
-
-def _garden(wide, high, seed=4):
-    """The garden far out of focus: white sky, gold leaves in the sun, soft green below. Made so that it looks right when developed."""
-    ppu = 24
-    w, h = int(wide * ppu), int(high * ppu)
-    rng = np.random.default_rng(seed)
-    y, x = np.mgrid[0:h, 0:w].astype(np.float32) / ppu  # From below.
-    k = (y / high)[..., None]
-    stops = [(0.0, (176, 178, 106)), (0.22, (205, 200, 132)), (0.42, (232, 222, 160)), (0.62, (250, 241, 200)), (0.82, (255, 252, 236)), (1.0, (255, 255, 250))]
-    a = np.concatenate([np.interp(k, [s[0] for s in stops], [s[1][i] / 255 for s in stops]) for i in range(3)], 2)
-    for i in range(420):
-        cx, cy, r = rng.uniform(-1, wide + 1), rng.beta(1.3, 1.9) * high * 0.95, rng.uniform(0.3, 1.3)
-        col = np.array([(168, 176, 92), (244, 222, 140), (255, 244, 196), (140, 160, 84), (236, 200, 116), (255, 252, 226)][rng.integers(6) if cy < high * 0.45 else rng.choice([1, 2, 5])]) / 255
-        d = np.hypot(x - cx, y - cy)
-        soft = np.clip((r - d) / (0.75 * r), 0, 1)
-        a += (col - a) * (soft * rng.uniform(0.10, 0.38))[..., None]
-    lin = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
-    t = np.linspace(0, 6, 4000)
-    raw = np.interp(np.clip(lin, 0, 0.97), light.curve(t, EXPOSURE), t).astype(np.float32)
-    im = bpy.data.images.new("Garden", w, h, float_buffer=True)
-    im.colorspace_settings.name = "Non-Color"
-    im.pixels.foreach_set(np.concatenate([raw, np.ones((h, w, 1), np.float32)], 2).ravel())
-    im.pack()
-    return im
-
-
-def window(w=11.0, h=13.0, columns=3, rows=3):
-    """A white wooden window with a glowing garden behind it. Its foot is at Z = 0, the face of its casing at Y = 0."""
-    lie, stand = cream("#dfcfb0", "X", 0.3), cream("#dfcfb0", "Z", 0.3)
-    c, s, foot = 1.0, 0.42, 0.46  # Casing, sash, sill.
-    a, b, top = -w / 2 + 0.3, w / 2 - 0.3, h
-    out = [board(-w / 2, w / 2, -0.75, 0.9, 0, foot, lie, 0.05)]
-    # The casing, with a bead along its inner side, then the box of the window, one step deeper.
-    out += [board(x, x + c, 0, 0.35, foot, top - c, stand, 0.05) for x in (a, b - c)] + [board(a - 0.12, b + 0.12, -0.08, 0.35, top - c, top - 0.22, lie, 0.05), board(a - 0.3, b + 0.3, -0.22, 0.35, top - 0.22, top, lie, 0.06)]
-    i0, i1, k1 = a + c, b - c, top - c
-    out += [board(x, x + 0.10, -0.05, 0.4, foot, k1, stand, 0.04) for x in (i0 - 0.05, i1 - 0.05)] + [board(i0, i1, -0.05, 0.4, k1 - 0.05, k1 + 0.05, lie, 0.04)]
-    out += [board(x, x + 0.34, 0.16, 0.9, foot, k1, stand, 0.03) for x in (i0, i1 - 0.34)] + [board(i0 - 0.1, i1 + 0.1, 0.166, 0.9, k1 - 0.34, k1 + 0.1, lie, 0.03)]
-    # The sash and its bars.
-    p0, p1, q0, q1 = i0 + 0.34 + s, i1 - 0.34 - s, foot + 0.55, k1 - 0.34 - s
-    out += [board(x, x + s, 0.32, 0.62, foot, k1 - 0.34, stand, 0.035) for x in (p0 - s, p1)] + [board(p0 - 0.01, p1 + 0.01, 0.325, 0.62, z, z2, lie, 0.035) for z, z2 in ((foot, q0), (q1, q1 + s))]
-    bar = 0.24
-    for i in range(1, columns):
-        x = p0 + (p1 - p0) * i / columns
-        out.append(board(x - bar / 2, x + bar / 2, 0.36, 0.60, q0 - 0.02, q1 + 0.02, stand, 0.05))
-    for i in range(1, rows):
-        z = q0 + (q1 - q0) * i / rows
-        out.append(board(p0 - 0.02, p1 + 0.02, 0.352, 0.60, z - bar / 2, z + bar / 2, lie, 0.05))
-    m = Mat("Garden", "#000000")
-    t = m.node("ShaderNodeTexImage")
-    t.image = _garden(p1 - p0 + 1, q1 - q0 + 1.5)
-    m.link(t.outputs[0], m.b.inputs["Emission Color"])
-    m.b.inputs["Emission Strength"].default_value, m.b.inputs["Specular IOR Level"].default_value = 1.0, 0.0
-    m.link(m.coords(kind="UV"), t.inputs["Vector"])
-    g = mesh("Garden", [(p0 - 0.3, 0.75, q0 - 0.4), (p1 + 0.3, 0.75, q0 - 0.4), (p1 + 0.3, 0.75, q1 + 0.3), (p0 - 0.3, 0.75, q1 + 0.3)], [(0, 1, 2, 3)], m, smooth=False)
-    uv = g.data.uv_layers.new()
-    for l in g.data.loops:
-        p = g.data.vertices[l.vertex_index].co
-        uv.data[l.index].uv = ((p.x - p0 + 0.3) / (p1 - p0 + 0.6), (p.z - q0 + 0.4) / (q1 - q0 + 0.7))
-    g.visible_shadow = False
-    return out + [g]
-
-
 # ---- fan ---------------------------------------------------------------------------------------------------------------
 
-HUB = (0.0, -0.10, 1.75)  # Where fan_blades() goes.
+BIG = 1.7  # The shapes of the fan are drawn in units of 8.5 cm, and brought to their real size at the end.
+HUB = (0.0, -0.17, 2.98)  # Where fan_blades() goes, in real size. FanHub in StageView.cs says the same.
 MINT = "#93c9b3"
 
 
@@ -619,8 +530,8 @@ def _facing(objects, y=0.0, x=0.0, z=0.0):
 
 
 def fan_body():
-    """A small retro desk fan in mint enamel, without its blades: 2.0 wide, 1.1 deep, 2.6 high."""
-    mint, chrome, y, z = enamel(MINT), steel("#d2d0ca", 0.13), HUB[1], HUB[2]
+    """A 6 inch desk fan in mint enamel, without its blades: 15 cm wide, 22 high, wires 0.12 thick, and its cable with a USB plug."""
+    mint, chrome, y, z = enamel(MINT), steel("#d2d0ca", 0.13), HUB[1] / BIG, HUB[2] / BIG
     out = []
     # The foot: felt, a pressed step and a dome, a little wider than deep.
     foot = [lathe([(0, 0), (0.50, 0), (0.52, 0.012), (0.52, 0.03), (0, 0.03)], Mat("Felt", "#3f3a36", "Matte", 0.95), sides=56, name="Felt"),
@@ -649,10 +560,10 @@ def fan_body():
     # The motor behind the blades.
     motor = lathe([(0, -0.62), (0.05, -0.62), (0.13, -0.605), (0.20, -0.565), (0.245, -0.50), (0.262, -0.42), (0.265, -0.27), (0.258, -0.25), (0.265, -0.235), (0.265, -0.17), (0.24, -0.145), (0.06, -0.14), (0.045, -0.13), (0.045, 0.0), (0, 0.0)], mint, sides=56, name="Motor")
     out += _facing([motor], y, 0, z)
-    # The cage: two bowls of thin wires, held together by a rim.
+    # The cage: two bowls of thin wires, held together by a rim. No gap is wide enough for a child's finger: under 1 cm.
     big, wires, rings_ = 0.832, [], []
     bowl = lambda r, deep: 0.055 + deep * (1 - (r / big) ** 3.2)
-    for deep, side, inner, count in ((0.215, 1, 0.125, 60), (0.17, -1, 0.23, 26)):
+    for deep, side, inner, count in ((0.215, 1, 0.125, 60), (0.17, -1, 0.23, 48)):
         for i in range(count):
             a = i / count * math.tau
             swirl = 0.16 if side > 0 else 0.0
@@ -662,24 +573,47 @@ def fan_body():
         rings_.append([(math.cos(a) * big, math.sin(a) * big, side * 0.055) for a in np.linspace(0, math.tau, 81)[:-1]])
     out += _facing([tubes(wires, 0.0068, chrome, 5, name="Cage"), tubes(rings_, 0.0105, chrome, 6, True, "Rings")], y, 0, z)
     out += _facing([lathe([(big - 0.004, -0.048), (big + 0.012, -0.048), (0.85, -0.040), (0.85, 0.040), (big + 0.012, 0.048), (big - 0.004, 0.048), (big - 0.004, -0.048)], chrome, sides=96, name="Rim")], y, 0, z)
+    for a in (40, 140, 220, 320):  # Small clamps keep the two bowls together.
+        out += _facing(move([soft_box(big - 0.03, 0.866, -0.022, 0.022, -0.060, 0.062, chrome, 0.006)], turn=a), y, 0, z)
     out += _facing([lathe([(0, 0.245), (0.13, 0.245), (0.145, 0.255), (0.148, 0.272), (0.138, 0.285), (0.118, 0.290)], chrome, sides=48), lathe([(0.122, 0.284), (0.11, 0.296), (0.07, 0.308), (0, 0.313)], mint, sides=48)], y, 0, z)
-    # A knob with a white mark on the slope of the foot, and a small lamp.
+    # A cream knob with a red mark on the slope of the foot.
     dial = [lathe([(0, 0), (0.105, 0), (0.105, 0.012), (0, 0.012)], chrome, sides=40), lathe([(0.082, 0.01), (0.085, 0.02), (0.078, 0.062), (0.068, 0.072), (0, 0.074)], enamel("#f0e8d8"), sides=40), soft_box(-0.006, 0.006, 0.02, 0.068, 0.072, 0.077, enamel("#c8503c"), 0)]
     out += at(dial, 0, -0.375, 0.176, tilt=30)
-    # The cable leaves at the back, goes once around and ends in a plug.
-    black = Mat("Cable", "#e9e2d2", "Satin", 0.45)
-    path = [(0.30, 0.42, 0.06), (0.45, 0.50, 0.03), (0.66, 0.48, 0.022), (0.84, 0.36, 0.022), (0.93, 0.16, 0.022), (0.86, 0.0, 0.022), (0.76, 0.05, 0.022), (0.77, 0.20, 0.024), (0.88, 0.22, 0.062), (0.965, 0.08, 0.03), (0.955, -0.10, 0.022), (0.90, -0.26, 0.026)]
+    return move(out, scale=BIG) + move(_cable(), turn=52)  # The cable is drawn the way it lies in the picture, where the fan is turned by 52 degrees.
+
+
+def _cable():
+    """The cable of the fan, 0.36 cm thick: out of the back of the foot, a small coil still held by its twist tie, and a USB plug. It stays behind the path."""
+    pale, tie = Mat("Cable", "#e9e2d2", "Satin", 0.45), Mat("TwistTie", "#37322e", "Satin", 0.5)
+    r, cx, cy = 0.036, 1.57, 0.86
+    path = [(0.70, 0.54, 0.10), (0.86, 0.50, 0.05), (1.04, 0.50, r)]
+    for a in range(240, 1621, 20):  # Every turn lies beside and on top of the one before.
+        k = (a - 240) / 360
+        q = 0.40 + 0.038 * math.cos(math.pi * k) + 0.012 * math.sin(a * 0.031)
+        path.append((cx + math.cos(math.radians(a)) * q * 1.08, cy + math.sin(math.radians(a)) * q, r + 0.058 * k))
+    path += [(1.13, 0.62, 0.19), (1.15, 0.42, 0.10), (1.20, 0.18, r), (1.27, -0.05, r), (1.28, -0.20, 0.06), (1.27, -0.30, 0.08)]
     spline = []
     for i in range(len(path) - 1):
         p = [Vector(path[max(0, min(len(path) - 1, i + k))]) for k in (-1, 0, 1, 2)]
-        spline += [0.5 * (2 * p[1] + (p[2] - p[0]) * t + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * t * t + (3 * p[1] - p[0] - 3 * p[2] + p[3]) * t ** 3) for t in np.linspace(0, 1, 8)[:-1]]
-    out.append(tubes([spline], 0.021, black, 8, name="Cable"))
-    out += at([soft_box(-0.052, 0.052, -0.17, 0, 0, 0.062, black, 0.014), soft_box(-0.040, 0.040, -0.27, -0.16, 0.012, 0.050, steel("#c9c7c0", 0.2), 0.004)], 0.905, -0.25, 0, turn=-16)
-    return out
+        spline += [0.5 * (2 * p[1] + (p[2] - p[0]) * t + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * t * t + (3 * p[1] - p[0] - 3 * p[2] + p[3]) * t ** 3) for t in np.linspace(0, 1, 7)[:-1]]
+    out = [tubes([spline + [Vector(path[-1])]], r, pale, 10, name="Cable")]
+    loops = [[(cx + d + 0.03 * math.sin(a), cy - 0.40 + 0.088 * math.cos(a), 0.135 + 0.135 * math.sin(a)) for a in np.linspace(0, math.tau, 25)[:-1]] for d in (-0.027, -0.009, 0.009, 0.027)]  # As wide as its paper, 0.4 cm.
+    out += [tubes(loops, 0.011, tie, 6, True, "Tie"), tubes([[(cx, cy - 0.47, 0.20), (cx + 0.02, cy - 0.53, 0.25), (cx + 0.06 * s, cy - 0.60, 0.27 + 0.03 * s)] for s in (-1, 1)], 0.010, tie, 6, name="Tie")]
+    # The plug, as every ruler would have it: metal 1.2 x 0.45, housing 1.6 x 0.8. It points to -Y.
+    metal, dark = steel("#c9c7c0", 0.2), Mat("PlugHole", "#1d1b1a", "Matte")
+    plug = [soft_box(-0.16, 0.16, -0.46, 0, 0, 0.16, pale, 0.030), soft_box(-0.12, 0.12, -0.70, -0.45, 0.035, 0.125, metal, 0.006),
+            soft_box(-0.103, 0.103, -0.7012, -0.69, 0.048, 0.112, dark, 0), soft_box(-0.095, 0.095, -0.7022, -0.69, 0.084, 0.108, Mat("Tongue", "#eeeae0", "Satin", 0.5), 0)]
+    plug += [soft_box(x - 0.022, x + 0.022, -0.625, -0.575, 0.12, 0.1256, dark, 0) for x in (-0.055, 0.055)]
+    plug += at([lathe([(0, 0), (0.066, 0), (0.066, 0.03), (0.052, 0.035), (0.052, 0.055), (0.062, 0.06), (0.060, 0.09), (0.049, 0.095), (0.049, 0.115), (0.056, 0.12), (0.054, 0.15), (0.040, 0.155), (0, 0.155)], pale, sides=24, name="Relief")], 0, -0.005, 0.08, tilt=-90)
+    # The three-pronged sign, pressed into the top.
+    sign = Mat("PlugSign", "#b5ad9c", "Satin", 0.6)
+    plug += [tubes([[(0, -0.36, 0.160), (0, -0.12, 0.160)], [(0, -0.30, 0.160), (0.045, -0.255, 0.160), (0.045, -0.21, 0.160)], [(0, -0.26, 0.160), (-0.045, -0.215, 0.160), (-0.045, -0.17, 0.160)]], 0.0055, sign, 6, name="Sign"), lathe([(0, 0), (0.019, 0), (0.019, 0.1645), (0, 0.1645)], sign, sides=16)]
+    at(plug[-1:], 0, -0.37, 0)
+    return out + at(plug, 1.27, -0.43, 0, turn=14)
 
 
 def fan_blades():
-    """Four enamelled blades, 1.4 across, around the origin; they turn around Y. Put them at HUB."""
+    """Four enamelled blades, 12 cm across, around the origin; they turn around Y. Put them at HUB."""
     mint, v, f = enamel("#a9dccb"), [], []
     nr, na = 12, 14
     for b in range(4):
@@ -699,14 +633,14 @@ def fan_blades():
     k = o.modifiers.new("Thick", "SOLIDIFY")
     k.thickness, k.offset = 0.010, 0
     nut = lathe([(0, -0.09), (0.12, -0.09), (0.128, -0.08), (0.128, 0.05), (0.115, 0.085), (0.07, 0.105), (0, 0.112)], steel("#d2d0ca", 0.15), sides=40, name="Nut")
-    return _facing([o, nut])
+    return move(_facing([o, nut]), scale=BIG)
 
 
 # ---- small dressing ----------------------------------------------------------------------------------------------------
 
 def _daisy(mat, rng, r=0.36):
-    """A daisy that looks along +Z, at the origin."""
-    out, v, f, c = [], [], [], []
+    """A daisy that looks along +Z, at the origin. r: how long its petals are, in 5 cm."""
+    out, v, f, c, s = [], [], [], [], r / 0.36
     white, deep = Vector(srgb("#fbf8ee")), Vector(srgb("#cfd09a"))
     n, nu, nv = 23, 9, 6
     for i in range(n * 2):
@@ -719,41 +653,41 @@ def _daisy(mat, rng, r=0.36):
             w = wide / 2 * (0.45 + 0.55 * math.sin(min(1, u / 0.6) * math.pi / 2)) * (1 if u < 0.8 else math.sqrt(max(0.05, 1 - ((u - 0.8) / 0.2) ** 2 * 0.95)))
             for k in range(nv + 1):
                 q = k / nv * 2 - 1
-                d, h = 0.05 + (long - 0.05) * u - 0.012 * (abs(abs(q) - 0.5) < 0.2) * 0, lift * u * r * 2 - bend * u * u * r * 0.7 + 0.010 * math.cos(q * math.pi * 2) * (1 - u * 0.4) + 0.02 * q * q - (0.015 if under else 0)
+                d, h = 0.05 + (long - 0.05) * u, lift * u * r * 2 - bend * u * u * r * 0.7 + 0.010 * math.cos(q * math.pi * 2) * (1 - u * 0.4) + 0.02 * q * q - (0.015 if under else 0)
                 v.append((math.cos(a) * d - math.sin(a) * q * w, math.sin(a) * d + math.cos(a) * q * w, h))
                 c.append(deep.lerp(white, min(1, 0.35 + u * 1.6)) * (0.93 if under else 1))
         f += [(first + j * (nv + 1) + k, first + j * (nv + 1) + k + 1, first + (j + 1) * (nv + 1) + k + 1, first + (j + 1) * (nv + 1) + k) for j in range(nu) for k in range(nv)]
     out.append(tint(mesh("Petals", v, f, mat), c))
     gold = Mat("Pollen", "#e0a01c", "Matte", 0.8).mottle(0.18, 30)
-    out.append(lathe([(0.105, -0.02), (0.112, 0.012), (0.09, 0.042), (0.05, 0.058), (0, 0.062)], gold, sides=28))
+    out.append(lathe([(a * s, b * s) for a, b in ((0.105, -0.02), (0.112, 0.012), (0.09, 0.042), (0.05, 0.058), (0, 0.062))], gold, sides=28))
     dots = []
-    for i in range(190):
-        q = math.sqrt((i + 0.5) / 190) * 0.112
-        dots.append(((q * math.cos(i * 2.39996), q * math.sin(i * 2.39996), 0.062 - 4.2 * q * q), 0.0085))
+    for i in range(250):
+        q = math.sqrt((i + 0.5) / 250) * 0.112
+        dots.append(((q * s * math.cos(i * 2.39996), q * s * math.sin(i * 2.39996), (0.062 - 4.2 * q * q) * s), 0.0085))
     out.append(bits(dots, Mat("Florets", "#edb62c", "Matte", 0.75).mottle(0.25, 25), "Florets"))
     green = Mat("Stem", "#6d8f3e", "Satin", 0.5).mottle(0.12, 8)
-    out.append(lathe([(0.012, -0.10), (0.05, -0.075), (0.085, -0.04), (0.10, -0.012)], green, sides=20))
+    out.append(lathe([(a * s, b * s) for a, b in ((0.012, -0.10), (0.05, -0.075), (0.085, -0.04), (0.10, -0.012))], green, sides=20))
     return out
 
 
 def flower_glass():
-    """CARD: two daisies in a small tumbler of water, 2.2 high."""
+    """CARD: two ox-eye daisies, 4 and 4.4 cm across, in a tumbler of water of 6.6 x 9 cm; 17 cm high in all."""
     rng = random.Random(5)
     clear = glass("#ffffff", ior=1.10, coat=1.0)  # A real 1.5 would need more bounces than the camera has, and turn black.
-    out = [lathe([(0, 0), (0.33, 0), (0.352, 0.008), (0.362, 0.03), (0.425, 1.10), (0.425, 1.118), (0.416, 1.125), (0.407, 1.118), (0.402, 1.10), (0.340, 0.075), (0.322, 0.050), (0, 0.044)], clear, sides=72, name="Tumbler"),
-           lathe([(0, 0.045), (0.321, 0.051), (0.3395, 0.076), (0.376, 0.70), (0.3775, 0.725), (0.368, 0.708), (0, 0.704)], glass("#fcfffd", ior=1.13, coat=0.6), sides=72, name="Water")]
+    out = [lathe([(0, 0), (0.510, 0), (0.545, 0.012), (0.560, 0.045), (0.660, 1.765), (0.660, 1.785), (0.646, 1.800), (0.633, 1.787), (0.628, 1.765), (0.530, 0.115), (0.505, 0.078), (0, 0.068)], clear, sides=72, name="Tumbler"),
+           lathe([(0, 0.069), (0.504, 0.079), (0.5295, 0.116), (0.586, 1.08), (0.5885, 1.115), (0.574, 1.090), (0, 1.085)], glass("#fcfffd", ior=1.13, coat=0.6), sides=72, name="Water")]
     petal = Mat("Petal", "#ffffff", "Satin", 0.55)
     petal.paint(tinted(petal))
     petal.b.inputs["Subsurface Weight"].default_value = 0.25
     petal.b.inputs["Subsurface Radius"].default_value = (0.06, 0.06, 0.04)
     green = Mat("Stem", "#6d8f3e", "Satin", 0.5).mottle(0.12, 8)
-    for (x, y, z), foot, tilt, turn, size in (((-0.20, -0.06, 1.90), (0.16, 0.05, 0.14), 52, -14, 0.35), ((0.27, 0.05, 1.62), (-0.15, -0.02, 0.14), 58, 20, 0.33)):
+    for (x, y, z), foot, tilt, turn, size in (((-0.28, -0.06, 3.02), (0.27, 0.08, 0.14), 52, -14, 0.44), ((0.38, 0.05, 2.52), (-0.25, -0.03, 0.14), 58, 20, 0.40)):
         head = _daisy(petal, rng, size)
         out += at(head, x, y, z, turn, tilt)
         back = Matrix.Rotation(math.radians(turn), 3, "Z") @ Matrix.Rotation(math.radians(tilt), 3, "X") @ Vector((0, 0, -1))
         a, d = Vector((x, y, z)) + back * 0.09, Vector(foot)
         b, c = a + back * 0.16 + Vector((0, 0, -0.18)), d.lerp(a, 0.5)
-        out.append(tubes([[(1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d for t in np.linspace(0, 1, 30)]], 0.017, green, 10, name="Stem"))
+        out.append(tubes([[(1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d for t in np.linspace(0, 1, 40)]], 0.018, green, 10, name="Stem"))
     return out
 
 

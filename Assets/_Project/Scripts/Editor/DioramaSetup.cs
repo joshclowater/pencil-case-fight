@@ -126,7 +126,7 @@ namespace PencilCase.EditorTools
         private static readonly (string folder, string rules, string[] walls, float[] from, float[] away, string treasure, Vector2 size, float cameo)[] Levels =
         {
             // Behind the desk is the whole room. Everywhere else a shelf or a wall stands right behind the path.
-            ("Level", "level.json", new[] { "Desk", "Cubby", "Sill", "ArtTable", "Throne" }, new float[0], new[] { 8f, 0f, 0f, 0f, 0f }, "PencilCase", new Vector2(2.9f, 1.1f), 121f),
+            ("Level", "level.json", new[] { "Desk", "Cubby", "Sill", "ArtTable", "Throne" }, new float[0], new[] { 8f, 0f, 0f, 0f, 0f }, "PencilCase", new Vector2(4.2f, 1.28f), 121f),
             // The first wall is seen through the door of the classroom. It runs on until the corner of the hallway hides the next one. The one behind the water fountain begins early, behind the last locker.
             ("Level2", "level2.json", new[] { "Tray", "Hooks", "Lockers", "Fountain", "Trophy" }, new[] { -20f, 31.5f, 62f, 96f, 139f }, new[] { 6f, 0f, 0f, 0f, 0f }, "HallPass", new Vector2(2.3f, 1.3f), 109.5f)
         };

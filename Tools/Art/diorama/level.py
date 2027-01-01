@@ -108,7 +108,7 @@ def ground():
                 out += at(art.puddle(kind), s["x"], s["z"], base(s["x"]))
         return out
     for name, a, b in (("RugA", 35, 54), ("RugB", 54, 69.5), ("RugC", 69.5, 85)):
-        part(name, a, b, lambda: cubby.rug(46, 77) + cubby.fringe(46, 77) + cubby.floorboards(35, 85, APRON, WALL) + wet(35, 85), share="rug", shape=lambda a=a, b=b: top(a, b, WALL, -0.08) + [slab(max(a, 46), min(b, 77), FRONT, BACK, -0.08, 0.0)], sides=False)
+        part(name, a, b, lambda: cubby.rug(46, 77, y1=WALL) + cubby.fringe(46, 77) + cubby.floorboards(35, 85, APRON, WALL) + wet(35, 85), share="rug", shape=lambda a=a, b=b: top(a, b, WALL, -0.08) + [slab(max(a, 46), min(b, 77), FRONT, WALL, -0.08, 0.0)], sides=False)
     part("BoxesA", 77, 81, lambda: at(cubby.shoebox(4.0, BACK - FRONT, 1.3), 79, MIDDLE, 0))
     part("BoxesB", 81, 85, lambda: at(cubby.shoebox(4.0, BACK - FRONT, 2.6, None), 83, MIDDLE, 0))
     for name, a, b in (("SillA", 85, 99), ("SillB", 99, 113)):
@@ -116,7 +116,7 @@ def ground():
     part("Easel", 113, 121, lambda: at(books.drawing_board(8.0, 3.2, BACK - FRONT, "easel"), 117, MIDDLE, 0.8))
     part("PaperOak", 111, 122, lambda: at(boss.planks(111, 122, APRON, WALL, seed=8), 0, 0, 0.76), shape=lambda: top(111, 122, WALL, 0.76), sides=False)
     # Whatever lies on the paper has pressed it down.
-    pressed = tuple((s["x"], s["z"], s["halfX"], s["halfZ"]) for s in puddles.values()) + ((137.6, -2.4, 2.3, 1.7), (126.2, 2.4, 2.5, 1.3))
+    pressed = tuple((s["x"], s["z"], s["halfX"], s["halfZ"]) for s in puddles.values()) + ((137.6, -3.1, 3.2, 2.4), (126.2, 2.4, 2.5, 1.3))
     for name, a, b in (("PaperA", 121, 137), ("PaperB", 137, 152.2)):
         part(name, a, b, lambda: at(art.kraft(121, 152.2, APRON, WALL, flat=pressed), 0, 0, 0.8) + wet(121, 152.2), share="paper", shape=lambda a=a, b=b: top(a, b, WALL, 0.8), sides=False)
     part("Step", 149, 151, lambda: at(books.small_step(2.0, BACK - FRONT, 0.3), 150, MIDDLE, 0.8))
@@ -134,7 +134,7 @@ def blocks():
         k, x, w, deep = b["kind"], (b["x0"] + b["x1"]) / 2, b["x1"] - b["x0"], b["z1"] - b["z0"]
         z, y, down = b["z0"], (b["z0"] + b["z1"]) / 2, b["top0"] > b["top1"]
         make = {
-            "Eraser": lambda w=w, d=deep, h=b["top0"] - base(x), i=i: at(eraser(w=w * 0.98, d=d * 0.9, h=h), turn=(19, 24)[i % 2]),
+            "Eraser": lambda i=i: at(eraser(w=1.62, d=0.70, h=0.31), turn=(19, 24)[i % 2]),  # A quarter bigger than real ones, and 2 mm lower than the rules say.
             "Pencil": lambda: at(pencil(length=3.8), 0, 0, 0, turn=86),
             "CrayonBox": lambda: art.crayon_carton(),
             "RulerRamp": lambda down=down: cubby.ruler_ramp(down),
@@ -166,9 +166,16 @@ def notebook(x0, x1, left, right, seed):
     return at([o for o in bpy.data.objects if o not in before], 0, 8.1, 1.93)
 
 
+def without_shadow(things):
+    """The pencils in the jar of the title screen. On the page behind them their shadow would look like two horns under the wizard's feet."""
+    for o in things:
+        o.visible_shadow = o.name.startswith("Jar")
+    return things
+
+
 def sets():
     part("NotebookA", -3.4, 17.0, lambda: notebook(-3.4, 17.0, "page1", "page2", 1), "set", 8.2, wide=True, ppu=150, sides=False)  # Sharper, for the opening scene goes close.
-    part("NotebookB", 18.2, 38.6, lambda: notebook(18.2, 38.6, "page3", "page4", 2), "set", 8.2, wide=True, ppu=104, sides=False)
+    part("NotebookB", 18.2, 38.6, lambda: notebook(18.2, 38.6, "page3", "page4", 2), "set", 8.2, wide=True, ppu=130, sides=False)
     n = [0]
 
     def put(make, x, y, turn=0.0, clear=False, z=None, half=2.4, name=None):
@@ -178,7 +185,7 @@ def sets():
     c = lambda f, *a: (lambda: f(*a))
     # Zone 1: the desk
     put(c(books.loose, 0), -6.75, 7.75, 4, half=3.2)
-    put(c(art.jam_jar, "pencils"), 5.6, 6.35, clear=True, half=1.3)
+    put(lambda: without_shadow(art.jam_jar("pencils")), 5.6, 6.35, clear=True, half=1.3)
     put(c(art.crayon_carton), 9.6, 6.5, 14)
     put(c(art.scatter, 1, 4, 3.0, 1.4), -1.6, -1.9)
     put(c(art.crayon_carton), 11.4, -2.0, -22)
@@ -196,27 +203,29 @@ def sets():
     # Zone 3: the window sill
     put(c(books.loose, 3), 88.6, 7.4, -5, half=2.8)
     put(c(sill.flower_glass), 92.6, 6.2, clear=True, half=1.0)
-    put(c(sill.plant, 2), 111.3, 6.3)  # Leaves room for the fan at 107.9, which the game puts there itself.
+    put(c(sill.plant, 2), 111.3, 6.3)  # Leaves room for the fan at 108.7, which the game puts there itself.
     # Zone 4: the art table
     put(c(art.jam_jar, "brushes"), 122.7, 7.2, clear=True, half=1.3)
     put(c(art.jam_jar, "crayons"), 124.6, 7.0, clear=True, half=1.3)
     put(c(cubby.paint_pots), 128.8, 7.0, clear=True, half=1.8)
     put(c(art.crayon_carton), 127.2, -2.1, -16)
-    put(c(art.drawing, "house"), 137.6, -2.4, 7, z=0.83)
+    put(c(art.drawing, "sun"), 137.6, -3.1, 7, half=3.4, z=0.83)
     put(c(art.jam_jar, "brushes"), 145.3, 7.1, clear=True, half=1.3)
     put(c(boss.boss_sign), 147.6, 6.9, clear=True, half=1.6)
     put(c(art.scatter, 12, 4, 3.2, 1.3), 146.0, -2.0, z=0.83)
     # Zone 5: the throne
-    put(c(books.stand), 162.0, 7.7, z=1.45, name="Stand")
-    put(c(art.jam_jar, "pencils"), 175.4, 7.2, clear=True, half=1.3, z=1.45)
+    put(c(books.stand), 162.0, 7.7, z=1.45, half=2.8, name="Stand")
+    # Small things everybody knows, to tell how big the books are.
+    put(c(art.jam_jar, "pencils"), 157.6, 7.5, clear=True, half=1.3, z=1.45)
+    put(c(art.scatter, 21, 1, 2.1, 0.9), 166.1, 7.2, half=1.2, z=1.45)
     # Behind everything the wall begins, and things that stand there shade it.
 
 
 def loose():
     """Things that move or come and go. They are photographed on their own spot, or in the open sun."""
     for name, make, y, z, turn in (("Spring", sill.spring_eraser, 2.7, 0, 0), ("PencilCase", boss.pencil_case, 7.7, 1.0, 0), ("Broken", art.carton_broken, 2.0, 0, 0),
-                                   ("PaperPlane", art.paper_plane, 1.7, 0.8, 0), ("Fan", sill.fan_body, 6.15, 0, -52)):
-        part(name, -2, 2, lambda m=make, y=y, z=z, t=turn: at(m(), 0, y, z, turn=t), "loose", origin=(0, y, z), alone=True)
+                                   ("PaperPlane", art.paper_plane, 1.7, 0.8, 0), ("Fan", sill.fan_body, 6.8, 0, -52)):
+        part(name, -2, 2, lambda m=make, y=y, z=z, t=turn: at(m(), 0, y, z, turn=t), "loose", origin=(0, y, z), alone=True, ppu=260 if name == "PencilCase" else None)  # The treasure is looked at closely.
 
 
 if LEVEL == 1:
@@ -290,7 +299,7 @@ def photograph(wanted):
 
 def lit_things():
     import hallway as h
-    return h.lit() if LEVEL > 1 else (("Marker", art.big_marker), ("Chalk", lambda: move(art.chalk_stick(), scale=1.6)), ("DeskFanBlades", sill.fan_blades))
+    return h.lit() if LEVEL > 1 else (("Marker", art.big_marker), ("Chalk", art.chalk_stick), ("DeskFanBlades", sill.fan_blades))
 
 
 def lit():

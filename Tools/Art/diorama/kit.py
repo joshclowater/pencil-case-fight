@@ -165,14 +165,6 @@ def cloth(name, color, thread=90.0, finish="Matte", amount=0.14):
     return m
 
 
-def pages(name="Pages", color="#efe5cf", line="#cbbd9e", sheets=26.0):
-    """The cut edge of a stack of paper: thin lines one above the other."""
-    m = Mat(name, color, "Matte")
-    n = m.noise((0.6, 0.6, sheets), 1.6, 3, 0.7)
-    m.paint(m.ramp(n, [(0.36, line), (0.52, color), (0.75, "#f7efdd")]))
-    return m.bump(n, 0.35, 0.01)
-
-
 def metal(name="Steel", color="#c9c8c4", rough=0.3):
     return Mat(name, color, "Metal", rough)
 

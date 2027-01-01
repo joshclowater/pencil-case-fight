@@ -74,7 +74,7 @@ namespace PencilCase.Game.Views
         }
 
         /// <summary>Where the blades of the fan sit when it faces the player.</summary>
-        private static readonly Vector3 FanHub = new Vector3(0f, 1.75f, -0.10f);
+        private static readonly Vector3 FanHub = new Vector3(0f, 2.98f, -0.17f);
         /// <summary>How many rings a magnet has on their way at once, and how many fainter ones follow each, so that even a still picture shows which way they go.</summary>
         private const int MagnetRings = 6, Echoes = 3;
         /// <summary>A magnet warns this many ticks before its gust.</summary>
@@ -277,12 +277,14 @@ namespace PencilCase.Game.Views
 
         private FanArt MakeFan(FanDef def, Transform part)
         {
-            var f = new FanArt { Def = def, Foot = new Vector3(def.X, _shown.Base(def.X), def.Z), Bits = new SpriteRenderer[30] };
+            // The fan is a real one and much bigger than the rules think. Its picture stands one unit back along the wind, or its foot would reach into the path.
+            var x = def.X - def.WayX; var z = def.Z - def.WayZ;
+            var f = new FanArt { Def = def, Foot = new Vector3(x, _shown.Base(x), z), Bits = new SpriteRenderer[30] };
             var order = ViewMap.Order(f.Foot.z - 0.3f);
             // The blades are drawn first, so that the cage goes over them.
-            f.Blades = new Prop(part, "DeskFanBlades", _set, _set.Get(Extra.DeskFanBlades), order, new Vector3(1.5f, 1.5f, 0.1f)) { Floor = f.Foot.y };
+            f.Blades = new Prop(part, "DeskFanBlades", _set, _set.Get(Extra.DeskFanBlades), order, new Vector3(2.5f, 2.5f, 0.17f)) { Floor = f.Foot.y };
             f.Body = Loose(part, "Fan", order + 1); f.Body.Floor = f.Foot.y;
-            Shadow(part, f.Foot, 2.6f, 1.7f);
+            Shadow(part, f.Foot, 4.4f, 2.9f);
             for (var i = 0; i < f.Bits.Length; i++)
             {
                 var streak = i % 3 == 0;
@@ -397,7 +399,7 @@ namespace PencilCase.Game.Views
                 var far = along * f.Def.Reach; var side = (Mathf.Repeat(i * 0.37f + 0.08f, 1f) * 2f - 1f) * f.Def.HalfWidthAt(far);
                 var x = f.Def.X + f.Def.WayX * far + f.Def.WayZ * side; var z = f.Def.Z + f.Def.WayZ * far - f.Def.WayX * side;
                 // They leave the cage at its own height and sink to where the fighters are.
-                var y = _shown.Base(x) + Mathf.Lerp(FanHub.y + (Mathf.Repeat(i * 0.77f, 1f) - 0.5f) * 1.2f, 0.35f + Mathf.Repeat(i * 0.77f, 1f) * 1.1f, along * 2f); var streak = i % 3 == 0;
+                var y = _shown.Base(x) + Mathf.Lerp(FanHub.y + (Mathf.Repeat(i * 0.77f, 1f) - 0.5f) * 2f, 0.35f + Mathf.Repeat(i * 0.77f, 1f) * 1.1f, along * 2f); var streak = i % 3 == 0;
                 if (!streak) y += Mathf.Sin(f.Wind * 1.6f + i) * 0.18f;
                 r.transform.SetPositionAndRotation(new Vector3(x, y, z), streak ? streaks : ViewMap.Upright * Quaternion.Euler(0, 0, f.Wind * 70f + i * 50f));
                 r.sortingOrder = ViewMap.Order(z);
@@ -458,13 +460,14 @@ namespace PencilCase.Game.Views
             if (_treasureFall > 0f) _treasureFall += dt;
             var t = Mathf.Clamp01(_treasureFall / fall); var hop = Mathf.Clamp01((_treasureFall - fall) / bounce);
             var foot = Vector3.Lerp(new Vector3(_stand.x, _shelf, _stand.z), new Vector3(_stand.x, _stand.y, 2.2f), t);
-            foot.y += 5f * t * (1f - t) + 1.6f * hop * (1f - hop);
-            var turn = Quaternion.Euler(0f, 0f, _treasureFall > 0f ? Mathf.Lerp(360f, 0f, t) - 6f * hop : Mathf.Sin(Time.time * 1.7f) * 1.2f);
+            foot.y += 7f * t * (1f - t) + 1.2f * hop * (1f - hop);
+            // It may be so long that it may only turn while it is high up, or its ends would go through its stand and the floor.
+            var turn = Quaternion.Euler(0f, 0f, _treasureFall > 0f ? Mathf.SmoothStep(360f, 0f, (t - 0.3f) / 0.55f) - 6f * Mathf.Sin(hop * Mathf.PI) : Mathf.Sin(Time.time * 1.7f) * 0.8f);
             _treasure.Place(foot + Vector3.up * middle - turn * Vector3.up * middle, turn, Vector3.one);
             _treasure.Order = ViewMap.Order(foot.z) + 4;
             _treasureShade.enabled = _treasureFall > 0f;
             if (!_treasureShade.enabled) return;
-            StandIn.Flat(_treasureShade, new Vector3(foot.x, _stand.y, foot.z), size.x * (0.6f + 0.4f * t), size.x * 0.48f * (0.6f + 0.4f * t));
+            StandIn.Flat(_treasureShade, new Vector3(foot.x, _stand.y, foot.z), size.x * (0.6f + 0.4f * t), size.x * 0.4f * (0.6f + 0.4f * t));
             if (before >= fall || _treasureFall < fall) return;
             _effects.Dust(foot, 0f, 6); _effects.Sparkles(foot + ViewMap.Up * 0.8f, 14, new Color(1f, 0.9f, 0.45f)); _effects.Bits(foot + ViewMap.Up, Crayons, 14, 5f);
         }

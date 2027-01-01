@@ -160,11 +160,11 @@ class Page:
         self.start()
 
     def rules(self, gap=0.62, first=0.75, color=(150, 180, 208), margin=None, upright=False, strength=0.75):
-        """The printed lines."""
+        """The printed lines, half a millimetre thick as on any school paper. 0.18 apart is 9 mm."""
         m = Image.new("L", self.size, 0)
         d = ImageDraw.Draw(m)
         t = first
-        w = round(0.024 * self.k)
+        w = max(1, round(0.010 * self.k))
         while t < (self.w if upright else self.h) - 0.1:
             if upright:
                 d.line([(t * self.k, 0), (t * self.k, self.size[1])], fill=255, width=w)
@@ -174,7 +174,7 @@ class Page:
         self.blend(m, color, strength)
         if margin:
             m = Image.new("L", self.size, 0)
-            ImageDraw.Draw(m).line([(margin * self.k, 0), (margin * self.k, self.size[1])], fill=255, width=round(0.03 * self.k))
+            ImageDraw.Draw(m).line([(margin * self.k, 0), (margin * self.k, self.size[1])], fill=255, width=max(1, round(0.012 * self.k)))
             self.blend(m, (214, 128, 122), 0.8)
 
     def blend(self, m, color, strength):

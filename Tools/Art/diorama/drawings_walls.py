@@ -110,9 +110,9 @@ def desk_pages():
     """Two open notebooks, from left to right."""
     B.GRAPHITE = GRAPHITE
 
-    def page(name, seed, margin, draw, sharp=130):
-        p = Page(9.6, 11.6, sharp, seed)
-        p.rules(0.42, 0.62, (150, 166, 186), margin, strength=0.62)
+    def page(name, seed, margin, draw):
+        p = Page(9.6, 11.6, 180, seed)  # Sharp enough for the printed lines, and for the opening scene, which goes close to the first two.
+        p.rules(0.18, 0.62, (150, 166, 186), margin, strength=0.75)
         draw(p)
         p.place()
         p.press(GRAPHITE, 0.95, 0.3)
@@ -140,8 +140,8 @@ def desk_pages():
         cloud(p, 7.0, 5.6, 1.9)
         B.star(p, 7.9, 2.9, 0.28, 9)
 
-    for i, (margin, draw) in enumerate(((1.35, one), (None, two), (1.35, three), (None, four))):
-        page("page%d" % (i + 1), 10 + i, margin, draw, 180 if i < 2 else 130)  # The opening scene goes close to the first two.
+    for i, (margin, draw) in enumerate(((0.64, one), (None, two), (0.64, three), (None, four))):
+        page("page%d" % (i + 1), 10 + i, margin, draw)
 
 
 def doodle_cat():
@@ -209,8 +209,8 @@ def spark(p, x, y, size, seed):
 
 
 def throne_page():
-    p = Page(27.4, 11.6, 80, 40)
-    p.rules(0.64, 0.45, (140, 142, 148), None, True, 0.62)
+    """A storm on plain drawing paper."""
+    p = Page(27.4, 11.6, 100, 40)
     faint = (128, 124, 128)
     for x, y, w, flip in ((3.4, 9.7, 4.6, True), (14.2, 9.9, 5.2, False), (23.6, 9.5, 5.0, True)):
         storm(p, x, y, w, 0.5, flip, faint)
@@ -284,13 +284,13 @@ def sign():
 
 
 def garden():
-    """Trees in the morning sun, far out of focus: discs of light in green and gold."""
-    w, h, r = 800, 1200, np.random.default_rng(8)
+    """Trees in the morning sun, far out of focus: discs of light in green and gold. 24 by 12 units, a whole window."""
+    w, h, r = 1600, 800, np.random.default_rng(8)
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     t = (y / h)[..., None]
     a = np.array((246, 242, 200), np.float32) * (1 - t) + np.array((172, 176, 104), np.float32) * t
     tones = np.array(((212, 210, 148), (238, 226, 166), (172, 180, 112), (252, 246, 214), (142, 156, 92), (244, 214, 138)), np.float32)
-    for i in range(230):
+    for i in range(310):
         cx, cy, q = r.uniform(0, w), r.uniform(0, h), r.uniform(22, 78)
         d = np.hypot(x - cx, y - cy)
         edge = np.clip((q - d) / 9 + 0.5, 0, 1) * (0.75 + 0.25 * np.clip(d / q, 0, 1) ** 4)  # A lens draws its discs a little brighter at the rim.
@@ -308,4 +308,3 @@ if __name__ == "__main__":
     throne_page()
     sign()
     garden()
-    B.room("shelf", 8, 12, B.shelves(9, ["#a9614f", "#7f9a83", "#6f8ca0", "#d8c08c", "#8d7f9b"], "#cdb48c"), 0.22)

@@ -4,7 +4,6 @@ Runs inside Blender, on top of real.py: one unit is five centimetres. Every func
 """
 import math
 import random
-from pathlib import Path
 
 import bmesh
 import bpy
@@ -14,8 +13,6 @@ from mathutils import Matrix, Vector, geometry
 import light
 from kit import FONTS, Mat, lathe, mesh, srgb, text, wire
 from real import CRAYONS, Photo, at, cached, card, cm, crayon, ink, paper, pencil, plastic, shade, size, soft_box, steel
-
-DRAWINGS = Path(__file__).resolve().parent / "drawings/room"
 
 
 # ---- materials ---------------------------------------------------------------------------------------------------------
@@ -258,7 +255,7 @@ def _gap(p, q):
 
 def jam_jar(kind="brushes", seed=3):
     """A clear glass jar full of brushes, crayons or pencils. The one for crayons is lower, or they would drown in it."""
-    rng = random.Random(seed + len(kind))
+    rng, swing, longs = random.Random(seed + len(kind)), 0.8, None  # swing: how freely they lean.
     w, h = size("jam jar")
     if kind == "crayons":
         w, h = w * 1.06, h * 0.80
@@ -276,25 +273,28 @@ def jam_jar(kind="brushes", seed=3):
         make, (long, r) = [lambda c=c: at(crayon(c), z=-size("crayon")[1] / 2) for c in ("#e3b72e", "#5d3f97", "#d0567f", "#2f6fb4", "#4f9a46")], size("crayon")
         r *= 0.52
     else:
-        make, (long, r) = [lambda c=c: at(pencil(c), z=-size("pencil")[1] / 2 * 0.87) for c in ("#e2a32c", "#c23a34", "#3a78b4", "#4d9a50", "#e2a32c", "#e07a30")], size("pencil")
+        # Two have been sharpened more often than the others, and two stand on their heads.
+        (long, r), swing = size("pencil"), 2.8
+        sorts = [("#e2a32c", 19, 0), ("#c23a34", 19, 0), ("#3a78b4", 17.5, 0), ("#4d9a50", 19, 0), ("#e2a32c", 19, 180), ("#e07a30", 19, 0), ("#4a4f66", 16, 0), ("#e2a32c", 19, 0), ("#b8433c", 19, 180)]
+        make, longs = [lambda c=c, q=q, turn=turn: at(pencil(c, cm(q)), z=-size("pencil")[1] / 2 * 0.87, turn=turn) for c, q, turn in sorts], [cm(q) for _, q, _ in sorts]
         r *= 0.52
     placed = []
     for i, new in enumerate(make):
-        best = None
+        best, tall = None, longs[i] if longs else long
         for _ in range(1500):
             q = math.tau * (i * 0.618 + rng.uniform(-0.25, 0.25))
-            p = q + math.pi + rng.uniform(-0.8, 0.8)
+            p = q + math.pi + rng.uniform(-swing, swing)
             foot = (R - t - r - 0.04) * rng.uniform(0.55, 1.0)
             a = np.array([math.cos(p) * foot, math.sin(p) * foot, 0.12 + r * 0.6])
             top = (neck - t - r - 0.01) * rng.uniform(0.86, 1.0)
             b = np.array([math.cos(q) * top, math.sin(q) * top, h])
-            e = a + (b - a) / np.linalg.norm(b - a) * long
+            e = a + (b - a) / np.linalg.norm(b - a) * tall
             room = min([_gap((a, e), o) for o in placed] or [1]) - 2 * r
             score = min(room, 0.02) * 10 + rng.uniform(0, 0.05) - 0.25 * max(0, abs(e[1]) - 0.7)
             if best is None or score > best[0]:
                 best = (score, a, e)
         placed.append(best[1:])
-        out += lay(new(), best[1], best[2] - best[1], -long / 2)
+        out += lay(new(), best[1], best[2] - best[1], -tall / 2)
     return out
 
 
@@ -795,29 +795,44 @@ def carton_broken(seed=4):
 # ---- paper, marker, chalk ----------------------------------------------------------------------------------------------
 
 def paper_plane():
-    """A folded paper dart, 2.2 long, its nose to -X. The origin is its middle."""
-    m = thin("#e4e0d8", 0.30, 0.2)
+    """A dart folded from a sticky note of 7.6 x 7.6 cm: 8.3 long with the corners that stick out behind, 5 wide. Its nose to -X; the origin is its middle."""
+    L, yellow, glue = cm(7.6), thin("#f2e290", 0.30, 0.2), thin("#dcc873", 0.30, 0.1)
+    bend = math.atan(cm(0.9) / L)  # Where the wings are folded down: a line from the nose to 0.9 cm above the keel.
+    c, s_ = math.cos(bend), math.sin(bend)
 
-    def piece(points, lift=0.0):
-        o = mesh("Fold", [(x, y, z + lift) for x, y, z in points], [tuple(range(len(points)))], m, smooth=False)
-        s = o.modifiers.new("Paper", "SOLIDIFY")
-        s.thickness, s.offset = 0.010, 0
-        b = o.modifiers.new("Soft", "BEVEL")
-        b.width, b.segments = 0.003, 1
+    def piece(points, s, mat, lift=0.0, loose=0.0, thick=0.005):
+        """points: on the flat note, x from the nose and y from its middle line, in lengths of the note. loose: how far folded paper springs up, away from its fold."""
+        bm = bmesh.new()
+        bm.faces.new([bm.verts.new((x * L, y * L, 0)) for x, y in points])
+        for at_, way in [((0, 0, 0), (-s_, c, 0))] + [((x, 0, 0), (1, 0, 0)) for x in np.arange(0.1, 1.7, 0.1)] + [((0, y, 0), (-s_, c, 0)) for y in np.arange(0.08, 0.6, 0.08)]:
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=at_, plane_no=way)
+        for v in bm.verts:
+            x, y, _ = v.co
+            along, out_, gap = x * c + y * s_, y * c - x * s_, 0.008 + 0.045 * x / L
+            up = lift + loose * max(0, x * 0.4142 - y)
+            if out_ > 1e-6:
+                v.co = (along, s * (gap + out_), out_ * (0.12 + 0.03 * s) + 0.10 * out_ * out_ + up)
+            else:
+                v.co = (along, s * max(0.001, gap * y / max(x * s_ / c, 1e-6) - up), out_)
+        d = bpy.data.meshes.new("Fold")
+        bm.to_mesh(d)
+        bm.free()
+        o = bpy.data.objects.new("Fold", d)
+        bpy.context.collection.objects.link(o)
+        d.materials.append(mat.m)
+        if thick:
+            k = o.modifiers.new("Paper", "SOLIDIFY")
+            k.thickness, k.offset = thick, 0
         return o
-    out = []
-    nose = (-1.1, 0.0, 0.0)
+    over = lambda x, y: ((x + y) * math.sqrt(0.5), (x - y) * math.sqrt(0.5))  # The second fold, which lays what is outside of 22.5 degrees back over the wing.
+    out, edge = [], math.tan(math.pi / 8)
     for s in (-1, 1):
-        root, keel = (1.04, 0.05 * s, 0.075), (1.0, 0.006 * s, -0.27)
-        tip, corner = (0.78, 0.74 * s, 0.20), (1.1, 0.42 * s, 0.17)
-        wing = lambda u, v: tuple(n + (r - n) * u + (e - n) * v for n, r, e in zip(nose, root, tip))
-        out.append(piece([nose, root, corner, tip]))
-        out.append(piece([nose, wing(0.60, 0), wing(0.30, 0.53), wing(0, 0.985)], 0.012))  # The first folds, on top of the wing.
-        out.append(piece([nose, root, keel, (-1.06, 0.003 * s, -0.035)]))
-        a = lambda t, k: tuple(p + (q - p) * k for p, q in zip([n + (r - n) * t for n, r in zip(nose, root)], [n + (r - n) * t for n, r in zip(nose, keel)]))
-        inner = [a(0.30, 0.02), a(0.66, 0.02), a(0.72, 0.99), a(0.36, 0.99)]
-        out.append(piece([(x, y + 0.012 * s, z) for x, y, z in inner]))
-    return out
+        out.append(piece([(0, 0), (1, 0), (1, edge)], s, yellow))
+        out.append(piece([(0, 0), over(0.5, 0.5), over(1, 0.5), (1, edge)], s, yellow, 0.006, 0.05))
+    # The strip with the glue, 1.3 cm wide, was along one side of the note, so now it crosses one wing.
+    q = 0.5 - 1.3 / 7.6
+    out.append(piece([over(q, q), over(0.5, 0.5), over(1, 0.5), (1, edge), over(q / edge, q)], 1, glue, 0.0095, 0.05, 0))
+    return at(out, -0.55 * L)
 
 
 def _around(o, r):
@@ -835,46 +850,36 @@ def _around(o, r):
 
 
 def big_marker(color="#1f66b8"):
-    """A fat felt marker lying along Y, its cap to the player. The origin is its middle."""
+    """A dot marker, the fat kind for small hands, 15 x 3.5 cm: bottle, neck and a smooth cap. It lies along Y, its cap to the player. The origin is its middle."""
     r, half = 0.35, 1.5
-    dark = shade(color, -0.25)
-    body = gleam(plastic("#eeeae2", 0.30), 0.5)
-    cap = gleam(plastic(color, 0.24), 0.8)
-    split = -0.52
-    out = []
+    bottle, cap = gleam(plastic(shade(color, 0.16), 0.30), 0.5), gleam(plastic(shade(color, -0.12), 0.24), 0.8)
+    turned = lambda p, mat: lathe([tuple(q) for q in smooth(p, 2)], mat, sides=72)
     # Turned around Z here and laid down afterwards: z = 0 is the end of the cap.
-    out.append(lathe([(0, 0.05), (0.15, 0.05), (0.17, 0.0), (0.24, 0.0), (0.275, 0.012), (0.295, 0.05), (0.325, 0.62), (r - 0.012, 0.66), (r, 0.69), (r, 0.95), (r - 0.006, 0.975), (r - 0.03, 0.98)], cap, sides=72))
-    ribs = []
-    for i in range(24):
-        q = math.tau * i / 24
-        o = soft_box(-0.012, 0.012, -0.014, 0.014, 0.10, 0.60, cap, 0.010, 2, "Rib")
-        ribs += at(at([o], y=0.309, tilt=-2.6), turn=math.degrees(q))
-    out += ribs
-    out.append(lathe([(r - 0.045, 0.94), (r - 0.045, 1.0), (r - 0.012, 1.012), (r - 0.006, 1.03), (r - 0.006, 2.72), (r - 0.02, 2.74), (r - 0.03, 2.76)], body, sides=72))
-    out.append(lathe([(r - 0.012, 2.755), (r - 0.012, 2.90), (r - 0.03, 2.955), (r - 0.07, 2.985), (r - 0.12, 3.0), (0, 3.0)], cap, sides=72))
+    out = [turned([(0, 0.0), (0.10, 0.006), (0.19, 0.032), (0.255, 0.085), (0.296, 0.16), (0.314, 0.25), (0.32, 0.36), (0.32, 0.55), (0.32, 0.735), (0.315, 0.752), (0.30, 0.758), (0.24, 0.758)], cap),
+           lathe([(0.232, 0.74), (0.232, 0.79), (0.262, 0.796), (0.266, 0.81), (0.262, 0.826), (0.232, 0.832), (0.232, 0.87)], plastic("#eeeae2", 0.30), sides=72),
+           turned([(0.226, 0.852), (0.25, 0.862), (0.296, 0.892), (0.328, 0.945), (0.342, 1.01), (r - 0.006, 1.09), (r - 0.006, 1.6), (r - 0.006, 2.2), (r - 0.006, 2.87), (r - 0.012, 2.925), (r - 0.032, 2.97), (r - 0.075, 2.997), (0.22, 3.0), (0.18, 2.985), (0.10, 2.975), (0, 2.975)], bottle)]
     out = at(out, 0, -half, 0, tilt=-90)
-    # A label with stripes, a splash and words, printed all around.
-    b, white, black = r - 0.0055, Mat("Print", "#f7f4ec", "Satin", 0.4), ink("#2b2a30", 0.5)
+    # A paper label with words and dots, all around.
+    b = r - 0.0055
     ring = lambda y0, y1, mat, lift=0.002: at([lathe([(b, y0), (b + lift, y0 + 0.002), (b + lift, y1 - 0.002), (b, y1)], mat, sides=72)], tilt=-90)
     blue = Mat("Label" + color, color, "Satin", 0.38).mottle(0.03, 4)
-    out += ring(-0.40, -0.30, blue) + ring(-0.26, -0.22, blue) + ring(0.98, 1.16, blue)
-    for q, words, tall, mat in ((0.0, "MARKER", 0.30, black), (math.pi, "washable", 0.24, blue)):
-        o = text(words, tall, mat, (0, 0, 0), "top", "Arial Rounded Bold.ttf", 0.002, turn=90)
-        o.data.transform(Matrix.Translation((0, 0.34, 0)))
-        out += at([_around(o, b)], roll=math.degrees(q))
-    for i, q in enumerate((math.pi / 2, -math.pi / 2)):  # Big dots at the sides, so that it can be seen to roll.
-        n = 40
-        dot = [(math.cos(a / n * math.tau) * 0.19, 0.34 + math.sin(a / n * math.tau) * 0.19) for a in range(n)]
-        star = [(math.cos(a / 10 * math.tau + 0.3) * (0.13 if a % 2 == 0 else 0.06), 0.34 + math.sin(a / 10 * math.tau + 0.3) * (0.13 if a % 2 == 0 else 0.06)) for a in range(10)]
-        for line, mat, z in ((dot, Mat("Dot", "#e9b52e" if i else "#d23f3a", "Satin", 0.4), 0.003), (star, white, 0.006)):
-            o = sheet(line, [], z, mat, 0.0, "Dot")
+    out += ring(-0.32, 1.22, Mat("Print", "#f2ecdd", "Satin", 0.45)) + ring(-0.28, -0.235, blue, 0.003) + ring(1.135, 1.18, blue, 0.003)
+    mid = 0.45
+    for q, lines in ((0.0, (("DOT", 0.34, -0.10, ink("#2b2a30", 0.5)), ("MARKER", 0.215, 0.14, blue))), (math.pi, (("washable", 0.19, -0.06, blue), ("60 ml", 0.10, 0.12, blue)))):
+        for words, tall, x, mat in lines:
+            o = text(words, tall, mat, (0, 0, 0), "top", "Arial Rounded Bold.ttf", 0.002, turn=90)
+            o.data.transform(Matrix.Translation((x, mid, 0.002)))
             out += at([_around(o, b)], roll=math.degrees(q))
+    for side in (-1, 1):  # What it paints, at both sides, so that it can be seen to roll.
+        for x, y, big, tone in ((0.0, 0.0, 0.19, color), (-0.13, 0.42, 0.10, "#d2453d"), (0.12, 0.38, 0.075, "#e5b233"), (0.11, -0.40, 0.11, "#4f9a46"), (-0.14, -0.36, 0.07, "#8a5aa8")):
+            dot = [(x + math.sin(a) * big, mid + side * y + e * max(math.cos(a), 0.01) * big, 0.0035) for a in np.linspace(-1, 1, 25) * math.pi / 2 for e in (-1, 1)]
+            out += at([_around(mesh("Dot", dot, [(i, i + 2, i + 3, i + 1) for i in range(0, 48, 2)], Mat("Dot" + tone, tone, "Satin", 0.4)), b)], roll=side * 90)
     return out
 
 
-def chalk_stick(color="#dcd8ce", long=0.9):
-    """A used piece of blackboard chalk along X around the origin."""
-    r = 0.09
+def chalk_stick(color="#dcd8ce", long=cm(7.5)):
+    """A used piece of blackboard chalk, 1.05 cm thick, along X around the origin."""
+    r = cm(1.05) / 2
     m = Mat("Chalk" + color, color, "Matte", 0.97).mottle(0.05, 9)
     m.bump(m.noise((1, 1, 1), 45, 5, 0.75), 0.8, 0.014).bump(m.noise((1, 1, 1), 9, 3), 0.18, 0.02)
     o = lathe([(0, 0.004), (r * 0.55, 0.0), (r * 0.80, 0.008), (r * 0.90, 0.035)] + [(r * (0.92 + 0.08 * t), 0.05 + (long - 0.13) * t) for t in np.linspace(0, 1, 10)] + [(r * 0.97, long - 0.05), (r * 0.80, long - 0.022), (r * 0.45, long - 0.004), (0, long)], m, sides=40)
@@ -909,76 +914,84 @@ def scatter(seed=1, count=8, w=5.0, d=3.0):
 
 # ---- children's drawings -----------------------------------------------------------------------------------------------
 
-PICTURES = {"house": ("HouseRed", 1.0), "flower": ("FlowerRed", 0.98), "rainbow": ("Rainbow", 1.0), "sun": (None, 1.0)}
+PAGE = (cm(30), cm(22))
 
 
-def _sun(wide=672, high=480):
-    """A smiling crayon sun, drawn here because the children had not made one alone."""
+def _sun(dense=150):
+    """A smiling crayon sun over a meadow. Its lines are about 0.5 cm wide, as a real crayon leaves them."""
+    wide, high = (int(round(q * dense)) for q in PAGE)
     rng = np.random.default_rng(8)
     noise = rng.random((high, wide), np.float32)
     tooth = (noise + np.roll(noise, 1, 0) + np.roll(noise, 1, 1) + np.roll(noise, (1, 1), (0, 1))) / 4
     page = np.ones((high, wide, 3), np.float32) * (250, 245, 233) / 255
     y, x = np.mgrid[0:high, 0:wide].astype(np.float32)
-    x, y = (x - wide / 2) / 100, (y - high / 2) / 100
+    x, y = (x - wide / 2) / dense, (y - high / 2) / dense
 
-    def line(p, color, width, press):
-        far = np.full(x.shape, 9.0, np.float32)
-        p = np.asarray(p) + rng.normal(0, 0.012, (len(p), 2))
+    def line(p, color, press=0.8, width=0.046):
+        p = np.asarray(p, float) + rng.normal(0, 0.012, (len(p), 2))
+        lo, hi = [np.clip(((q + np.array(PAGE) / 2) * dense).astype(int), 0, (wide, high)) for q in (p.min(0) - 0.1, p.max(0) + 0.1)]
+        cut = np.s_[lo[1]:hi[1], lo[0]:hi[0]]
+        X, Y = x[cut], y[cut]
+        far = np.full(X.shape, 9.0, np.float32)
         for a, b in zip(p[:-1], p[1:]):
             d = b - a
-            t = np.clip(((x - a[0]) * d[0] + (y - a[1]) * d[1]) / max(d @ d, 1e-9), 0, 1)
-            far = np.minimum(far, np.hypot(x - a[0] - t * d[0], y - a[1] - t * d[1]))
-        k = np.clip((np.clip(1.25 - far / width, 0, 1) * (0.55 + press) - tooth * 0.95 + 0.12) * 3.2, 0, 0.93)[..., None]
-        page[:] = page * (1 - k) + np.array([int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]) * k
-    R = 1.02
-    ys = np.arange(-R + 0.06, R - 0.03, 0.105)
-    zig = []
-    for i, q in enumerate(ys):  # Scribbled to and fro.
+            t = np.clip(((X - a[0]) * d[0] + (Y - a[1]) * d[1]) / max(d @ d, 1e-9), 0, 1)
+            far = np.minimum(far, np.hypot(X - a[0] - t * d[0], Y - a[1] - t * d[1]))
+        k = np.clip((np.clip(1.25 - far / width, 0, 1) * (0.55 + press) - tooth[cut] * 0.95 + 0.12) * 3.2, 0, 0.93)[..., None]
+        page[cut] = page[cut] * (1 - k) + np.array([int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]) * k
+    arc = lambda r, a0, a1, cx=0, cy=0, n=40: [(cx + math.cos(a) * r, cy + math.sin(a) * r) for a in np.linspace(a0, a1, n)]
+    cx, cy, R = -0.35, 0.90, 0.80  # High up, for the players see only the upper edge of the sheet.
+    zig, c, s = [], math.cos(0.5), math.sin(0.5)
+    for i, q in enumerate(np.arange(-R + 0.06, R - 0.03, 0.10)):  # Scribbled to and fro.
         e = math.sqrt(max(R * R - q * q, 0)) * 0.97
         zig += [(-e, q), (e, q + 0.05)] if i % 2 == 0 else [(e, q), (-e, q + 0.05)]
-    c, s = math.cos(0.5), math.sin(0.5)
-    line([(a * c - b * s, a * s + b * c) for a, b in zig], "#f2c23c", 0.062, 0.62)
-    arc = lambda r, a0, a1, cx=0, cy=0, n=40: [(cx + math.cos(a) * r, cy + math.sin(a) * r) for a in np.linspace(a0, a1, n)]
-    line(arc(R, 0, math.tau + 0.2, n=60), "#e2902c", 0.055, 0.85)
-    for i in range(12):
-        a = math.tau * i / 12 + 0.1
-        n, f = 1.28, 1.92 if i % 2 else 1.68
-        line([(math.cos(a + 0.04 * k) * q, math.sin(a + 0.04 * k) * q) for k, q in enumerate(np.linspace(n, f, 5))], "#e2902c" if i % 2 else "#ecb234", 0.055, 0.8)
-    for e in (-0.34, 0.34):
-        line(arc(0.05, 0, math.tau, e, 0.22, 8), "#4a3e3e", 0.055, 0.9)
-        line(arc(0.09, 0, math.tau, e * 1.75, -0.10, 10), "#e47a72", 0.06, 0.45)
-    line(arc(0.42, math.pi + 0.45, math.tau - 0.45, 0, 0.02, 16), "#4a3e3e", 0.042, 0.9)
+    line([(cx + a * c - b * s, cy + a * s + b * c) for a, b in zig], "#f2c23c", 0.62)
+    line(arc(R, 0, math.tau + 0.2, cx, cy, 60), "#e2902c", 0.85)
+    for i in range(14):
+        a = math.tau * i / 14 + 0.1
+        line([(cx + math.cos(a + 0.04 * k) * q, cy + math.sin(a + 0.04 * k) * q) for k, q in enumerate(np.linspace(0.95, 1.27 if i % 2 else 1.16, 5))], "#e2902c" if i % 2 else "#ecb234")
+    for e in (-0.29, 0.29):
+        line(arc(0.045, 0, math.tau, cx + e, cy + 0.18, 8), "#4a3e3e", 0.9)
+        line(arc(0.08, 0, math.tau, cx + e * 1.8, cy - 0.10, 10), "#e47a72", 0.45)
+    line(arc(0.36, math.pi + 0.45, math.tau - 0.45, cx, cy + 0.02, 16), "#4a3e3e", 0.9)
+    for x0, y0, k in ((2.0, 1.35, 1.0), (-2.35, 0.75, 0.75)):  # Clouds, each in one go.
+        line([(x0 + k * (q[0] + 0.52 * math.cos(a) * 0.5), y0 + k * (q[1] + 0.52 * math.sin(a) * 0.5)) for q, a0, a1 in (((-0.42, 0), 1.3, 4.2), ((-0.05, -0.10), 3.9, 5.6), ((0.38, 0), 4.3, 7.8), ((0.0, 0.20), 0.1, 3.1)) for a in np.linspace(a0, a1, 12)] + [(x0 - k * 0.36, y0 + k * 0.25)], "#6fa3cc", 0.7)
+    for x0, y0 in ((-2.35, 1.62), (-1.85, 1.34)):  # Birds.
+        line([(x0 - 0.22, y0 + 0.07), (x0 - 0.13, y0 + 0.12), (x0 - 0.03, y0), (x0 + 0.07, y0 + 0.13), (x0 + 0.21, y0 + 0.09)], "#4a3e3e", 0.75, 0.036)
+    blades = [(q, -2.06 + (0.30 + 0.10 * math.sin(q * 5)) * (i % 2)) for i, q in enumerate(np.arange(-2.88, 2.9, 0.085))]
+    line(blades, "#4f9a46", 0.75)
+    for x0, y0, tone in ((1.55, -0.72, "#d0567f"), (2.35, -1.05, "#5d3f97"), (-2.05, -0.95, "#c22f33")):
+        line([(x0 + 0.06, -1.85), (x0 - 0.03, (y0 - 1.85) / 2), (x0, y0)], "#4f9a46")
+        line(arc(0.16, 0.2, 2.4, x0 + 0.12, -1.62, 8), "#4f9a46")
+        for i in range(6):
+            line(arc(0.095, 0, math.tau, x0 + math.cos(i * math.tau / 6) * 0.19, y0 + math.sin(i * math.tau / 6) * 0.19, 9), tone, 0.75)
+        line(arc(0.04, 0, math.tau, x0, y0, 7), "#ecb234", 0.9)
     im = bpy.data.images.new("Sun", wide, high)
     im.pixels.foreach_set(np.concatenate([page, np.ones((high, wide, 1))], 2).astype(np.float32).ravel())
     im.pack()
     return im
 
 
-def drawing(kind="house"):
-    """A sheet of thick drawing paper, 4.2 x 3.0, with a child's crayon picture. Its corners curl a little."""
-    w, d, t = 4.2, 3.0, 0.018
-    name, zoom = PICTURES[kind]
-    im = bpy.data.images.load(str(DRAWINGS / (name + ".jpg")), check_existing=True) if name else _sun()
+PICTURES = {"sun": _sun}
+
+
+def drawing(kind="sun"):
+    """A sheet of thick drawing paper, 30 x 22 cm, with a child's crayon picture. Its corners curl a little."""
+    (w, d), t = PAGE, 0.018
     m = Mat("Drawing" + kind, "#f4eee0", "Matte", 0.85)
     c, k, mul = m.node("ShaderNodeTexCoord"), m.node("ShaderNodeMapping"), m.node("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY")
-    a = im.size[0] / im.size[1]
-    high = d * zoom
-    wide = high * a
-    if kind == "rainbow":
-        wide = w * 0.98
-        high = wide / a
-    k.inputs["Scale"].default_value = (1 / wide, 1 / high, 1)
+    k.inputs["Scale"].default_value = (1 / w, 1 / d, 1)
     k.inputs["Location"].default_value = (0.5, 0.5, 0)
     m.link(c.outputs["Object"], k.inputs["Vector"])
     pic = m.node("ShaderNodeTexImage", extension="EXTEND")
-    pic.image = im
+    pic.image = PICTURES[kind]()
     m.link(k.outputs[0], pic.inputs["Vector"])
     mul.inputs[0].default_value = 1
     mul.inputs[6].default_value = (0.88, 0.865, 0.83, 1)
     m.link(pic.outputs[0], mul.inputs[7])
     m.paint(mul.outputs[2])
     m.bump(m.noise((1, 1, 1), 26, 4, 0.65), 0.28, 0.008)
-    x, y = np.meshgrid(np.linspace(-w / 2, w / 2, 85), np.linspace(-d / 2, d / 2, 61))
+    x, y = np.meshgrid(np.linspace(-w / 2, w / 2, 121), np.linspace(-d / 2, d / 2, 89))
     z = np.full(x.shape, t)
     for sx, sy, k_, reach in ((1, -1, 0.16, 0.9), (-1, -1, 0.07, 0.7), (1, 1, 0.12, 0.9), (-1, 1, 0.09, 0.8)):
         far = (w / 2 - sx * x) * 0.75 + (d / 2 - sy * y)

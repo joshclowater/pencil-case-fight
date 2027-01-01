@@ -16,6 +16,7 @@ namespace PencilCase.Game.Views
         private static readonly Color InkDark = new Color(0.42f, 0.24f, 0.62f), InkBright = new Color(0.68f, 0.45f, 0.92f);
         private static readonly Color Ember = new Color(0.93f, 0.42f, 0.06f), Gold = new Color(1f, 0.74f, 0.22f);
         private static readonly Color[] Paper = { Color.white, new Color(0.80f, 0.88f, 0.98f), new Color(0.88f, 0.88f, 0.90f) };
+        private static readonly Color[] Note = { new Color(0.95f, 0.89f, 0.56f), new Color(0.86f, 0.78f, 0.45f) };
         private static readonly Color[] PinkPaper = { new Color(0.98f, 0.74f, 0.80f), new Color(0.95f, 0.62f, 0.71f), Color.white };
         private static readonly Color[] Fuzz = { new Color(0.80f, 0.89f, 0.27f), new Color(0.93f, 0.96f, 0.68f), new Color(0.66f, 0.77f, 0.20f) };
         private static readonly Color[] Fruit = { new Color(0.72f, 0.14f, 0.11f), new Color(0.98f, 0.93f, 0.75f), new Color(0.85f, 0.30f, 0.20f) };
@@ -27,6 +28,7 @@ namespace PencilCase.Game.Views
         {
             switch (kind)
             {
+                case HazardKind.PaperPlane: return Note;
                 case HazardKind.DetentionSlip: return PinkPaper;
                 case HazardKind.TennisBall: return Fuzz;
                 case HazardKind.Apple: return Fruit;
@@ -136,7 +138,7 @@ namespace PencilCase.Game.Views
             switch (h.Kind)
             {
                 case HazardKind.Chalk:
-                    t.Main = new Prop(root, "Chalk", _set, _set.Get(Extra.Chalk), 0, new Vector3(0.72f, 0.3f, 0.3f));
+                    t.Main = new Prop(root, "Chalk", _set, _set.Get(Extra.Chalk), 0, new Vector3(1.5f, 0.21f, 0.21f));
                     t.Ring = StandIn.Needed(_art.landingRing, "LandingRing") ? Draw.Sprite(root, "Ring", _art.playerRing, _art.cutout, 0, new Color(0.92f, 0.25f, 0.22f)) : Draw.Sprite(root, "Ring", _art.landingRing, _art.cutout, 0, Color.white);
                     t.Closing = Draw.Sprite(root, "Closing Ring", t.Ring.sprite, _art.cutout, 0, t.Ring.color);
                     break;
@@ -208,20 +210,20 @@ namespace PencilCase.Game.Views
         {
             var ground = sim.Stage.Terrain;
             var floor = ground.Floor(at.x, at.z);
-            var order = ViewMap.Order(at.z); var size = t.Body.Kind == HazardKind.PaperPlane ? 0.7f : 1f; // The plane is folded from a page of the notepad.
-            t.Main.Place(at + Vector3.up * Bob(age), Quaternion.Euler(Mathf.Sin(age * 0.07f) * 14f, 0f, -t.Way * Mathf.Cos(age * 0.11f) * 5f), new Vector3(-t.Way * size, size, size));
+            var order = ViewMap.Order(at.z);
+            t.Main.Place(at + Vector3.up * Bob(age), Quaternion.Euler(Mathf.Sin(age * 0.07f) * 14f, 0f, -t.Way * Mathf.Cos(age * 0.11f) * 5f), new Vector3(-t.Way, 1f, 1f));
             t.Main.Order = order;
             StandIn.Flat(t.Shadow, new Vector3(at.x, floor, at.z), 1.0f, 0.5f);
             t.Shadow.sortingOrder = ViewMap.OnFloor(ground, t.Shadow.transform.position, ViewMap.ShadowOrder);
             // The dashes stay where they were drawn while the plane flies on, like a pencil line in a comic.
-            const float gap = 0.42f;
+            const float gap = 0.42f, tail = 0.95f;
             var speed = Mathf.Max(0.1f, t.Body.Def.Speed) / 60f; var slip = Mathf.Repeat(-t.Way * at.x, gap);
             for (var i = 0; i < Dashes; i++)
             {
-                var behind = 0.7f + (i + 1) * gap - slip;
+                var behind = tail + (i + 1) * gap - slip;
                 t.Trail[i].transform.SetPositionAndRotation(at + new Vector3(-t.Way * behind, Bob(age - behind / speed), 0f), ViewMap.Upright);
                 Draw.Size(t.Trail[i], 0.24f, 0.05f);
-                Fade(t.Trail[i], Mathf.Clamp01(1f - (behind - 0.7f) / (gap * Dashes)));
+                Fade(t.Trail[i], Mathf.Clamp01(1f - (behind - tail) / (gap * Dashes)));
                 t.Trail[i].sortingOrder = order - 1;
             }
         }
