@@ -71,11 +71,12 @@ namespace PencilCase.PlayTests
             Assert.Greater(Sim.SkipHeld, 0.3f); Pictures.Shot("intro-skip");
             yield return Until(() => Sim.Phase == GamePhase.Playing, 2f, "holding skips");
             Assert.IsFalse(Sim.SawIntro);
+            yield return null; yield return null;
+            Assert.IsNotNull(GameObject.Find("Cameo Boss"), "whoever skipped still sees who has the pencil case"); // Right away, for it is gone in a moment.
             yield return new WaitForSeconds(0.1f); Pictures.Shot("intro-skipped");
             yield return new WaitForSeconds(0.5f); Send(b);
             for (var i = 0; i < 2; i++) { Assert.IsFalse(Sim.Slots[i].Body.Airborne, "nobody jumps"); Assert.AreEqual(PartyRules.StartSpots[i], Sim.Slots[i].Body.Pos.X, 0.05f); }
             Assert.AreEqual(Tune.Stage, _sound.Playing); Assert.IsNull(GameObject.Find("Opening Scene"), "nothing of the scene stays behind");
-            Assert.IsNotNull(GameObject.Find("Cameo Boss"), "whoever skipped still sees who has the pencil case");
             Assert.AreEqual(Sim.Tuning.HalfWidth, _belt.HalfWidth);
         }
 
