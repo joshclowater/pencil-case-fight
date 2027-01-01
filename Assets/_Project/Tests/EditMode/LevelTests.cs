@@ -193,6 +193,19 @@ namespace PencilCase.Sim.Tests
             Assert.Less(h.Hp, 100f, "safe for 20 seconds");
         }
 
+        /// <summary>It is as good as where the hero is then, but still up there. It used to stop and wait for ever.</summary>
+        [Test]
+        public void AnEnemyRightAboveAHeroComesDown(
+            [Values(EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Captain)] EnemyKind kind, [Values(true, false)] bool inFront)
+        {
+            var r = On(Box(-7f, -1f, 2f, 3.5f, 1.4f)); var hero = r.Body();
+            hero.Pos = new Vec3(-4f, 0f, inFront ? 1.99f : 3.51f);
+            var foe = r.AddEnemy(kind, 0.02f); foe.Cooldown = 0;
+            foe.Pos = foe.PrevPos = new Vec3(-3.98f, 1.4f, inFront ? 2.05f : 3.45f); foe.Ground = 1.4f;
+            for (var t = 0; t < 600 && foe.Pos.Y > 0.01f; t++) r.Tick();
+            Assert.AreEqual(0f, foe.Pos.Y, 0.01f, "still at " + foe.Pos);
+        }
+
         [Test]
         public void EnemiesOnLedgesStandCloseEnoughForAnUppercut()
         {

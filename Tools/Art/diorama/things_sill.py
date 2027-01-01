@@ -461,7 +461,7 @@ def clips(w=1.65, d=1.6, h=0.45, seed=1):
 
 def spring_eraser():
     """A pink eraser on a steel spring; heroes stand on it at 0.95."""
-    high, tall, r = 0.95, 0.36, 0.026
+    high, tall, r = 0.95, 0.3, 0.026
     foot, top, x = high - tall, 0.262, -0.07
     path, n, turns = [], 200, 6.1
     for i in range(n + 1):

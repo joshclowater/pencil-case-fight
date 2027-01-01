@@ -14,7 +14,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Matrix, Vector, noise
 
 import kit
 from kit import Mat, box, cylinder, lathe, mesh, move, srgb, text, wire
@@ -28,7 +28,7 @@ def cm(x):
 
 SIZES = {  # In centimetres: what a ruler would say.
     "pencil": (19, 1.3), "crayon": (9.2, 1.1), "marker": (14, 1.5), "brush": (18, 0.7), "chalk": (8, 1.0),
-    "eraser": (6.5, 2.8, 1.5), "toy block": (5, 5, 5), "ruler": (31, 3.4, 0.4), "crayon box": (10.5, 7.5, 2.6),
+    "eraser": (6.5, 2.8, 1.25), "toy block": (5, 5, 5), "ruler": (31, 3.4, 0.4), "crayon box": (10.5, 7.5, 2.6),
     "storybook": (21, 15, 2.2), "textbook": (26.5, 18.5, 3), "dictionary": (22, 15.5, 3.25), "notepad": (25.5, 18.2, 1.3), "sketchbook": (21, 15, 2.0),
     "paint pot": (4.2, 4.6), "jam jar": (6.5, 8.5), "plant pot": (6.4, 5.4), "paperclip": (4.6, 1.3), "lunchbox": (15.5, 11, 7),
     "tape": (5.2, 1.9), "paint tray": (24, 12, 1.6), "pencil case": (15, 6, 6.5),
@@ -260,12 +260,27 @@ def plastic(color, rough=0.32, glow=0.0):
 
 
 @cached
-def rubber(color="#e08a92"):
-    m = Mat("Rubber" + color, color, "Matte", 0.62).mottle(0.05, 2.5)
-    m.b.inputs["Subsurface Weight"].default_value = 0.15
-    m.b.inputs["Subsurface Radius"].default_value = (0.12, 0.05, 0.05)
-    m.bump(m.noise((1, 1, 1), 5, 4, 0.6), 0.12, 0.02)
-    return m.bump(m.noise((1, 1, 1), 60, 3, 0.6), 0.10, 0.004)
+def rubber(color="#c96f70", worn=0.0):
+    """worn: how much desk dust and pencil lead has been rubbed into it."""
+    m = Mat("Rubber%s%.2f" % (color, worn), color, "Matte", 0.78).mottle(0.06, 2.5)
+    m.b.inputs["Subsurface Weight"].default_value = 0.08
+    m.b.inputs["Subsurface Radius"].default_value = (0.06, 0.025, 0.02)
+    if worn:
+        out = m.color.links[0].from_socket
+        # Broad grubby patches, and a few small marks.
+        for size, detail, low, high, dirt, much in ((2.2, 5, 0.50, 0.72, "#9c514e", 0.5), (13, 3, 0.66, 0.74, "#8a5552", 0.6)):
+            k = m.node("ShaderNodeMapRange")
+            k.inputs["From Min"].default_value, k.inputs["From Max"].default_value = low, high
+            k.inputs["To Max"].default_value = much * worn
+            m.link(m.noise((1, 1, 1), size, detail, 0.65), k.inputs[0])
+            mix = m.node("ShaderNodeMix", data_type="RGBA")
+            mix.inputs[7].default_value = (*srgb(dirt), 1)
+            m.link(k.outputs[0], mix.inputs[0])
+            m.link(out, mix.inputs[6])
+            out = mix.outputs[2]
+        m.paint(out)
+    m.bump(m.noise((1, 1, 1), 5, 4, 0.6), 0.14, 0.02)
+    return m.bump(m.noise((1, 1, 1), 70, 3, 0.6), 0.16, 0.004)
 
 
 @cached
@@ -280,6 +295,13 @@ def wax(color):
 def painted(color, rough=0.4):
     m = Mat("Painted" + color, color, "Satin", rough).mottle(0.04, 3)
     return m.bump(m.noise((1, 1, 1), 25, 4, 0.6), 0.05, 0.004)
+
+
+@cached
+def stamp(color="#7d2f35", under="#c96f70"):
+    """Print on rubber: it soaks in unevenly and is rubbed off here and there."""
+    m = Mat("Stamp" + color, color, "Matte", 0.78)
+    return m.paint(m.ramp(m.noise((1, 1, 1), 9, 5, 0.7), [(0.46, color), (0.85, under)]))
 
 
 @cached
@@ -353,16 +375,41 @@ CRAYONS = ("#c22f33", "#e2682c", "#e3b72e", "#4f9a46", "#2f6fb4", "#5d3f97", "#d
 
 
 def eraser(words="ERASER", w=None, d=None, h=None):
-    """A pink block with slanted ends, on Z = 0."""
+    """A pink block on Z = 0, low and wide, with slanted ends and edges that are rubbed round."""
     a, b, c = size("eraser")
     w, d, h = w or a, d or b, h or c
-    s = h * 0.62
-    v = [(-w / 2, -d / 2, 0), (w / 2 - s, -d / 2, 0), (w / 2 - s, d / 2, 0), (-w / 2, d / 2, 0), (-w / 2 + s, -d / 2, h), (w / 2, -d / 2, h), (w / 2, d / 2, h), (-w / 2 + s, d / 2, h)]
-    o = mesh("Eraser", v, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], rubber(), h * 0.17, 5)
-    o.modifiers.new("Flat", "WEIGHTED_NORMAL")
-    out = [o]
+    slant, r = h, h * 0.23
+    half = Vector(((w - slant) / 2, d / 2, h / 2))
+    # A box with many lines close to its edges and few in between. Its edges are rounded first, and then it is pushed over.
+    curve = [r * (1 - math.cos(i / 6 * math.pi / 2)) for i in range(7)]
+    lines = [[-q + c for c in curve] + [(-1 + 2 * i / 6) * (q - r) for i in range(1, 6)] + [q - c for c in reversed(curve)] for q in half]
+    v, f, found = [], [], {}
+
+    def corner(p):
+        key = tuple(round(x, 6) for x in p)
+        if key not in found:
+            p = Vector(p)
+            core = Vector([max(-q + r, min(q - r, x)) for x, q in zip(p, half)])
+            out = (p - core).normalized() * r
+            worn = noise.noise(Vector((p.x * 2.6 + 3, p.y * 2.6, p.z * 2.6))) * h * 0.035
+            q = core + out * (1 + (worn / r if sum(abs(x) > 1e-5 for x in out) > 1 else 0))  # Only edges wear; the faces stay flat for the print.
+            found[key] = len(v)
+            v.append((q.x + q.z / h * slant, q.y, q.z + h / 2))
+        return found[key]
+    for axis in range(3):
+        i, j = [k for k in range(3) if k != axis]
+        for end in (-half[axis], half[axis]):
+            for a0, a1 in zip(lines[i], lines[i][1:]):
+                for b0, b1 in zip(lines[j], lines[j][1:]):
+                    quad = []
+                    for x, y in ((a0, b0), (a1, b0), (a1, b1), (a0, b1)):
+                        p = [0, 0, 0]
+                        p[axis], p[i], p[j] = end, x, y
+                        quad.append(corner(p))
+                    f.append(quad)
+    out = [mesh("Eraser", v, f, rubber(worn=1.0))]
     if words:
-        out.append(text(words, d * 0.46, ink("#b75f68"), (s * 0.4, 0, h - 0.004), "top", "Arial.ttf", 0.006))
+        out.append(text(words, min(d * 0.34, w * 0.165), stamp(), (slant * 0.4, 0, h - 0.004), "top", "Arial.ttf", 0.0055))
     return out
 
 

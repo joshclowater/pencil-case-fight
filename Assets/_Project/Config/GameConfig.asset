@@ -1385,21 +1385,21 @@ MonoBehaviour:
         FromX: 151
       Blocks:
       - Kind: 0
-        X0: 2.7
-        X1: 4.3
-        Z0: 2.1
-        Z1: 2.9
-        Top0: 2.5
-        Top1: 2.5
+        X0: 2.6
+        X1: 4.4
+        Z0: 2
+        Z1: 3
+        Top0: 2.35
+        Top1: 2.35
         Hits: 0
         Heart: 0
       - Kind: 0
-        X0: 13.3
-        X1: 14.9
-        Z0: 3.7
+        X0: 13.2
+        X1: 15
+        Z0: 3.5
         Z1: 4.5
-        Top0: 2.5
-        Top1: 2.5
+        Top0: 2.35
+        Top1: 2.35
         Hits: 0
         Heart: 0
       - Kind: 2
@@ -1896,22 +1896,22 @@ MonoBehaviour:
         photo: {fileID: 2800000, guid: e8a1ed9492fed49f582b286e08ec3047, type: 3}
         clear: 0
         block: 0
-        x0: 2.7
-        x1: 4.3
+        x0: 2.6
+        x1: 4.4
         z: 2.5
         foot: {x: 3.5, y: 2, z: 2.5}
-        size: {x: 1.6000001, y: 0.5, z: 0.8000002}
+        size: {x: 1.8000002, y: 0.3499999, z: 1}
       - name: Block01
         order: 1
         model: {fileID: 919132149155446097, guid: bf04cac9a1d2e4181928bbd8a94456da, type: 3}
         photo: {fileID: 2800000, guid: 96d0348310df94d4a92ada8a566b04f9, type: 3}
         clear: 0
         block: 1
-        x0: 13.3
-        x1: 14.9
-        z: 4.1
-        foot: {x: 14.1, y: 2, z: 4.1}
-        size: {x: 1.5999994, y: 0.5, z: 0.79999995}
+        x0: 13.2
+        x1: 15
+        z: 4
+        foot: {x: 14.1, y: 2, z: 4}
+        size: {x: 1.8000002, y: 0.3499999, z: 1}
       - name: Block02
         order: 3
         model: {fileID: 919132149155446097, guid: 1e85e289e06d64e31a88b510977649db, type: 3}

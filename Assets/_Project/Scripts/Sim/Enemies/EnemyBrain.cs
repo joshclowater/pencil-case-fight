@@ -257,8 +257,19 @@ namespace PencilCase.Sim
                     x = Inward(x, b.Def.X0, b.Def.X1); z = Inward(z, b.Def.Z0, b.Def.Z1);
                     break;
                 }
+            // And past the edge on the way down. Right above a hero who stands against the side, it would think it had arrived.
+            var leaving = f.Ground - target.Ground > sim.Tuning.SameFloor;
+            foreach (var b in sim.Stage.Terrain.Blocks)
+                if (leaving && !b.Broken && b.Covers(f.Pos.X, f.Pos.Z) && b.Top(f.Pos.X) >= f.Ground - Fighter.Touching)
+                {
+                    x = Outward(x, b.Def.X0, b.Def.X1); z = Outward(z, b.Def.Z0, b.Def.Z1);
+                    break;
+                }
             Walk(f, x, z, 0.08f, 1f, sim);
         }
+
+        private static float Outward(float at, float from, float to) =>
+            at <= from ? Math.Min(at, from - 0.25f) : at >= to ? Math.Max(at, to + 0.25f) : at;
 
         private static float Inward(float at, float from, float to)
         {

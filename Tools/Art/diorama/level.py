@@ -124,7 +124,7 @@ def blocks():
         k, x, w, deep = b["kind"], (b["x0"] + b["x1"]) / 2, b["x1"] - b["x0"], b["z1"] - b["z0"]
         z, y, down = b["z0"], (b["z0"] + b["z1"]) / 2, b["top0"] > b["top1"]
         make = {
-            "Eraser": lambda w=w, d=deep, h=b["top0"] - base(x), i=i: at(eraser(w=w * 0.95, d=d * 0.86, h=h), turn=(13, -9)[i % 2]),
+            "Eraser": lambda w=w, d=deep, h=b["top0"] - base(x), i=i: at(eraser(w=w * 0.98, d=d * 0.9, h=h), turn=(19, 24)[i % 2]),
             "Pencil": lambda: at(pencil(length=3.8), 0, 0, 0, turn=86),
             "CrayonBox": lambda: art.crayon_carton(),
             "RulerRamp": lambda down=down: cubby.ruler_ramp(down),
