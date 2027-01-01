@@ -191,7 +191,7 @@
     canvas.focus(); // So Space works without clicking first.
   }).catch(error => {
     console.error(error);
-    fail(document.createElement("canvas").getContext("webgl2") ? "The game could not start. Please reload the page." : "The game could not start. It needs an up-to-date browser with WebGL 2.");
+    fail(document.createElement("canvas").getContext("webgl2") ? "The game could not start. Please reload the page." : "This browser is not showing 3D graphics (WebGL 2) right now. If games worked here before, quit the browser completely and open it again.");
   });
   newest().then(yes => { if (yes) document.body.appendChild(script); });
 </script>
