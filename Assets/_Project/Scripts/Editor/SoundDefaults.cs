@@ -18,9 +18,10 @@ namespace PencilCase.EditorTools
             Make(Cue.Windup, 0.45f, 0.04f), Make(Cue.Clank, 0.72f, 0.06f), Make(Cue.Hop, 0.24f, 0.10f),
             // Enemies that do more than swing, and what they throw
             Make(Cue.Dash, 0.45f, 0.05f), Make(Cue.Bonk, 0.78f, 0.03f), Make(Cue.Throw, 0.34f, 0.06f), Make(Cue.Splat, 0.62f, 0.08f),
+            Make(Cue.Flap, 0.42f, 0.06f),
             // Boss
             Make(Cue.BossWindup, 0.95f), Make(Cue.BossSlam, 1.00f), Make(Cue.BossCharge, 0.75f), Make(Cue.BossAppear, 1.00f),
-            Make(Cue.Roar, 0.95f), Make(Cue.Ink, 0.40f, 0.04f),
+            Make(Cue.Roar, 0.95f), Make(Cue.Ink, 0.40f, 0.04f), Make(Cue.Whistle, 0.38f, 0.01f),
             // Players
             Make(Cue.Join, 0.60f), Make(Cue.Leave, 0.45f), Make(Cue.DropIn, 0.15f, 0.04f), Make(Cue.Swap, 0.40f, 0.04f),
             Make(Cue.Heal, 0.50f), Make(Cue.Pickup, 0.30f), Make(Cue.MeterReady, 0.50f), Make(Cue.UltimateStart, 0.55f),
@@ -31,6 +32,9 @@ namespace PencilCase.EditorTools
             // Things that belong to the place
             Make(Cue.Boing, 0.48f, 0.04f), Make(Cue.Crack, 0.65f, 0.08f), Make(Cue.Smash, 0.68f, 0.04f),
             Make(Cue.Whoosh, 0.34f, 0.05f), Make(Cue.Roll, 0.60f, 0.04f),
+            Make(Cue.Slide, 0.36f, 0.04f), Make(Cue.Tumble, 0.55f, 0.05f),
+            // Over and over for as long as a magnet is in sight, so no louder than a swing of the big kind.
+            Make(Cue.Magnet, 0.43f, 0.03f),
             // The opening scene
             Make(Cue.Stroke, 0.40f, 0.08f), Make(Cue.Slash, 1.00f, 0.03f), Make(Cue.SchoolBell, 0.80f), Make(Cue.ClassLeaves, 1.00f), Make(Cue.DoorShuts, 0.95f),
             Make(Cue.LightSwitch, 0.80f), Make(Cue.ClockTick, 0.62f), Make(Cue.Thunder, 1.00f), Make(Cue.FarThunder, 0.85f), Make(Cue.PaperPop, 0.85f, 0.02f),

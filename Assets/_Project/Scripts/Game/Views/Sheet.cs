@@ -50,6 +50,8 @@ namespace PencilCase.Game.Views
             return this;
         }
 
+        public int Order { set => _renderer.sortingOrder = value; }
+
         public void Paint(Color c) { _block.SetColor(ColorId, c); _renderer.SetPropertyBlock(_block); }
 
         public void Destroy() { Object.Destroy(_mesh); if (Go != null) Object.Destroy(Go); }
@@ -59,6 +61,8 @@ namespace PencilCase.Game.Views
     public static class StandIn
     {
         private static readonly HashSet<string> Told = new HashSet<string>();
+        /// <summary>Says everything again, for a test that listens.</summary>
+        public static void TellAgain() => Told.Clear();
 
         public static bool Needed(Object picture, string name)
         {

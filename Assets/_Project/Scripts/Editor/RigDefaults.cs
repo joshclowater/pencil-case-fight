@@ -117,7 +117,7 @@ namespace PencilCase.EditorTools
 
         /// <summary>
         /// Cut out of the drawings by Tools/Art/cut_enemies.py. Heights follow the bodies in DefaultContent. They look straight
-        /// at the viewer, so which way they "face" is the side they attack on: chalk to the left, ruler to the right.
+        /// at the viewer, so which way they "face" is the side they attack on: chalk and clipboard to the left, ruler and sock to the right.
         /// </summary>
         public static PuppetRig Enemy(EnemyKind kind, Func<string, Texture2D> picture)
         {
@@ -168,6 +168,56 @@ namespace PencilCase.EditorTools
                             Behind("Arm", Pic("Arm"), Box("Arm", BoneRole.Reach, 640, 520, 535, 455, 885, 585))
                         }.Concat(Legs("FootA", "FootB", 310, 600, 690, 655, 180, 400, 510, 740, 840))
                         .Append(Front("Crown", Pic("Crown"), Box("Crown", BoneRole.Hat, 412, 205, 190, 0, 605, 260))).Append(ruler).ToArray();
+                    break;
+                case EnemyKind.Swooper:
+                    // Its paper body is what can be hit. The feet dangle below that. It flies to the left, so they trail behind it.
+                    r.artHeight = 1.25f; r.lift = -0.22f; r.style = MoveStyle.Runner;
+                    r.parts = new[]
+                        {
+                            Behind("Wing A", Pic("WingA"), Box("Wing A", BoneRole.Wing, 292, 250, 0, 100, 340, 350)),
+                            Behind("Wing B", Pic("WingB"), Box("Wing B", BoneRole.Wing, 688, 232, 630, 50, 998, 320))
+                        }.Concat(Legs("FootA", "FootB", 420, 592, 436, 400, 400, 490, 570, 668, 560)).ToArray();
+                    break;
+                case EnemyKind.MagnetImp:
+                    // Its two poles are its legs. They bend as part of the body, because a cut across the silver would show.
+                    r.artFacesLeft = false; r.artHeight = 1.74f; r.style = MoveStyle.Brawler; r.legSwing = 17f;
+                    r.bones = new[]
+                    {
+                        B("Leg A", BoneRole.Leg, 232, 440, 150, 84, 352, 372, 352, 372, 700, 84, 700),
+                        B("Leg B", BoneRole.Leg, 614, 440, 150, 474, 352, 764, 352, 764, 700, 474, 700).At(0.5f)
+                    };
+                    r.parts = new[]
+                    {
+                        Behind("Arm A", Pic("ArmA"), Box("Arm A", BoneRole.Hand, 124, 376, 0, 320, 190, 520)),
+                        Behind("Arm B", Pic("ArmB"), Box("Arm B", BoneRole.Reach, 722, 372, 650, 320, 842, 520))
+                    };
+                    break;
+                case EnemyKind.LockerTroll:
+                    // Built like the captain. Its sneaker stands in the bag, so the front of the opening lies over it once more.
+                    r.artFacesLeft = false; r.artHeight = 3.14f; r.shift = 0.13f; r.style = MoveStyle.Brawler; r.legSwing = 24f;
+                    var sock = Front("Sock", Pic("Sock"), Box("Sock", BoneRole.Held, 828, 390, 640, 40, 926, 560));
+                    sock.hub = new Vector2(652, 486);
+                    r.parts = new[]
+                        {
+                            Behind("Hand", Pic("Hand"), Box("Hand", BoneRole.Hand, 170, 514, 0, 430, 250, 680)),
+                            Behind("Arm", Pic("Arm"), Box("Arm", BoneRole.Reach, 652, 486, 610, 350, 870, 550))
+                        }.Concat(Legs("FootA", "FootB", 298, 560, 742, 690, 150, 362, 500, 700, 880))
+                        .Concat(new[]
+                        {
+                            Front("Sneaker", Pic("Sneaker"), Box("Sneaker", BoneRole.Hat, 408, 236, 280, 0, 550, 290)),
+                            Front("Rim", Pic("Rim"), Box("Rim", BoneRole.Still, 416, 240, 225, 160, 600, 296)), sock
+                        }).ToArray();
+                    break;
+                case EnemyKind.HallMonitor:
+                    // Arms and clipboard are in front of all the scribbles.
+                    r.artHeight = 3.54f; r.style = MoveStyle.Brawler; r.legSwing = 24f;
+                    var clipboard = Front("Clipboard", Pic("Clipboard"), Box("Clipboard", BoneRole.Held, 52, 306, 0, 74, 272, 408));
+                    clipboard.hub = new Vector2(156, 470);
+                    r.parts = Legs("LegA", "LegB", 332, 620, 764, 680, 215, 392, 566, 740, 900).Concat(new[]
+                    {
+                        Front("Arm", Pic("Arm"), Box("Arm", BoneRole.Reach, 156, 470, 10, 310, 210, 530)), clipboard,
+                        Front("Hand", Pic("Hand"), Box("Hand", BoneRole.Hand, 798, 500, 755, 445, 930, 700))
+                    }).ToArray();
                     break;
                 default:
                     r.artHeight = 3.54f; r.style = MoveStyle.Brawler; r.legSwing = 24f;

@@ -78,6 +78,8 @@ namespace PencilCase.Sim
         public bool Alive => Hp > 0f && State != FighterState.Dead;
         public bool Entering => EnterTicks > 0;
         public bool Armored => Def != null && Def.Armored;
+        /// <summary>Up in the air by its own strength, so nothing pulls it down. A hit takes that away until it is back on its feet.</summary>
+        public bool Flying => Def != null && Def.Hover > 0f && (State == FighterState.Free || State == FighterState.Attack);
         /// <summary>True while light hits, or for stubborn enemies any hits, hurt but do not interrupt it.</summary>
         public bool ShrugsOff(HitDef hit)
         {
@@ -95,7 +97,7 @@ namespace PencilCase.Sim
 
         /// <summary>An enemy in the middle of a charge or a leap. It goes where the warning on the floor said, whatever the wind does.</summary>
         public bool Hurtling => !IsHero && State == FighterState.Attack && Move != null &&
-                                (Move.LungeSpeed > 0f && MoveTime >= Move.LungeFrom && MoveTime < Move.LungeTo || Move.LeapY > 0f && Airborne);
+                                (Move.LungeSpeed > 0f && MoveTime >= Move.LungeFrom && MoveTime < Move.LungeTo || Move.LeapY > 0f && Airborne || Flying && MoveTime >= Move.Hits[0].From);
 
         /// <summary>True while an enemy is winding up, so the view can warn the player.</summary>
         public bool Telegraphing => !IsHero && State == FighterState.Attack && Move != null && MoveTime < Move.Hits[0].From;

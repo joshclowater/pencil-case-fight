@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using PencilCase.Game.Config;
 using PencilCase.Sim;
 using UnityEditor;
@@ -72,7 +73,7 @@ namespace PencilCase.EditorTools
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var imp = (TextureImporter)AssetImporter.GetAtPath(path);
                 if (imp.userData == Done) continue; // From then on they are yours to change.
-                bool bumps = imp.textureType == TextureImporterType.NormalMap || Path.GetFileNameWithoutExtension(path).EndsWith("Normal"), wall = path.Contains("/Backdrops/") || path.Contains("/Level/"), clear = path.EndsWith(".png");
+                bool bumps = imp.textureType == TextureImporterType.NormalMap || Path.GetFileNameWithoutExtension(path).EndsWith("Normal"), wall = path.Contains("/Backdrops/") || path.Contains("/Level"), clear = path.EndsWith(".png");
                 var type = bumps ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 const TextureWrapMode wrap = TextureWrapMode.Clamp;
                 var size = wall ? 4096 : bumps ? 1024 : 2048;
@@ -84,7 +85,7 @@ namespace PencilCase.EditorTools
                 notes.Add("Imported " + Path.GetFileName(path));
             }
 
-            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { Art + "Props", Art + "Level" }))
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { Art + "Props" }.Concat(Levels.Select(l => Art + l.folder)).Where(AssetDatabase.IsValidFolder).ToArray()))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var imp = (ModelImporter)AssetImporter.GetAtPath(path);
@@ -92,7 +93,7 @@ namespace PencilCase.EditorTools
                 imp.importAnimation = false; imp.importCameras = false; imp.importLights = false; imp.animationType = ModelImporterAnimationType.None;
                 imp.importTangents = ModelImporterTangents.CalculateMikk; imp.meshCompression = ModelImporterMeshCompression.Medium;
                 imp.userData = Done;
-                if (path.Contains("/Level/")) { imp.materialImportMode = ModelImporterMaterialImportMode.None; imp.importTangents = ModelImporterTangents.None; imp.meshCompression = ModelImporterMeshCompression.Off; imp.SaveAndReimport(); continue; }
+                if (path.Contains("/Level")) { imp.materialImportMode = ModelImporterMaterialImportMode.None; imp.importTangents = ModelImporterTangents.None; imp.meshCompression = ModelImporterMeshCompression.Off; imp.SaveAndReimport(); continue; }
                 imp.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
                 foreach (var f in Finishes)
                 {
@@ -118,6 +119,18 @@ namespace PencilCase.EditorTools
 
         // ---- The config ----
 
+        /// <summary>
+        /// Where the photographs of each level are, and its far walls, one per zone, with where they begin and how far away they stand. Then what
+        /// was stolen, how big it is, and where the boss runs past with it.
+        /// </summary>
+        private static readonly (string folder, string rules, string[] walls, float[] from, float[] away, string treasure, Vector2 size, float cameo)[] Levels =
+        {
+            // Behind the desk is the whole room. Everywhere else a shelf or a wall stands right behind the path.
+            ("Level", "level.json", new[] { "Desk", "Cubby", "Sill", "ArtTable", "Throne" }, new float[0], new[] { 8f, 0f, 0f, 0f, 0f }, "PencilCase", new Vector2(2.9f, 1.1f), 121f),
+            // The first wall is seen through the door of the classroom. It runs on until the corner of the hallway hides the next one. The one behind the water fountain begins early, behind the last locker.
+            ("Level2", "level2.json", new[] { "Tray", "Hooks", "Lockers", "Fountain", "Trophy" }, new[] { -20f, 31.5f, 62f, 96f, 139f }, new[] { 6f, 0f, 0f, 0f, 0f }, "HallPass", new Vector2(2.3f, 1.3f), 109.5f)
+        };
+
         /// <summary>Fills only empty slots, so models and pictures you have swapped in yourself are kept.</summary>
         public static void Fill(DioramaSet d, List<string> notes)
         {
@@ -130,11 +143,17 @@ namespace PencilCase.EditorTools
             if (d.finishes == null || d.finishes.Length < Finishes.Length) Array.Resize(ref d.finishes, Finishes.Length);
             for (var i = 0; i < Finishes.Length; i++) if (d.finishes[i] == null) d.finishes[i] = AssetDatabase.LoadAssetAtPath<Material>(Root + "Materials/Finishes/" + Finishes[i].name + ".mat");
 
-            var walls = new[] { "Desk", "Cubby", "Sill", "ArtTable", "Throne" }; // One per zone.
-            if (d.backdrops == null || d.backdrops.Length < walls.Length) Array.Resize(ref d.backdrops, walls.Length);
-            for (var i = 0; i < walls.Length; i++) if (d.backdrops[i] == null) d.backdrops[i] = Load<Texture2D>("Backdrops/" + walls[i] + ".jpg", notes);
-
-            ReadLevel(d, notes);
+            Grow(ref d.levels, Levels.Length);
+            for (var n = 0; n < Levels.Length; n++)
+            {
+                var l = d.levels[n]; var walls = Levels[n].walls;
+                if (l.backdrops == null || l.backdrops.Length < walls.Length) Array.Resize(ref l.backdrops, walls.Length);
+                for (var i = 0; i < walls.Length; i++) if (l.backdrops[i] == null) l.backdrops[i] = Load<Texture2D>("Backdrops/" + walls[i] + ".jpg", notes);
+                if (l.wallFrom == null || l.wallFrom.Length == 0) l.wallFrom = (float[])Levels[n].from.Clone();
+                if (l.wallAway == null || l.wallAway.Length == 0) l.wallAway = (float[])Levels[n].away.Clone();
+                if (string.IsNullOrEmpty(l.treasure)) { l.treasure = Levels[n].treasure; l.treasureSize = Levels[n].size; l.cameoAt = Levels[n].cameo; }
+                ReadLevel(l, Levels[n].folder, notes);
+            }
             Props(ref d.extras, Enum.GetNames(typeof(Extra)), notes);
         }
 
@@ -149,22 +168,22 @@ namespace PencilCase.EditorTools
         [Serializable] private sealed class Entry { public string name, order; public float x0, x1, z, x, y, depth, width, height, deep; public int block; public bool clear; }
 
         /// <summary>The list of parts comes from the photographs, so it is read again every time.</summary>
-        private static void ReadLevel(DioramaSet d, List<string> notes)
+        private static void ReadLevel(LevelArt l, string folder, List<string> notes)
         {
-            var index = Load<TextAsset>("Level/index.json", notes);
+            var index = Load<TextAsset>(folder + "/index.json", notes);
             if (index == null) return;
-            var parts = JsonUtility.FromJson<Index>(index.text).parts; d.level = new LevelPart[parts.Length];
+            var parts = JsonUtility.FromJson<Index>(index.text).parts; l.parts = new LevelPart[parts.Length];
             for (var i = 0; i < parts.Length; i++)
             {
                 var e = parts[i];
-                d.level[i] = new LevelPart
+                l.parts[i] = new LevelPart
                 {
                     name = e.name, order = (PartOrder)Enum.Parse(typeof(PartOrder), e.order, true), clear = e.clear, block = e.block, x0 = e.x0, x1 = e.x1, z = e.z,
                     foot = new Vector3(e.x, e.y, e.depth), size = new Vector3(e.width, e.height, e.deep),
-                    model = Load<GameObject>("Level/" + e.name + ".fbx", notes), photo = Load<Texture2D>("Level/" + e.name + (e.clear ? ".png" : ".jpg"), notes)
+                    model = Load<GameObject>(folder + "/" + e.name + ".fbx", notes), photo = Load<Texture2D>(folder + "/" + e.name + (e.clear ? ".png" : ".jpg"), notes)
                 };
             }
-            d.sunMap = Load<Texture2D>("Level/SunMap.jpg", notes);
+            l.sunMap = Load<Texture2D>(folder + "/SunMap.jpg", notes);
         }
 
         [Serializable] private sealed class Rules { public List<RuleGround> ground = new List<RuleGround>(); public List<RuleBlock> blocks = new List<RuleBlock>(); public List<RuleSurface> surfaces = new List<RuleSurface>(); }
@@ -172,16 +191,22 @@ namespace PencilCase.EditorTools
         [Serializable] private sealed class RuleBlock { public string kind; public float x0, x1, z0, z1, top0, top1; public bool breaks; }
         [Serializable] private sealed class RuleSurface { public string kind; public float x, z, halfX, halfZ; }
 
-        /// <summary>Tells level.py where everything stands. Run it after changing the stage in GameConfig, and then level.py.</summary>
+        /// <summary>Tells level.py where everything stands in every level. Run it after changing a stage in GameConfig, and then photograph.py.</summary>
         [MenuItem("Pencil Case/Export Level For Blender", priority = 53)]
         public static void ExportLevel()
         {
-            var stage = AssetDatabase.LoadAssetAtPath<GameConfig>(Root + "Config/GameConfig.asset").content.Stage; var r = new Rules();
+            var all = AssetDatabase.LoadAssetAtPath<GameConfig>(Root + "Config/GameConfig.asset").content.Levels;
+            for (var i = 0; i < Math.Min(all.Length, Levels.Length); i++) Export(all[i].Stage, "Tools/Art/diorama/" + Levels[i].rules);
+        }
+
+        private static void Export(StageDef stage, string file)
+        {
+            var r = new Rules();
             foreach (var g in stage.Ground) r.ground.Add(new RuleGround { kind = g.Kind.ToString(), x = g.X, y = g.Y });
             foreach (var b in stage.Blocks) r.blocks.Add(new RuleBlock { kind = b.Kind.ToString(), x0 = b.X0, x1 = b.X1, z0 = b.Z0, z1 = b.Z1, top0 = b.Top0, top1 = b.Top1, breaks = b.Hits > 0 });
             foreach (var s in stage.Surfaces) r.surfaces.Add(new RuleSurface { kind = s.Kind.ToString(), x = s.X, z = s.Z, halfX = s.HalfX, halfZ = s.HalfZ });
-            File.WriteAllText("Tools/Art/diorama/level.json", JsonUtility.ToJson(r, true));
-            Debug.Log("Wrote Tools/Art/diorama/level.json. Now run level.py to photograph the level again.");
+            File.WriteAllText(file, JsonUtility.ToJson(r, true));
+            Debug.Log("Wrote " + file + ". Now run photograph.py to photograph that level again.");
         }
 
         private static void Props(ref PropArt[] list, string[] names, List<string> notes)

@@ -53,20 +53,28 @@ namespace PencilCase.Sim
         public List<MvpRow> Results { get; private set; }
         public TeamStats Team;
 
-        public GameSim(GameContent content, HeroStats[] heroes, uint seed = 1, bool training = false, bool intro = false)
+        /// <summary>Which level is being played, counting from 0. The title shows the first one.</summary>
+        public int LevelIndex { get; private set; }
+        public LevelDef Level => Content.Levels[Math.Min(LevelIndex, Content.Levels.Length - 1)];
+        public bool IsLastLevel => LevelIndex >= Content.Levels.Length - 1;
+        private readonly int _firstLevel;
+
+        /// <summary>FirstLevel is where a new game begins, for trying out a later level. The opening scene belongs to the first one.</summary>
+        public GameSim(GameContent content, HeroStats[] heroes, uint seed = 1, bool training = false, bool intro = false, int firstLevel = 0)
         {
             var problem = content.Validate();
             if (problem != null) throw new ArgumentException(problem);
             if (heroes == null || heroes.Length < MaxPlayers) throw new ArgumentException("Every player needs a hero of their own.");
             Content = content; Heroes = heroes; Training = training; HasIntro = intro && !training;
+            _firstLevel = MathS.Clamp(firstLevel, 0, content.Levels.Length - 1);
             Random = new SimRandom(seed);
             for (var i = 0; i < MaxPlayers; i++) Slots[i] = new PlayerSlot(i);
             Stage = new StageDirector(this);
             Stage.Restart(training);
         }
 
-        /// <summary>Follows Inspector edits made while playing.</summary>
-        public void UseContent(GameContent content) { if (content != null) Content = content; }
+        /// <summary>Follows Inspector edits made while playing. Without any level there would be nothing to play on.</summary>
+        public void UseContent(GameContent content) { if (content?.Levels != null && content.Levels.Length > 0) Content = content; }
 
         // ---- Seats ----
 
@@ -197,7 +205,7 @@ namespace PencilCase.Sim
                 case GamePhase.Playing: if (Paused == PauseReason.None) World(commands); break;
                 case GamePhase.Intro: if (Paused == PauseReason.None) Intro(commands); break;
                 case GamePhase.Continue: if (anyPress && PhaseTicks > Tuning.ContinueLockTicks) ContinueRun(); break;
-                case GamePhase.Results: if (anyPress && PhaseTicks > Tuning.ResultsLockTicks) ToSelect(); break;
+                case GamePhase.Results: if (anyPress && PhaseTicks > Tuning.ResultsLockTicks) { if (IsLastLevel) ToSelect(); else StartRun(LevelIndex + 1); } break;
             }
             _ticking = false;
         }
@@ -374,24 +382,28 @@ namespace PencilCase.Sim
                 if (!s.Occupied || s.Ready) continue;
                 foreach (var o in Slots) if (o != s && o.Occupied && o.HeroIndex == s.HeroIndex) { s.HeroIndex = FreeHero(s); break; }
             }
-            if (StoryNext) StartIntro(); else StartRun();
+            if (StoryNext) StartIntro(); else StartRun(LevelIndex);
         }
 
         // ---- Run flow ----
 
-        /// <summary>Before every run, the next one too. Players keep their seat and the hero they had.</summary>
+        /// <summary>Before every new game. Players keep their seat and the hero they had. From one level to the next there is no choosing.</summary>
         private void ToSelect()
         {
-            StoryNext = HasIntro && Phase == GamePhase.Title;
-            if (Phase != GamePhase.Title) { Fighters.Clear(); Hazards.Clear(); Stage.Restart(Training); } // The title already shows a fresh one.
+            var fromTitle = Phase == GamePhase.Title; var level = fromTitle ? _firstLevel : 0;
+            StoryNext = HasIntro && fromTitle && level == 0;
+            if (!fromTitle || level != LevelIndex) { LevelIndex = level; Fighters.Clear(); Hazards.Clear(); Stage.Restart(Training); } // The title already shows a fresh one.
             Results = null; _userPaused = false; _readyTicks = 0;
             foreach (var s in Slots) { s.Ready = false; s.Browsing = true; s.MovedOnTicks = 0; }
             SetPhase(GamePhase.Select);
         }
 
-        private void StartRun()
+        /// <summary>Every level starts with a clean sheet: full health, empty bars and new scores. Seats and heroes are kept.</summary>
+        private void StartRun(int level)
         {
+            LevelIndex = level;
             Prepare(GamePhase.Playing);
+            foreach (var s in Slots) s.Vital = Vital.Out; // Or the first ones would land next to where the others stood at the end of the last level.
             foreach (var s in Slots) if (s.Occupied) PartyRules.DropIn(s, 1f, this);
         }
 
@@ -458,7 +470,7 @@ namespace PencilCase.Sim
 
         private void ToTitle()
         {
-            Fighters.Clear(); Hazards.Clear(); Stage.Restart(Training); Results = null; _idleTicks = 0;
+            Fighters.Clear(); Hazards.Clear(); LevelIndex = 0; Stage.Restart(Training); Results = null; _idleTicks = 0;
             foreach (var s in Slots) s.Stats = default;
             SetPhase(GamePhase.Title);
         }

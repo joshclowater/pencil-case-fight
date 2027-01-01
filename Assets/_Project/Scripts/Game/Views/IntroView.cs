@@ -130,11 +130,11 @@ namespace PencilCase.Game.Views
                 else if (_phase == GamePhase.Intro) { if (sim.Phase == GamePhase.Playing && !sim.SawIntro) _skipFade = 1f; End(); }
                 _phase = sim.Phase;
             }
-            var flat = sim.Stage.Terrain.Flat;
-            if (_page == null && !flat) BuildPage();
+            var here = !sim.Stage.Terrain.Flat && sim.LevelIndex == 0; // The notebook lies on the desk of the first level.
+            if (_page == null && here) BuildPage();
             if (_page != null)
             {
-                _page.gameObject.SetActive(!flat);
+                _page.gameObject.SetActive(here);
                 _page.position = sim.Phase == GamePhase.Title ? Vector3.down * Desk : Vector3.zero; // The title is acted out at height 0.
             }
             // While they choose, the page is still as it was before the story. Only after it there are gaps.
@@ -224,7 +224,7 @@ namespace PencilCase.Game.Views
             for (var i = 0; i < 2; i++) _grunts[i] = Add(Stranger(EnemyKind.Grunt, 63 + i), null, null, new Vec3(i == 0 ? 7.2f : 8.5f, Desk, i == 0 ? 4.0f : 2.4f), GruntIn(i), 43.6f, -1);
 
             var room = _art.diorama;
-            _case = new Prop(_stage, room, room.Find("PencilCase") ?? new LevelPart { name = "PencilCase" }, 0) { Floor = Desk };
+            _case = new Prop(_stage, room, room.Find(0, "PencilCase") ?? new LevelPart { name = "PencilCase" }, 0) { Floor = Desk };
             _pencil = new Prop(_stage, "MagicPencil", room, room.Get(Config.Extra.MagicPencil), 0, new Vector3(PencilLong, 0.125f, 0.125f), false) { Floor = Desk };
             var shade = new Color(0.20f, 0.11f, 0.06f, 0.32f);
             _caseShade = Draw.Sprite(_stage, "Case Shadow", _art.shadow, _art.cutout, ViewMap.ShadowOrder, shade);

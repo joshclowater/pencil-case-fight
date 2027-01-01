@@ -13,7 +13,8 @@ namespace PencilCase.Game.Config
         Clank, Bonk, Roar, Boing, Crack, Smash, Throw, Splat, Whoosh, Roll, Ink, Hop, Dash,
         Stroke, Slash, SchoolBell, ClassLeaves, DoorShuts, LightSwitch, ClockTick, Thunder,
         FarThunder, PaperPop, Purr, Mew, Scrawl, Shimmer, Snatch, WizardLaugh, Giggle, Drawing, BigGrowl, Rattle,
-        PencilDrop
+        PencilDrop,
+        Whistle, Magnet, Flap, Slide, Tumble
     }
 
     [Serializable]

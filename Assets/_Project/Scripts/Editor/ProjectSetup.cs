@@ -31,6 +31,7 @@ namespace PencilCase.EditorTools
         public static void Run()
         {
             Notes.Clear();
+            if (TooOld()) return;
             foreach (var d in new[] { "Config", "Prefabs", "Materials", "Settings", "Scenes" }) Directory.CreateDirectory(Root + d);
             AssetDatabase.Refresh();
             if (PlayerSettings.companyName == "DefaultCompany") PlayerSettings.companyName = "Pencil Case";
@@ -50,6 +51,16 @@ namespace PencilCase.EditorTools
             var problem = config.content.Validate();
             if (problem != null) Notes.Add("PROBLEM: GameConfig: " + problem);
             Debug.Log("Pencil Case setup finished.\n" + (Notes.Count == 0 ? "Everything was already in place." : string.Join("\n", Notes)));
+        }
+
+        /// <summary>Saving a config from before there were several levels would throw away its stage and fights, so nothing is touched then.</summary>
+        private static bool TooOld()
+        {
+            var old = AssetDatabase.LoadAssetAtPath<GameConfig>(ConfigPath);
+            if (old == null || old.content == null || old.content.Levels != null && old.content.Levels.Length > 0) return false;
+            Debug.LogError("PROBLEM: This GameConfig has no levels. In an older one the Stage and Arenas were directly under Content; now they belong to Content > Levels. " +
+                           "Nothing was changed. Take GameConfig.asset from main and put your own changes in again, or run Pencil Case > Reset Rules To Defaults.");
+            return true;
         }
 
         [MenuItem("Pencil Case/Reset Rules To Defaults", priority = 50)]
@@ -294,6 +305,8 @@ namespace PencilCase.EditorTools
             {
                 var kind = e.kind;
                 if (e.rig == null) e.rig = Make(EnemyRigPath(kind), () => RigDefaults.Enemy(kind, Picture));
+                if (string.IsNullOrEmpty(e.title)) e.title = Title(kind);
+                if (kind == EnemyKind.Boss) Fill(ref e.bossFrame, "Hud/BossFrame"); else if (kind == EnemyKind.HallMonitor) Fill(ref e.bossFrame, "Hud/BossFrameHallMonitor");
             }
 
             foreach (var hero in c.heroes)
@@ -309,6 +322,8 @@ namespace PencilCase.EditorTools
             FillIntro(a.intro ??= new IntroSet());
             Fill(ref a.square, "Effects/Square");
             Fill(ref a.landingRing, "Effects/LandingRing"); Fill(ref a.inkRing, "Effects/InkRing");
+            Fill(ref a.whistleRing, "Effects/WhistleRing"); Fill(ref a.magnetArc, "Effects/MagnetArc");
+            Fill(ref a.chalkDust, "Effects/ChalkDust"); Fill(ref a.crayonStroke, "Effects/CrayonStroke");
             Fill(ref a.foot, "Characters/Foot"); Fill(ref a.fist, "Characters/Fist"); Fill(ref a.claw, "Characters/Claw");
             Fill(ref a.shadow, "Effects/Shadow"); Fill(ref a.playerRing, "Effects/PlayerRing"); Fill(ref a.swing, "Effects/Swing");
             Fill(ref a.danger, "Effects/Danger"); Fill(ref a.hitStar, "Effects/HitStar"); Fill(ref a.sparkle, "Effects/Sparkle");
@@ -318,13 +333,14 @@ namespace PencilCase.EditorTools
             Fill(ref a.card, "Hud/Card"); Fill(ref a.rounded, "Hud/Rounded"); Fill(ref a.sketch, "Hud/Sketch"); Fill(ref a.pad, "Hud/Pad");
             Fill(ref a.barBack, "Hud/BarBack"); Fill(ref a.barFill, "Hud/BarFill"); Fill(ref a.barFrame, "Hud/BarFrame");
             Fill(ref a.goArrow, "Hud/GoArrow"); Fill(ref a.notePage, "Hud/Page");
-            Fill(ref a.bossFrame, "Hud/BossFrame"); Fill(ref a.bossFill, "Hud/BossFill"); Fill(ref a.bossEmpty, "Hud/BossEmpty");
-            Fill(ref a.levelOne, "Results/LevelOne"); Fill(ref a.levelClear, "Results/Clear"); Fill(ref a.ruler, "Results/Ruler"); Fill(ref a.scoreCard, "Results/ScoreCard"); Fill(ref a.scoreCardEdge, "Results/ScoreCardEdge");
+            Fill(ref a.bossFill, "Hud/BossFill"); Fill(ref a.bossEmpty, "Hud/BossEmpty");
+            if (a.levelNames == null || a.levelNames.Length == 0 || a.levelNames.Any(x => x == null)) a.levelNames = new[] { Art("Results/LevelOne"), Art("Results/LevelTwo") };
+            Fill(ref a.levelClear, "Results/Clear"); Fill(ref a.ruler, "Results/Ruler"); Fill(ref a.scoreCard, "Results/ScoreCard"); Fill(ref a.scoreCardEdge, "Results/ScoreCardEdge");
             Fill(ref a.burst, "Results/Burst"); Fill(ref a.ribbon, "Results/Ribbon");
             Fill(ref a.logoTop, "Title/LogoTop"); Fill(ref a.logoBig, "Title/LogoBig");
             Fill(ref a.buttonA, "Title/ButtonA"); Fill(ref a.buttonB, "Title/ButtonB"); Fill(ref a.buttonX, "Title/ButtonX"); Fill(ref a.startCard, "Hud/StartCard"); Fill(ref a.buttonY, "Title/ButtonY");
             Fill(ref a.playerCard, "Hud/PlayerCard"); Fill(ref a.playerCardEdge, "Hud/PlayerCardEdge");
-            Fill(ref a.playerFace, "Hud/PlayerFace"); Fill(ref a.captainCard, "Hud/CaptainCard"); Fill(ref a.zoneCard, "Hud/ZoneCard");
+            Fill(ref a.playerFace, "Hud/PlayerFace"); Fill(ref a.captainCard, "Hud/CaptainCard"); Fill(ref a.zoneCard, "Hud/ZoneCard"); Fill(ref a.levelCard, "Hud/LevelCard");
             Fill(ref a.cardPaused, "Hud/CardPaused"); Fill(ref a.cardHelp, "Hud/CardHelp"); Fill(ref a.cardOops, "Hud/CardOops");
             Fill(ref a.cardLost, "Hud/CardLost"); Fill(ref a.cardNobody, "Hud/CardNobody"); Fill(ref a.controlsPage, "Hud/ControlsPage");
             Fill(ref a.pickPanel, "Hud/PickPanel"); Fill(ref a.pickBase, "Hud/PickBase"); Fill(ref a.pickFrame, "Hud/PickFrame");
@@ -339,6 +355,19 @@ namespace PencilCase.EditorTools
             if (a.letters == null) Notes.Add("PROBLEM: missing font PencilCaseCrayon");
             Fill(ref a.skipRing, "Hud/SkipRing"); Fill(ref a.skipKey, "Hud/SkipKey");
             EditorUtility.SetDirty(c);
+        }
+
+        /// <summary>The name over its health bar. Only captains and bosses have one of their own.</summary>
+        private static string Title(EnemyKind kind)
+        {
+            switch (kind)
+            {
+                case EnemyKind.Captain: return "CAPTAIN SCRIBBLE";
+                case EnemyKind.Boss: return "SCRIBBLE CAT";
+                case EnemyKind.LockerTroll: return "THE LOCKER TROLL";
+                case EnemyKind.HallMonitor: return "THE HALL MONITOR";
+                default: return "";
+            }
         }
 
         /// <summary>What Tools/Art/intro makes for the opening scene.</summary>

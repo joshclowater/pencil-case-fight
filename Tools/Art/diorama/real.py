@@ -1,6 +1,6 @@
 """The things of the classroom as they really are, all at one scale. Runs inside Blender, on top of kit.py.
 
-ONE UNIT IS FIVE CENTIMETRES. A hero is a paper figure about 11 cm tall. Everything is measured with cm(). SIZES says how big
+ONE UNIT IS FIVE CENTIMETRES. A hero is a paper figure 10 cm tall. docs/level_design.md has the rules. Everything is measured with cm(). SIZES says how big
 the usual things are, and every crayon, book or pencil in the level uses the same ones, so that they fit each other.
 
 Materials are photographs of real surfaces (CC0, from polyhaven.com, fetched by fetch_materials.py) moved to the colours of
@@ -32,6 +32,16 @@ SIZES = {  # In centimetres: what a ruler would say.
     "storybook": (21, 15, 2.2), "textbook": (26.5, 18.5, 3), "dictionary": (22, 15.5, 3.25), "notepad": (25.5, 18.2, 1.3), "sketchbook": (21, 15, 2.0),
     "paint pot": (4.2, 4.6), "jam jar": (6.5, 8.5), "plant pot": (6.4, 5.4), "paperclip": (4.6, 1.3), "lunchbox": (15.5, 11, 7),
     "tape": (5.2, 1.9), "paint tray": (24, 12, 1.6), "pencil case": (15, 6, 6.5),
+    # Level 2. Heroes are 10 cm tall, so most of these reach far beyond the edge of the screen, and that is how it should look.
+    # Width, depth, height as they usually stand or lie.
+    "pavement chalk": (10, 2.5), "felt eraser": (12.5, 5, 3.5), "chalk box": (10.5, 7.5, 6.7), "yardstick": (91.4, 2.9, 0.5), "ruler mark": (2.54,), "door post": (9, 2, 210),
+    "school bag": (30, 16, 41), "coat hook": (4, 6, 12), "hook spacing": (17,), "hall pass tag": (7, 1, 13), "lanyard": (2, 0.2, 45), "mitten": (10, 2.5, 17), "scarf": (18, 2, 140), "lunch tin": (22, 16, 8),
+    "water bottle": (7.5, 7.5, 24), "pushpin": (1.1, 1.1, 2.3), "pin box": (6, 10.5, 4.25), "flash cards": (9.5, 7.5, 6.5), "composition book": (19, 24.5, 1), "clipboard": (23, 32, 0.4), "drawing": (29.7, 21), "sticky note": (7.6, 7.6),
+    "locker": (30, 45, 180), "locker louvre": (15, 1, 1.2), "locker handle": (6, 2, 14), "lever arch file": (28.5, 7.5, 32), "ring binder": (26.5, 3.5, 31.5), "planner": (10.5, 1.2, 14.8), "portfolio": (37, 2, 50), "instant photo": (8.8, 10.7),
+    "locker mirror": (13, 0.6, 18), "round magnet": (2.5, 0.8), "horseshoe magnet": (10, 2.2, 10), "timetable": (21, 29.7),
+    "floor tile": (30, 30), "base board": (1.5, 12), "standing fountain": (48, 35, 105), "paper cup": (6.6, 6.6, 6.7), "milk carton": (9.5, 7, 7), "mop bucket": (55, 38, 45), "mop head": (32, 32, 8), "broom handle": (2.5, 140),
+    "cap": (19, 27, 13), "sneaker": (25, 9, 11), "tennis ball": (6.7,), "apple": (7.5,), "wet floor sign": (30, 2, 62), "paper lunch bag": (13, 8, 27),
+    "trophy": (14, 14, 34), "small trophy": (8, 8, 18), "trophy shelf": (38,), "team photo": (25.4, 20.3), "rosette": (11, 2, 28), "yearbook": (22, 28.5, 3.2), "detention slip": (12.5, 9), "cushion": (20, 15, 5), "hall pass": (11.5, 1.8, 6.5),
 }
 
 
@@ -323,9 +333,10 @@ def at(objects, x=0, y=0, z=0, turn=0.0, tilt=0.0, roll=0.0):
     return move(objects, (x, y, z), turn, tilt, roll)
 
 
-def pencil(color="#e2a32c", length=None, tip="#2c2a2c", eraser=True):
+def pencil(color="#e2a32c", length=None, tip="#2c2a2c", eraser=True, thick=None):
     """Lies along X on Z = 0, its point to the right, its middle at the origin."""
     long, d = size("pencil")
+    d = thick or d
     long, r = length or long, d / 2
     x0, n, flat, slope, thin = -long / 2, 72, math.sqrt(0.75), 0.24, 0.026
     start = x0 + (d * 1.2 if eraser else 0)
@@ -353,9 +364,10 @@ def shade(color, k):
     return "#%02x%02x%02x" % tuple(int(round(x * 255)) for x in c)
 
 
-def crayon(color="#c8323a", length=None):
+def crayon(color="#c8323a", length=None, thick=None):
     """Lies along X on Z = 0, its point to the right. Paper sleeve, two black rings at each end and a darker wax tip."""
     long, d = size("crayon")
+    d = thick or d
     long, r = length or long, d / 2
     x0 = -long / 2
     sleeve = Mat("Sleeve" + color, shade(color, 0.22), "Matte", 0.6).mottle(0.05, 5)

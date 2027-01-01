@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the score screen with the crayon: LEVEL 1 CLEAR!, the ruler with the team's numbers, the players' cards and ribbons, and the heroes
+"""Draws the score screen with the crayon: LEVEL 1 and LEVEL 2, CLEAR!, the ruler with the team's numbers, the players' cards and ribbons, and the heroes
 as stickers.
 
 What gets a player's colour in the game is drawn in white, so the game can tint it. Run it again after changing a drawing in
@@ -25,9 +25,9 @@ def closed(points, rng, shake, reach):
     return edge
 
 
-def level_one():
-    front, back = words("LEVEL 1", HIGH, 25, 31, LOGO, 9)
-    back.put(front.rgb, front.a).save(OUT / "LevelOne.png")
+def level(text, name):
+    front, back = words(text, HIGH, 25, 31, LOGO, 9)
+    back.put(front.rgb, front.a).save(OUT / (name + ".png"))
 
 
 def clear():
@@ -123,7 +123,7 @@ def sticker(name, pad=32):
 
 
 if __name__ == "__main__":
-    jobs = [(level_one,), (clear,), (ruler,), (score_card,), (burst,), (ribbon,)] + [(sticker, n) for n in ("SunflowerDragon", "Unicorny", "Potato", "FireIceKiwi")]
+    jobs = [(level, "LEVEL 1", "LevelOne"), (level, "LEVEL 2", "LevelTwo"), (clear,), (ruler,), (score_card,), (burst,), (ribbon,)] + [(sticker, n) for n in ("SunflowerDragon", "Unicorny", "Potato", "FireIceKiwi")]
     with ProcessPoolExecutor(4) as pool:
         for job in [pool.submit(*j) for j in jobs]:
             job.result()

@@ -1,7 +1,7 @@
 namespace PencilCase.Sim
 {
     /// <summary>Starting numbers. The setup command copies them into assets; tests use them directly.</summary>
-    public static class DefaultContent
+    public static partial class DefaultContent
     {
         public static readonly string[] HeroNames = { "Sunflower Dragon", "Unicorny", "Potato", "Fire & Ice Kiwi" };
 
@@ -19,18 +19,21 @@ namespace PencilCase.Sim
             HeroMoves = HeroMoves(),
             Enemies = Enemies(),
             Hazards = Hazards(),
-            Arenas = Arenas(),
-            Stage = Stage()
+            Levels = new[]
+            {
+                new LevelDef { Name = "The Great Desk Escape", Won = "PENCIL CASE SAVED!", Stage = DeskStage(), Arenas = DeskArenas() },
+                new LevelDef { Name = "Hall Pass Havoc", Won = "HALL PASS SAVED!", Stage = HallStage(), Arenas = HallArenas() }
+            }
         };
 
-        // ---- Level 1: The Great Desk Escape ----
+        // ---- Level 1: The Great Desk Escape. Level 2 is in DefaultHallway.cs. ----
 
         /// <summary>
         /// A classroom, from left to right: down off the desk, through the cubby under it, up onto the window sill, down
         /// an easel to the art table and up to the boss. Jumps reach 1.79, so no step or ledge is higher than 1.4.
         /// One unit is five centimetres, and everything has the size it has in real life: a crayon box is 10 cm long.
         /// </summary>
-        private static StageDef Stage() => new StageDef
+        private static StageDef DeskStage() => new StageDef
         {
             Zones = new[]
             {
@@ -109,7 +112,7 @@ namespace PencilCase.Sim
             new SurfaceDef { Kind = kind, X = x, Z = z, HalfX = halfX, HalfZ = halfZ };
 
         // Enemies on a ledge stand close to its front, where an uppercut from below still gets them.
-        private static ArenaDef[] Arenas() => new[]
+        private static ArenaDef[] DeskArenas() => new[]
         {
             new ArenaDef { Name = "Desk Warm-Up", LockX = 10f, ExtraAttackers = 1, Waves = new[] {
                 Wave(EnemyKind.Grunt, 3), Wave(Group(EnemyKind.Grunt, 2), Group(EnemyKind.Hopper, 2)) } },
@@ -192,7 +195,8 @@ namespace PencilCase.Sim
                 Moves = new[] { new MoveDef { Id = MoveId.BruteSmash, Duration = 62,
                     Hits = new[] { EnemyHit(42, 47, 2.1f, 0.55f, 16, 5f, false) } } } },
             new EnemyDef { Kind = EnemyKind.Boss, MaxHp = 600, Speed = 2.6f, BodyHalf = new Vec3(0.9f, 1.5f, 0.5f), Armored = true,
-                AttackRange = 2.6f, CooldownMin = 40, CooldownMax = 60, TiredTicks = 90, BonkTicks = 170,
+                AttackRange = 2.6f, CooldownMin = 40, CooldownMax = 60, TiredTicks = 90, BonkTicks = 170, Rank = EnemyRank.Boss,
+                Rhythm = new[] { MoveId.BossSlam, MoveId.BossCharge }, AngryRhythm = new[] { MoveId.BossInkSlam, MoveId.BossCharge },
                 Moves = new[]
                 {
                     new MoveDef { Id = MoveId.BossSlam, Duration = 72, Hits = new[] { Tall(EnemyHit(54, 60, 3.2f, 1.1f, 20, 6f, true)) } },
@@ -216,13 +220,50 @@ namespace PencilCase.Sim
                 Moves = new[] { new MoveDef { Id = MoveId.DasherDash, Duration = 84, LungeSpeed = 13f, LungeFrom = 40, LungeTo = 78, CommitFrom = 40,
                     Hits = new[] { EnemyHit(40, 78, 1.0f, 0.4f, 10, 5f, false) } } } },
             new EnemyDef { Kind = EnemyKind.Captain, MaxHp = 280, Speed = 2.2f, BodyHalf = new Vec3(0.75f, 1.25f, 0.45f), Armored = true,
-                AttackRange = 2.3f, CooldownMin = 35, CooldownMax = 60, TiredTicks = 85,
+                AttackRange = 2.3f, CooldownMin = 35, CooldownMax = 60, TiredTicks = 85, Rank = EnemyRank.Captain,
+                Rhythm = new[] { MoveId.CaptainSlam, MoveId.CaptainSweep },
                 Moves = new[]
                 {
                     new MoveDef { Id = MoveId.CaptainSlam, Duration = 68, Hits = new[] { Tall(EnemyHit(50, 56, 2.8f, 0.6f, 18, 6f, true)) } },
                     new MoveDef { Id = MoveId.CaptainSweep, Duration = 58, Hits = new[] { EnemyHit(40, 46, 2.7f, 1.2f, 12, 5f, false) } }
+                } },
+
+            // ---- From level 2 on ----
+            // Out of reach of nobody, but hard to line up with: jump at it, swat it with an uppercut, or step out of its way.
+            new EnemyDef { Kind = EnemyKind.Swooper, MaxHp = 35, Speed = 3.6f, BodyHalf = new Vec3(0.5f, 0.45f, 0.35f), Hover = 1.1f, AttackRange = 3.3f,
+                CooldownMin = 80, CooldownMax = 140,
+                Moves = new[] { new MoveDef { Id = MoveId.SwooperSwoop, Duration = 84, Hits = new[] { Around(34, 70, 0.5f, 0.35f, 0.45f, 8, 3.5f) } } } },
+            // Drags heroes close and then butts them. Dodge out of its pull, or block, and hit it while it catches its breath.
+            new EnemyDef { Kind = EnemyKind.MagnetImp, MaxHp = 60, Speed = 2.5f, BodyHalf = new Vec3(0.5f, 0.8f, 0.35f), AttackRange = 2.7f,
+                TiredTicks = 50, CooldownMin = 60, CooldownMax = 110,
+                Moves = new[] { new MoveDef { Id = MoveId.ImpTug, Duration = 70, CommitFrom = 14, PullSpeed = 3.4f, PullFrom = 14, PullTo = 44, PullRange = 3.4f,
+                    Hits = new[] { EnemyHit(50, 55, 1.7f, 0.55f, 12, 5f, false) } } } },
+            new EnemyDef { Kind = EnemyKind.LockerTroll, MaxHp = 320, Speed = 2.2f, BodyHalf = new Vec3(0.8f, 1.25f, 0.45f), Armored = true,
+                AttackRange = 2.4f, CooldownMin = 35, CooldownMax = 60, TiredTicks = 85, Rank = EnemyRank.Captain,
+                Rhythm = new[] { MoveId.CaptainSlam, MoveId.CaptainSweep },
+                Moves = new[]
+                {
+                    new MoveDef { Id = MoveId.CaptainSlam, Duration = 72, Hits = new[] { Tall(EnemyHit(52, 58, 3.0f, 0.7f, 18, 6f, true)) } },
+                    // Low enough to jump over.
+                    new MoveDef { Id = MoveId.CaptainSweep, Duration = 60, Hits = new[] { Low(EnemyHit(42, 48, 3.0f, 1.4f, 12, 5f, false)) } }
+                } },
+            new EnemyDef { Kind = EnemyKind.HallMonitor, MaxHp = 800, Speed = 2.7f, BodyHalf = new Vec3(0.95f, 1.5f, 0.5f), Armored = true,
+                AttackRange = 2.6f, CooldownMin = 25, CooldownMax = 45, TiredTicks = 70, BonkTicks = 180, Rank = EnemyRank.Boss,
+                Rhythm = new[] { MoveId.BossCharge, MoveId.WhistleSlam }, AngryRhythm = new[] { MoveId.WhistleBlast, MoveId.BossCharge, MoveId.SlipToss },
+                Moves = new[]
+                {
+                    new MoveDef { Id = MoveId.BossCharge, Duration = 104, LungeSpeed = 13.5f, LungeFrom = 58, LungeTo = 94,
+                        Hits = new[] { EnemyHit(58, 94, 1.3f, 0.5f, 18, 7f, true) } },
+                    new MoveDef { Id = MoveId.WhistleSlam, Duration = 72, Hits = new[] { Tall(EnemyHit(54, 60, 3.2f, 1.1f, 18, 6f, true)) } },
+                    // Two rings, one jump each.
+                    new MoveDef { Id = MoveId.WhistleBlast, Duration = 126, Throws = HazardKind.WhistleWave, ThrowCount = 2, ThrowGap = 50,
+                        Hits = new[] { Tall(EnemyHit(50, 56, 2.4f, 0.9f, 14, 6f, true)) } },
+                    new MoveDef { Id = MoveId.SlipToss, Duration = 78, Throws = HazardKind.DetentionSlip, ThrowOnly = true, ThrowCount = 2,
+                        Hits = new[] { EnemyHit(44, 46, 0.6f, 0.3f, 6, 2f, false) } }
                 } }
         };
+
+        private static HitDef Low(HitDef h) { h.Offset.Y = 0.5f; h.Half.Y = 0.5f; return h; }
 
         /// <summary>A hit all around the body instead of in front of it.</summary>
         private static HitDef Around(float from, float to, float halfX, float halfY, float halfZ, float dmg, float knock) => new HitDef
@@ -230,11 +271,20 @@ namespace PencilCase.Sim
 
         private static HazardDef[] Hazards() => new[]
         {
-            new HazardDef { Kind = HazardKind.Chalk, Half = new Vec3(0.7f, 0.7f, 0.55f), Life = 52, CanBeBatted = true, Hit = Splash(7, 2.5f) },
-            new HazardDef { Kind = HazardKind.PaperPlane, Half = new Vec3(0.45f, 0.2f, 0.35f), Speed = 6.5f, Life = 240, Height = 0.8f, CanBeBatted = true, Hit = Splash(6, 2.5f) },
-            new HazardDef { Kind = HazardKind.Marker, Half = new Vec3(0.35f, 0.35f, 1.5f), Speed = 4.5f, Life = 300, Height = 0.35f, Hit = Splash(8, 4f) },
-            new HazardDef { Kind = HazardKind.InkWave, Half = new Vec3(0.4f, 0.8f, 0f), Speed = 6.5f, Life = 95, Hit = Splash(12, 3f) }
+            new HazardDef { Kind = HazardKind.Chalk, Motion = HazardMotion.Lob, Half = new Vec3(0.7f, 0.7f, 0.55f), Life = 52, CanBeBatted = true, Hit = Splash(7, 2.5f) },
+            Straight(HazardKind.PaperPlane, 0.45f, 0.2f, 0.35f, 6.5f, 240, 0.8f, 6, 2.5f, true),
+            Straight(HazardKind.Marker, 0.35f, 0.35f, 1.5f, 4.5f, 300, 0.35f, 8, 4f),
+            new HazardDef { Kind = HazardKind.InkWave, Motion = HazardMotion.Ring, Half = new Vec3(0.4f, 0.8f, 0f), Speed = 6.5f, Life = 95, Hit = Splash(12, 3f) },
+            // Shorter than they are drawn, so that a hero who stands still can clear them with one jump and a little luck to spare.
+            Straight(HazardKind.FeltEraser, 0.6f, 0.45f, 0.75f, 6f, 300, 0.45f, 8, 4f),
+            Straight(HazardKind.TennisBall, 0.55f, 0.45f, 0.55f, 6.5f, 300, 0.45f, 8, 4f),
+            Straight(HazardKind.Apple, 0.4f, 0.5f, 0.6f, 5f, 330, 0.5f, 10, 5f),
+            new HazardDef { Kind = HazardKind.WhistleWave, Motion = HazardMotion.Ring, Half = new Vec3(0.4f, 0.8f, 0f), Speed = 6.5f, Life = 95, Hit = Splash(12, 3f) },
+            Straight(HazardKind.DetentionSlip, 0.45f, 0.2f, 0.35f, 6f, 260, 0.8f, 6, 2.5f, true)
         };
+
+        private static HazardDef Straight(HazardKind kind, float halfX, float halfY, float halfZ, float speed, int life, float height, float dmg, float knock, bool paper = false) =>
+            new HazardDef { Kind = kind, Motion = HazardMotion.Straight, Half = new Vec3(halfX, halfY, halfZ), Speed = speed, Life = life, Height = height, CanBeBatted = paper, Hit = Splash(dmg, knock) };
 
         private static HitDef Splash(float dmg, float knock) => new HitDef { From = 0, To = 1, Damage = dmg, KnockX = knock, Hitstop = 4, Hitstun = 14 };
     }

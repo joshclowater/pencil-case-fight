@@ -5,6 +5,7 @@ using PencilCase.Game.Views;
 using PencilCase.Sim;
 using UnityEngine;
 using UnityEngine.UI;
+using Terrain = PencilCase.Sim.Terrain; // Unity has one too.
 
 namespace PencilCase.Game.Hud
 {
@@ -34,18 +35,36 @@ namespace PencilCase.Game.Hud
         private PickerView _picker;
         private RectTransform _go;
         private GameObject _card, _table;
-        private RectTransform _boss, _captain, _notch, _zone;
+        private RectTransform _boss, _captain, _notch;
         private RectTransform _title, _logoTop, _logoBig, _start, _helpTip, _playersTip;
         private const float StampFrom = 0.75f, StampedAt = 0.97f;
         private float _titleAge, _titleOut = 1f;
         private const float BossWindow = 1552f * 860f / 1724f, BossDown = 6f;
-        private Image _bossHp, _bossGlow, _captainHp;
+        private Image _bossHp, _bossGlow, _bossFrame, _captainHp;
+        private Text _captainName;
         private bool _bossAngry;
         private float _bossJolt;
-        private const float ZoneSlide = 0.35f, ZoneStay = 2f;
+        /// <summary>A paper card that slides in from the left, stays long enough to be read and leaves again.</summary>
+        private sealed class NameCard
+        {
+            public RectTransform Root; public Text Text; public float Stay, Age;
+            private const float Slide = 0.35f;
+            public bool Left => Age >= Slide * 2f + Stay;
+
+            public void Render(bool on)
+            {
+                var show = on && Age > 0f && !Left && Text.text.Length > 0;
+                Root.gameObject.SetActive(show);
+                if (!show) return;
+                var leaving = Age - Slide - Stay; var out01 = leaving > 0f ? leaving / Slide : 1f - Mathf.Min(1f, Age / Slide);
+                Root.anchoredPosition = new Vector2(14f - (Root.sizeDelta.x + 40f) * out01 * out01, Root.anchoredPosition.y);
+            }
+        }
+
+        private NameCard _levelCard, _zoneCard;
         private string _zoneName;
-        private float _zoneAge;
-        private Text _zoneText;
+        /// <summary>Every run has a terrain of its own, so a new one means that a level begins. A continue keeps it.</summary>
+        private Terrain _place;
         private Image _noticeTitle, _page;
         private Text _noticeBody, _noticeHint;
         private ResultsView _results;
@@ -89,10 +108,8 @@ namespace PencilCase.Game.Hud
             Txt(_letters, _go, "Text", "GO!", 66, new Vector2(-42, 6), new Vector2(0.5f, 0.5f), new Vector2(220, 90), TextAnchor.MiddleCenter, Ink);
 
             BuildBossBars();
-            _zone = Rect(_root, "Zone", new Vector2(-460, -172), new Vector2(0, 1), new Vector2(404, 94));
-            _zone.localRotation = Quaternion.Euler(0, 0, -1.2f);
-            Img(_zone, "Card", _art.zoneCard, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(404, 94));
-            _zoneText = Txt(_letters, _zone, "Name", "", 37, new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(370, 50), TextAnchor.MiddleCenter, Ink);
+            _zoneCard = MakeNameCard("Zone", _art.zoneCard, new Vector2(404, 94), 37, 2f);
+            _levelCard = MakeNameCard("Level", _art.levelCard, new Vector2(692, 108), 43, 2.4f);
 
             BuildTitle();
             _picker = new PickerView(_root, config, _font);
@@ -144,17 +161,17 @@ namespace PencilCase.Game.Hud
             var pale = new Color(1f, 0.93f, 0.72f);
             Img(_notch, "Top", _art.square, pale, Vector2.zero, new Vector2(0.5f, 1f), new Vector2(6, 11));
             Img(_notch, "Bottom", _art.square, pale, Vector2.zero, new Vector2(0.5f, 0f), new Vector2(6, 11));
-            Img(_boss, "Frame", _art.bossFrame, Color.white, Vector2.zero, middle, new Vector2(860, 252 * k));
+            _bossFrame = Img(_boss, "Frame", null, Color.white, Vector2.zero, middle, new Vector2(860, 252 * k));
 
-            // The Captain gets a paper card like the players', so the big frame stays special.
+            // A captain gets a paper card like the players', so the big frame stays special.
             _captain = Rect(_root, "Captain", new Vector2(0, 2), new Vector2(0.5f, 0), new Vector2(620, 128));
             Img(_captain, "Card", _art.captainCard, Color.white, Vector2.zero, middle, new Vector2(620, 128));
-            Txt(_letters, _captain, "Name", "CAPTAIN SCRIBBLE", 34, new Vector2(0, -24), new Vector2(0.5f, 1), new Vector2(560, 38), TextAnchor.MiddleCenter, Ink);
+            _captainName = Txt(_letters, _captain, "Name", "", 34, new Vector2(0, -24), new Vector2(0.5f, 1), new Vector2(560, 38), TextAnchor.MiddleCenter, Ink);
             _captainHp = Meter(_captain, new Vector2(40, -62), new Vector2(540, 40), out _);
             _captainHp.color = new Color(0.93f, 0.33f, 0.27f);
         }
 
-        /// <summary>One bar at a time, and the boss comes first.</summary>
+        /// <summary>One bar at a time, and the boss comes first. Names and frames come with the looks of the enemies in GameConfig.</summary>
         private void RenderBossBars(GameSim sim)
         {
             Fighter boss = null, captain = null;
@@ -162,16 +179,19 @@ namespace PencilCase.Game.Hud
                 foreach (var f in sim.Fighters)
                 {
                     if (f.Def == null) continue;
-                    if (f.Def.Kind == EnemyKind.Boss) boss = f; else if (f.Def.Kind == EnemyKind.Captain) captain = f;
+                    if (f.Def.Rank == EnemyRank.Boss) boss = f; else if (f.Def.Rank == EnemyRank.Captain) captain = f;
                 }
-            _boss.gameObject.SetActive(boss != null);
-            _captain.gameObject.SetActive(boss == null && captain != null);
-            if (boss == null)
+            var look = boss != null ? _config.Look(boss.Def.Kind) : null; var framed = look != null && look.bossFrame != null;
+            var carded = framed ? null : boss ?? captain;
+            _boss.gameObject.SetActive(framed);
+            _captain.gameObject.SetActive(carded != null);
+            if (carded != null)
             {
-                _bossAngry = false; _bossJolt = 0f;
-                if (captain != null) Fill(_captainHp, captain.Hp / captain.MaxHp);
-                return;
+                _captainName.text = _config.Look(carded.Def.Kind).title;
+                Fill(_captainHp, carded.Hp / carded.MaxHp);
             }
+            if (!framed) { _bossAngry = false; _bossJolt = 0f; return; }
+            _bossFrame.sprite = look.bossFrame;
             Fill(_bossHp, boss.Hp / boss.MaxHp);
             if (boss.Enraged && !_bossAngry) _bossJolt = 1f;
             _bossAngry = boss.Enraged;
@@ -184,26 +204,31 @@ namespace PencilCase.Game.Hud
             _bossGlow.color = new Color(1f, 0.85f, 0.35f, _bossAngry ? 0.22f + 0.22f * Mathf.Sin(Time.unscaledTime * 6f) : 0f);
         }
 
-        /// <summary>A paper card with the name of the place slides in under the first player's panel, then leaves again.</summary>
+        private NameCard MakeNameCard(string label, Sprite card, Vector2 size, int letters, float stay)
+        {
+            var root = Rect(_root, label, new Vector2(-size.x - 60f, -172), new Vector2(0, 1), size);
+            root.localRotation = Quaternion.Euler(0, 0, -1.2f);
+            Img(root, "Card", card, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), size);
+            return new NameCard { Root = root, Stay = stay, Text = Txt(_letters, root, "Name", "", letters, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(size.x - 30f, 50), TextAnchor.MiddleCenter, Ink) };
+        }
+
+        /// <summary>Under the first player's panel: the name of the level when it begins, and after that the name of every place on the way.</summary>
         private void RenderZone(GameSim sim)
         {
             var on = !sim.Training && (sim.Phase == GamePhase.Playing || sim.Phase == GamePhase.Continue);
             string name = null;
-            if (on && sim.Content.Stage != null)
-                foreach (var z in sim.Content.Stage.Zones) if (sim.Stage.CameraX + 2f >= z.FromX) name = z.Name;
-            if (name != _zoneName)
+            if (on && sim.Level.Stage != null)
+                foreach (var z in sim.Level.Stage.Zones) if (sim.Stage.CameraX + 2f >= z.FromX) name = z.Name;
+            var begins = on && _place != sim.Stage.Terrain;
+            if (begins)
             {
-                _zoneAge = _zoneName == null ? -0.6f : 0f; // At the start of a run the logo flies off first.
-                _zoneName = name;
-                if (name != null) _zoneText.text = name;
+                _place = sim.Stage.Terrain;
+                _levelCard.Text.text = "Level " + (sim.LevelIndex + 1) + (string.IsNullOrEmpty(sim.Level.Name) ? "" : ": " + sim.Level.Name);
+                _levelCard.Age = -0.6f; // The logo or the scores have to go first.
             }
-            else if (sim.Paused == PauseReason.None) _zoneAge += Time.unscaledDeltaTime;
-            var leaving = _zoneAge - ZoneSlide - ZoneStay;
-            var show = !string.IsNullOrEmpty(name) && _zoneAge > 0f && leaving < ZoneSlide;
-            _zone.gameObject.SetActive(show);
-            if (!show) return;
-            var out01 = leaving > 0f ? leaving / ZoneSlide : 1f - Mathf.Min(1f, _zoneAge / ZoneSlide);
-            _zone.anchoredPosition = new Vector2(14f - 440f * out01 * out01, -172f);
+            if (begins || name != _zoneName) { _zoneName = name; _zoneCard.Text.text = name ?? ""; _zoneCard.Age = 0f; }
+            else if (sim.Paused == PauseReason.None) { if (_levelCard.Left) _zoneCard.Age += Time.unscaledDeltaTime; else _levelCard.Age += Time.unscaledDeltaTime; }
+            _levelCard.Render(on); _zoneCard.Render(on);
         }
 
         // ---- The opening scene ----
@@ -533,7 +558,7 @@ namespace PencilCase.Game.Hud
             _debug.enabled = ShowDebug;
             if (!ShowDebug) return;
             _sb.Clear();
-            _sb.Append("F1 boxes   F2 training/stage   ").Append(Mathf.RoundToInt(1f / Mathf.Max(0.001f, Time.smoothDeltaTime))).Append(" fps   ")
+            _sb.Append("F1 boxes   F2 training/stage   F3 next level   ").Append("level ").Append(sim.LevelIndex + 1).Append("   ").Append(Mathf.RoundToInt(1f / Mathf.Max(0.001f, Time.smoothDeltaTime))).Append(" fps   ")
                .Append(sim.Stage.Phase).Append("  arena ").Append(sim.Stage.ArenaIndex + 1).Append(" wave ").Append(sim.Stage.WaveIndex + 1).Append('\n');
             foreach (var s in sim.Slots)
             {

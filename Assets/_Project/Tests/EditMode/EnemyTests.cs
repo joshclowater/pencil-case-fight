@@ -98,7 +98,7 @@ namespace PencilCase.Sim.Tests
         [Test]
         public void ADasherRunningIntoAPropIsDizzy()
         {
-            var r = Rig.Empty(1, c => c.Stage = Field(new BlockDef { X0 = 0f, X1 = 1f, Z0 = 0f, Z1 = 5.5f, Top0 = 1.2f, Top1 = 1.2f }));
+            var r = Rig.Empty(1, c => c.Levels[0].Stage = Field(new BlockDef { X0 = 0f, X1 = 1f, Z0 = 0f, Z1 = 5.5f, Top0 = 1.2f, Top1 = 1.2f }));
             var dasher = Ready(r, EnemyKind.Dasher, 7f); dasher.TargetId = 1; dasher.Retarget = 9999;
             dasher.StartMove(dasher.Def.Moves[0]);
             for (var t = 0; t < 100 && dasher.State == FighterState.Attack; t++) r.Tick();
@@ -118,11 +118,11 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
-        public void NobodyPopsInFromOffScreen()
+        public void NobodyPopsInFromOffScreen([Values(0, 1)] int level)
         {
             for (uint seed = 1; seed <= 3; seed++)
             {
-                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed); sim.Join(0); var cmd = new PlayerCommand[4];
+                var sim = new GameSim(DefaultContent.Create(), DefaultContent.Heroes(), seed, false, firstLevel: level); sim.Join(0); sim.Begin(); var cmd = new PlayerCommand[4];
                 for (var t = 0; t < 60 * 60 * 8 && sim.Phase != GamePhase.Results; t++)
                 {
                     cmd[0] = Bots.OnlyMash(sim, sim.Slots[0], t); sim.Tick(cmd);
@@ -134,7 +134,7 @@ namespace PencilCase.Sim.Tests
         [Test]
         public void InkFromOnTopOfTheBooksStillRunsAlongTheFloor()
         {
-            var r = Rig.Empty(1, c => c.Stage = Field(new BlockDef { X0 = 1f, X1 = 5f, Z0 = 0f, Z1 = 5.5f, Top0 = 1.3f, Top1 = 1.3f }));
+            var r = Rig.Empty(1, c => c.Levels[0].Stage = Field(new BlockDef { X0 = 1f, X1 = 5f, Z0 = 0f, Z1 = 5.5f, Top0 = 1.3f, Top1 = 1.3f }));
             var boss = r.AddEnemy(EnemyKind.Boss, 7f); boss.Pos.Y = boss.Ground = 1.3f; boss.StartMove(boss.Def.Moves[2]); boss.MoveTime = boss.Move.Hits[0].From - 1f;
             r.Tick(2);
             Assert.AreEqual(0f, r.Sim.Hazards[0].Pos.Y);
@@ -143,7 +143,7 @@ namespace PencilCase.Sim.Tests
         [Test]
         public void ABossChargeIntoTheBooksLeavesItOpenForLonger()
         {
-            var r = Rig.Empty(1, c => c.Stage = Field(new BlockDef { Kind = BlockKind.Dictionary, X0 = 0f, X1 = 1f, Z0 = 0f, Z1 = 5.5f, Top0 = 1.3f, Top1 = 1.3f }));
+            var r = Rig.Empty(1, c => c.Levels[0].Stage = Field(new BlockDef { Kind = BlockKind.Dictionary, X0 = 0f, X1 = 1f, Z0 = 0f, Z1 = 5.5f, Top0 = 1.3f, Top1 = 1.3f }));
             var boss = r.AddEnemy(EnemyKind.Boss, 7f); boss.StartMove(boss.Def.Moves[1]);
             for (var t = 0; t < 110 && boss.State == FighterState.Attack; t++) r.Tick();
             Assert.IsTrue(boss.Dizzy);
@@ -157,12 +157,15 @@ namespace PencilCase.Sim.Tests
         [TestCase(EnemyKind.Dasher, 0, 1.3f, TestName = "ADashWarningGoesDownFromTheBooks")]
         [TestCase(EnemyKind.Boss, 1, 0f, true, TestName = "AChargeWarningEndsAtWhatItWillCrashInto")]
         [TestCase(EnemyKind.Boss, 1, 1.3f, true, TestName = "AChargeWarningGoesDownAndThenEndsAtTheCrash")]
+        [TestCase(EnemyKind.HallMonitor, 0, 1.3f, TestName = "AClipboardChargeWarningGoesDownFromTheBooks")]
+        [TestCase(EnemyKind.HallMonitor, 0, 0f, true, TestName = "AClipboardChargeWarningEndsAtWhatItWillCrashInto")]
+        [TestCase(EnemyKind.MagnetImp, 0, 0f, TestName = "AnImpWarnsOfItsButtAndNotOfItsPull")]
         public void Warning(EnemyKind kind, int move, float height, bool wall = false)
         {
             // The thing it stands on ends at X 4. The thing in the way starts at X 0.
             var books = new BlockDef { X0 = 4f, X1 = 8f, Z0 = 0f, Z1 = 5.5f, Top0 = height, Top1 = height };
             var stop = new BlockDef { X0 = -1f, X1 = 0f, Z0 = 0f, Z1 = 5.5f, Top0 = 1.3f, Top1 = 1.3f };
-            var r = Rig.Empty(1, c => c.Stage = height > 0f ? wall ? Field(books, stop) : Field(books) : wall ? Field(stop) : Field());
+            var r = Rig.Empty(1, c => c.Levels[0].Stage = height > 0f ? wall ? Field(books, stop) : Field(books) : wall ? Field(stop) : Field());
             r.Body().Invuln = 9999;
             var e = r.AddEnemy(kind, 9f); e.Pos.Y = e.Ground = height; e.StartMove(e.Def.Moves[move]);
             var before = e.Pos; var path = new DangerPath(); path.Plan(e, r.Sim);
@@ -185,7 +188,7 @@ namespace PencilCase.Sim.Tests
         [Test]
         public void AWarningFollowsARamp()
         {
-            var r = Rig.Empty(1, c => c.Stage = Field(new BlockDef { X0 = 0f, X1 = 3f, Z0 = 0f, Z1 = 5.5f, Top0 = 0f, Top1 = 1.4f }, new BlockDef { X0 = 3f, X1 = 7f, Z0 = 0f, Z1 = 5.5f, Top0 = 1.4f, Top1 = 1.4f }));
+            var r = Rig.Empty(1, c => c.Levels[0].Stage = Field(new BlockDef { X0 = 0f, X1 = 3f, Z0 = 0f, Z1 = 5.5f, Top0 = 0f, Top1 = 1.4f }, new BlockDef { X0 = 3f, X1 = 7f, Z0 = 0f, Z1 = 5.5f, Top0 = 1.4f, Top1 = 1.4f }));
             var e = r.AddEnemy(EnemyKind.Boss, 9f); e.Pos.Y = e.Ground = 1.4f; e.StartMove(e.Def.Moves[1]);
             var path = new DangerPath(); path.Plan(e, r.Sim);
             Assert.AreEqual(3, path.Stretches.Count, "level, down the ramp, level");
@@ -208,7 +211,7 @@ namespace PencilCase.Sim.Tests
         [Test]
         public void ATosserStaysUpOnItsLedge()
         {
-            var r = Rig.Empty(1, c => c.Stage = Field(new BlockDef { X0 = 0f, X1 = 6f, Z0 = 4f, Z1 = 5.5f, Top0 = 1.4f, Top1 = 1.4f }));
+            var r = Rig.Empty(1, c => c.Levels[0].Stage = Field(new BlockDef { X0 = 0f, X1 = 6f, Z0 = 4f, Z1 = 5.5f, Top0 = 1.4f, Top1 = 1.4f }));
             r.Body().Pos = new Vec3(-2f, 0, 1f);
             var tosser = Ready(r, EnemyKind.Tosser, 5f, 3.7f); tosser.Pos.Y = tosser.Ground = 1.4f;
             for (var t = 0; t < 900; t++) { r.Press(Btn.None, t % 60 < 30 ? 1 : -1); r.Body().Hp = 100f; }
@@ -221,8 +224,8 @@ namespace PencilCase.Sim.Tests
         {
             var r = new Rig(1, false, 1, c =>
             {
-                var last = c.Arenas[c.Arenas.Length - 1]; last.LockX = 0.5f; last.Waves[0].HelpersEvery = 120;
-                c.Arenas = new[] { last };
+                var last = c.Levels[0].Arenas[c.Levels[0].Arenas.Length - 1]; last.LockX = 0.5f; last.Waves[0].HelpersEvery = 120;
+                c.Levels[0].Arenas = new[] { last };
             });
             Fighter Boss() => r.Sim.Fighters.Find(f => f.Def != null && f.Def.Kind == EnemyKind.Boss);
             for (var i = 0; i < 400 && Boss() == null; i++) r.Press(Btn.None, 1);
