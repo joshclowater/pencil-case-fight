@@ -173,7 +173,7 @@ namespace PencilCase.Sim.Tests
             for (var i = 0; i < 125; i++) r.Hold(Btn.Start);
             Assert.AreEqual(GamePhase.Title, r.Sim.Phase);
             r.Sim.Join(0); r.Tick();
-            Assert.AreEqual(GamePhase.Playing, r.Sim.Phase);
+            Assert.AreEqual(GamePhase.Select, r.Sim.Phase);
         }
 
         [Test]

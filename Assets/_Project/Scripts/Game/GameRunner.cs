@@ -69,6 +69,7 @@ namespace PencilCase.Game
             _belt.Clear();
             _sound.Clear();
             foreach (var s in old.Slots) if (s.Occupied) _sim.Join(s.Index, s.HeroIndex);
+            if (old.Phase != GamePhase.Select) _sim.Begin(); // They have chosen already.
         }
 
         private void Update()
@@ -97,7 +98,7 @@ namespace PencilCase.Game
             var onTitle = _sim.Phase == GamePhase.Title;
             if (!onTitle) _hud.ShowHelp = false; else if (InputHub.HelpPressed()) _hud.ShowHelp = !_hud.ShowHelp;
             _title.Render(onTitle);
-            _hud.Render(_sim, gameCamera);
+            _hud.Render(_sim, gameCamera, _input);
             _sound.Render(_sim, _hud.ShowHelp, _hud.TitleStamped);
         }
 

@@ -72,6 +72,8 @@ namespace PencilCase.Sim.Tests
             for (var i = 0; i < 170; i++) r.Press(i % 7 == 0 ? Btn.Attack : Btn.None);
             Assert.AreEqual(GamePhase.Results, r.Sim.Phase);
             r.Tick(20); r.Press(Btn.Attack);
+            Assert.AreEqual(GamePhase.Select, r.Sim.Phase, "everyone may choose again");
+            r.Sim.Begin(); r.Tick();
             Assert.AreEqual(GamePhase.Playing, r.Sim.Phase);
             Assert.AreEqual(2, r.Sim.StandingCount);
             Assert.AreEqual(0, r.Slot(0).Stats.KOs);
@@ -235,7 +237,9 @@ namespace PencilCase.Sim.Tests
                 if (!f.Entering) Assert.LessOrEqual(Math.Abs(f.Pos.X - sim.Stage.CameraX), t.HalfWidth + 0.01f, "off screen: " + f.Id);
                 if (f.IsHero) Assert.IsTrue(sim.Slots[f.Slot].Occupied && sim.Slots[f.Slot].Vital != Vital.Out);
             }
+            if (sim.Phase != GamePhase.Playing && sim.Phase != GamePhase.Continue) return;
             foreach (var s in sim.Slots) if (s.Occupied && s.Vital == Vital.Standing) Assert.Greater(s.Body.Hp, 0f);
+            foreach (var s in sim.Slots) if (s.Occupied) Assert.IsNull(sim.Holder(s.HeroIndex, s), "two players with the same hero");
         }
     }
 }

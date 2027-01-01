@@ -49,6 +49,9 @@ namespace PencilCase.Game.Input
                 commands[i] = _seats[i] != null && !_seats[i].Lost ? _seats[i].Take() : default;
         }
 
+        /// <summary>What this seat plays with, so the screen can name the right buttons. Null for an empty seat.</summary>
+        public string Scheme(int slot) => _seats[slot] != null ? _seats[slot].Player.currentControlScheme : null;
+
         private void TryJoin(GameSim sim, string scheme, InputDevice device)
         {
             // A player whose controller died gets first claim on the next one, keeping their hero and score.

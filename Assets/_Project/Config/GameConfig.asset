@@ -75,6 +75,7 @@ MonoBehaviour:
       ContinueLockTicks: 60
       ResultsLockTicks: 180
       VictoryTicks: 75
+      SelectLockTicks: 30
       StartHoldLeaveTicks: 120
       StartTapTicks: 30
       PickupHeal: 35
@@ -2567,7 +2568,31 @@ MonoBehaviour:
     logoTop: {fileID: 21300000, guid: ec78a88854e8248b0b19c1085ad399f3, type: 3}
     logoBig: {fileID: 21300000, guid: ca6d3d1f1801540b1888fe60158270c1, type: 3}
     buttonA: {fileID: 21300000, guid: 5f7d29a2474e047708a11d8c5eb86395, type: 3}
+    buttonB: {fileID: 21300000, guid: 6f145b7a6bfd34c0d9c234a1eab58a08, type: 3}
+    buttonX: {fileID: 21300000, guid: f4d6a3d4ac5484fbb8c499a7c0a0735f, type: 3}
     buttonY: {fileID: 21300000, guid: fb616b516bcb04a8eac47863a9b43e2e, type: 3}
+    startCard: {fileID: 21300000, guid: 2cad8052ba6af420b90e89cf09a5fb8c, type: 3}
+    pickPanel: {fileID: 21300000, guid: d8b725d660ac84634920758728379b64, type: 3}
+    pickBase: {fileID: 21300000, guid: 7df918aff0b604832a4b35da2ec04ce9, type: 3}
+    pickFrame: {fileID: 21300000, guid: 0ff366438ec234004b26bacfd1041597, type: 3}
+    pickRim: {fileID: 21300000, guid: 320b70bd405bb478ea4125f76abb4fad, type: 3}
+    pickSketch: {fileID: 21300000, guid: 62d774f49c3214ebc907431e87df6e6f, type: 3}
+    pickArrow: {fileID: 21300000, guid: af721a7459bea4975b0bb2179e8f29a5, type: 3}
+    pickHeading: {fileID: 21300000, guid: 5b8d90680d2e44a9c943583ae2cc06b2, type: 3}
+    pickReady: {fileID: 21300000, guid: e1152ceed0734417f8987a3ad2dc6a25, type: 3}
+    pickReadyRim: {fileID: 21300000, guid: d05e0a1af1a6c4e40b026c7e31b2c5e2, type: 3}
+    pickStart: {fileID: 21300000, guid: cddc76179e6154fb6898a99aef15dfc2, type: 3}
+    pickKey: {fileID: 21300000, guid: e2613cc31a9264b9082394bb64421725, type: 3}
+    pickKeyWide: {fileID: 21300000, guid: e8c7ac1591ee6451798599db24716dad, type: 3}
+    pickStars:
+    - {fileID: 21300000, guid: afdac1d20d7144d159883a726b63cccd, type: 3}
+    - {fileID: 21300000, guid: 89ab0e812b7fa4f45abde727d172c0f0, type: 3}
+    - {fileID: 21300000, guid: 113cbf21a640540c88c09353689c838a, type: 3}
+    pickStarsEmpty:
+    - {fileID: 21300000, guid: 5d93b14ed0c0f472d86cac32fbb94e06, type: 3}
+    - {fileID: 21300000, guid: 8c8fb6157973b40c6bbd27706bed7f61, type: 3}
+    - {fileID: 21300000, guid: c57b3a3edfb644be7af85d5263e4e70c, type: 3}
+    letters: {fileID: 12800000, guid: 172ced57a795b4738aac1c0099ab1262, type: 3}
     card: {fileID: 21300000, guid: 3565633a6433d49a299b487029b61d8e, type: 3}
     rounded: {fileID: 21300000, guid: 4a162c3aee1fd4a22a7c7a0b118a2b63, type: 3}
     sketch: {fileID: 21300000, guid: 915b4a8e788bc4602ab231f17d969672, type: 3}
@@ -2580,6 +2605,17 @@ MonoBehaviour:
     bossFrame: {fileID: 21300000, guid: ab56420a576da46358b46a544723e2b8, type: 3}
     bossFill: {fileID: 21300000, guid: 2073098f3f8324f6e92564650f809fc2, type: 3}
     bossEmpty: {fileID: 21300000, guid: d9bcb15f381c44aeba6f4faf329effa3, type: 3}
+    playerCard: {fileID: 21300000, guid: 5363debe00bf040d2acdd42fa3baecc4, type: 3}
+    playerCardEdge: {fileID: 21300000, guid: 2267808e7b7704ed987fe6a229784bc8, type: 3}
+    playerFace: {fileID: 21300000, guid: a8447d1704a054ca8b7a6f003181474d, type: 3}
+    captainCard: {fileID: 21300000, guid: 5aedd48e768e742678231571dd13337d, type: 3}
+    zoneCard: {fileID: 21300000, guid: 2a767285e08dc4f7b8068cdb6d570b64, type: 3}
+    cardPaused: {fileID: 21300000, guid: 64868b15464de49a9987d150304a3486, type: 3}
+    cardHelp: {fileID: 21300000, guid: 0f1309bd15d1747ef8c0c7f4b78f9b3a, type: 3}
+    cardOops: {fileID: 21300000, guid: 690e5a288d6134b0b819f0c1b0e8b718, type: 3}
+    cardLost: {fileID: 21300000, guid: eaf84d59931374671abd72b2b8e7df98, type: 3}
+    cardNobody: {fileID: 21300000, guid: 4272ae113468a4bc5a611239c21a83af, type: 3}
+    controlsPage: {fileID: 21300000, guid: 03781c9d83991421c808bb9ef141c457, type: 3}
   playerColors:
   - {r: 0.95, g: 0.35, b: 0.35, a: 1}
   - {r: 0.3, g: 0.6, b: 0.95, a: 1}
