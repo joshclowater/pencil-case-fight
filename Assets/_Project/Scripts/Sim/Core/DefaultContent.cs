@@ -59,8 +59,9 @@ namespace PencilCase.Sim
             Blocks = new[]
             {
                 // Desk
-                Solid(BlockKind.Eraser, 2.7f, 4.3f, 2.1f, 2.9f, 2.5f),
-                Solid(BlockKind.Eraser, 13.3f, 14.9f, 3.7f, 4.5f, 2.5f),
+                // Flat, as erasers are: lower than StepHeight, so everybody simply walks over them.
+                Solid(BlockKind.Eraser, 2.6f, 4.4f, 2.0f, 3.0f, 2.35f),
+                Solid(BlockKind.Eraser, 13.2f, 15.0f, 3.5f, 4.5f, 2.35f),
                 Crate(35.0f, 37.1f, 0.9f, 2.4f, 3.75f, true),
                 // Cubby
                 Ramp(BlockKind.RulerRamp, 47.0f, 50.0f, 4.5f, 6.2f, 0f, 1.4f),
