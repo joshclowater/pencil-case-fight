@@ -14,12 +14,22 @@ namespace PencilCase.PlayTests
             var dir = Environment.GetEnvironmentVariable("PCF_SHOTS");
             if (string.IsNullOrEmpty(dir)) return;
             Directory.CreateDirectory(dir);
+            File.WriteAllBytes(Path.Combine(dir, name + ".png"), Whole(w, h).EncodeToPNG());
+        }
+
+        private static Texture2D _whole;
+
+        /// <summary>The whole picture. The same texture is used again for the next one.</summary>
+        public static Texture2D Whole(int w, int h, bool scores = true)
+        {
             var cam = Camera.main; var canvas = UnityEngine.Object.FindFirstObjectByType<Canvas>();
             // The scores lie over the finished picture, untouched by lens and film, so they are drawn on their own: once on black
             // and once on white, which tells how see-through they are.
-            Diorama.Frame(cam, 8f, (float)w / h);
+            var belt = UnityEngine.Object.FindFirstObjectByType<BeltView>(); var wide = belt != null ? belt.HalfWidth : 8f;
+            Diorama.Frame(cam, wide, (float)w / h);
             var room = Grab(cam, w, h);
-            Diorama.Frame(cam, 8f, cam.aspect);
+            Diorama.Frame(cam, wide, cam.aspect);
+            if (!scores) return Keep(room, w, h);
             var over = new GameObject("Score Camera").AddComponent<Camera>();
             over.CopyFrom(cam); over.clearFlags = CameraClearFlags.SolidColor; over.cullingMask = 1 << canvas.gameObject.layer;
             over.transform.position = Vector3.up * 5000f; over.nearClipPlane = 0.5f; over.farClipPlane = 5f;
@@ -33,10 +43,14 @@ namespace PencilCase.PlayTests
                 Color32 d = dark[i], b = bright[i], r = room[i]; var through = Mathf.Clamp((b.r - d.r + b.g - d.g + b.b - d.b) / 3, 0, 255);
                 room[i] = new Color32((byte)Mathf.Min(255, d.r + r.r * through / 255), (byte)Mathf.Min(255, d.g + r.g * through / 255), (byte)Mathf.Min(255, d.b + r.b * through / 255), 255);
             }
-            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
-            tex.SetPixels32(room); tex.Apply();
-            File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
-            UnityEngine.Object.Destroy(tex);
+            return Keep(room, w, h);
+        }
+
+        private static Texture2D Keep(Color32[] room, int w, int h)
+        {
+            if (_whole == null || _whole.width != w || _whole.height != h) { if (_whole != null) UnityEngine.Object.Destroy(_whole); _whole = new Texture2D(w, h, TextureFormat.RGB24, false); }
+            _whole.SetPixels32(room); _whole.Apply();
+            return _whole;
         }
 
         private static Color32[] Grab(Camera cam, int w, int h)

@@ -19,6 +19,7 @@ namespace PencilCase.Game.Config
     {
         public Material cutout, puppet;
         public DioramaSet diorama = new DioramaSet();
+        public IntroSet intro = new IntroSet();
         public Sprite square;
         [Header("Marks on the floor")] public Sprite landingRing, inkRing;
         [Header("Limbs")] public Texture2D limb;
@@ -30,6 +31,7 @@ namespace PencilCase.Game.Config
         public Sprite pickHeading, pickReady, pickReadyRim, pickStart, pickKey, pickKeyWide;
         public Sprite[] pickStars, pickStarsEmpty;
         [Tooltip("The game's own hand-drawn letters. All capitals.")] public Font letters;
+        [Tooltip("The ring that fills while somebody holds the button to skip, and the plain key for the keyboard.")] public Sprite skipRing, skipKey;
         [Header("HUD")] public Sprite card, rounded, sketch, pad, barBack, barFill, barFrame, goArrow, notePage, bossFrame, bossFill, bossEmpty;
         public Sprite playerCard, playerCardEdge, playerFace, captainCard, zoneCard;
         public Sprite cardPaused, cardHelp, cardOops, cardLost, cardNobody, controlsPage;

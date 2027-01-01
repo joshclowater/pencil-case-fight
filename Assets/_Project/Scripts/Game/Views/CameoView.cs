@@ -32,7 +32,8 @@ namespace PencilCase.Game.Views
             // Every run has its own terrain. Coming from the title, TitleView already shows the boss running off with the case.
             var fresh = _terrain != sim.Stage.Terrain;
             if (fresh) { End(); _terrain = sim.Stage.Terrain; _second = false; }
-            var start = fresh && sim.Phase == GamePhase.Playing;
+            // The opening scene has just shown it as well, unless somebody skipped it.
+            var start = (fresh || _phase == GamePhase.Intro) && sim.Phase == GamePhase.Playing && !sim.SawIntro;
             _phase = sim.Phase;
             if (_terrain.Flat || sim.Phase == GamePhase.Title || sim.Phase == GamePhase.Select) { End(); return; }
             if (!_second && cameraX >= SecondAt) { _second = true; start = true; }

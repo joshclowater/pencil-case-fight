@@ -5,6 +5,9 @@ namespace PencilCase.Sim
     /// <summary>Downed, revive, drop-in and shared heals.</summary>
     public static class PartyRules
     {
+        /// <summary>Where the first, second, third and fourth player begin a run. The opening scene ends with them right here.</summary>
+        public static readonly float[] StartSpots = { -4f, -5.8f, -2.2f, -0.4f };
+
         public static void Tick(GameSim sim)
         {
             var t = sim.Tuning;
@@ -73,8 +76,8 @@ namespace PencilCase.Sim
             s.Buffer.Clear();
         }
 
-        /// <summary>Lands next to the group, always inside the current camera view and so inside the arena.</summary>
-        public static void DropIn(PlayerSlot s, float hpShare, GameSim sim)
+        /// <summary>Lands next to the group, always inside the current camera view and so inside the arena. Standing means already there.</summary>
+        public static void DropIn(PlayerSlot s, float hpShare, GameSim sim, bool standing = false)
         {
             var t = sim.Tuning; var f = s.Body;
             var at = FreeSpot(s, sim);
@@ -83,17 +86,17 @@ namespace PencilCase.Sim
             f.Hp = t.MaxHp * hpShare;
             f.Stats = sim.Heroes[s.HeroIndex];
             f.Ground = sim.Stage.Terrain.Floor(at.X, at.Z);
-            f.Pos = new Vec3(at.X, f.Ground + 3f, at.Z);
+            f.Pos = new Vec3(at.X, f.Ground + (standing ? 0f : 3f), at.Z);
             f.Vel = new Vec3(0, 0, 0);
             f.Facing = 1;
-            f.Invuln = t.DropInInvuln;
+            f.Invuln = standing ? 0 : t.DropInInvuln;
             Motor.Clamp(f, sim);
             f.PrevPos = f.Pos;
             s.InputIdleTicks = 0;
             s.Vital = Vital.Standing; s.BeingRevived = false; s.ReviveTicks = 0;
             s.Buffer.Clear();
             if (!sim.Fighters.Contains(f)) sim.Fighters.Add(f);
-            sim.Emit(SimEventType.DroppedIn, f, null, 0);
+            if (!standing) sim.Emit(SimEventType.DroppedIn, f, null, 0);
         }
 
         /// <summary>The closest gap beside a standing teammate, so arrivals never land in a pile.</summary>

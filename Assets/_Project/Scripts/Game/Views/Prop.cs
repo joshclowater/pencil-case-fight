@@ -71,6 +71,9 @@ namespace PencilCase.Game.Views
             return i >= 0 && i < set.finishes.Length && set.finishes[i] != null ? set.finishes[i] : null;
         }
 
+        /// <summary>The same thing in other colours.</summary>
+        public Texture2D Colors { set { if (value == null) return; _block.SetTexture(ColorMapId, value); foreach (var r in _renderers) r.SetPropertyBlock(_block); } }
+
         public int Order { set { foreach (var r in _renderers) r.sortingOrder = value; } }
 
         /// <summary>Its colour is multiplied by this. Alpha makes it see-through.</summary>

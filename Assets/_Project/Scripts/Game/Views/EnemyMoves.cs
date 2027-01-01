@@ -15,6 +15,7 @@ namespace PencilCase.Game.Views
         public float Step;                         // The leading foot reaches forward and the other one back.
         public float Ear, Hat, HatUp, Board, Hand; // Ears fold outwards, hats tip and jump, the board tips by itself.
         public float Arm, Raise, Reach;            // The arm that throws or strikes. Raise moves its shoulder up, in pixels.
+        public float Brow;                         // Moves the eyebrows up, in pixels.
         public float Wrist, Round;                 // Turns what it holds. Round 0-1 carries it past the front of the body to the other side.
         public bool Loose;                         // Off its feet, so what it rides on tumbles along instead of staying level.
         public bool Empty;                         // It has let go of what it threw.
@@ -24,6 +25,7 @@ namespace PencilCase.Game.Views
         {
             b.Step = Mathf.Lerp(a.Step, b.Step, t); b.Ear = Mathf.Lerp(a.Ear, b.Ear, t); b.Hat = Mathf.Lerp(a.Hat, b.Hat, t); b.HatUp = Mathf.Lerp(a.HatUp, b.HatUp, t);
             b.Board = Mathf.Lerp(a.Board, b.Board, t); b.Hand = Mathf.Lerp(a.Hand, b.Hand, t); b.Arm = Mathf.Lerp(a.Arm, b.Arm, t); b.Raise = Mathf.Lerp(a.Raise, b.Raise, t);
+            b.Brow = Mathf.Lerp(a.Brow, b.Brow, t);
             b.Reach = Mathf.Lerp(a.Reach, b.Reach, t); b.Wrist = Mathf.Lerp(a.Wrist, b.Wrist, t); b.Round = Mathf.Lerp(a.Round, b.Round, t);
             return b;
         }

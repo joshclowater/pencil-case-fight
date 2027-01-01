@@ -118,6 +118,7 @@ namespace PencilCase.Game.Hud
 
             RenderBossBars(sim);
             RenderZone(sim);
+            RenderSkip(sim);
             RenderCard(sim);
             _results.Render(sim);
             RenderDebug(sim);
@@ -203,6 +204,77 @@ namespace PencilCase.Game.Hud
             if (!show) return;
             var out01 = leaving > 0f ? leaving / ZoneSlide : 1f - Mathf.Min(1f, _zoneAge / ZoneSlide);
             _zone.anchoredPosition = new Vector2(14f - 440f * out01 * out01, -172f);
+        }
+
+        // ---- The opening scene ----
+
+        private RectTransform _skip, _skipDial;
+        private CanvasGroup _skipFade;
+        private GameObject _skipA, _skipCap;
+        private Text _skipLetter;
+        private Image _skipRing, _veil;
+        private float _skipShown;
+        private RawImage _bolt;
+
+        /// <summary>Lightning that ends at this spot in the world. High is its height in the world.</summary>
+        public void Bolt(Camera cam, Vector3 foot, float high, float strength)
+        {
+            if (strength <= 0f) { if (_bolt != null) _bolt.enabled = false; return; }
+            if (_bolt == null)
+            {
+                _bolt = Rect(_root, "Lightning", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero).gameObject.AddComponent<RawImage>();
+                _bolt.texture = _art.intro.bolt; _bolt.raycastTarget = false; _bolt.rectTransform.pivot = new Vector2(0.5f, 0.05f); // It strikes a little above the lower edge of its picture. _bolt.transform.SetAsFirstSibling();
+            }
+            Vector2 On(Vector3 at) { RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, cam.WorldToScreenPoint(at), null, out var p); return p; }
+            var low = On(foot); var size = On(foot + Vector3.up * high).y - low.y;
+            _bolt.enabled = true; _bolt.color = new Color(1f, 1f, 1f, strength);
+            _bolt.rectTransform.anchoredPosition = low; _bolt.rectTransform.sizeDelta = new Vector2(size * _bolt.texture.width / _bolt.texture.height, size);
+        }
+
+        /// <summary>A colour over the whole picture.</summary>
+        public void Veil(Color c)
+        {
+            if (_veil == null)
+            {
+                _veil = Img(_root, "Veil", null, c, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero);
+                var r = _veil.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.SetAsFirstSibling();
+            }
+            _veil.enabled = c.a > 0.002f; _veil.color = c;
+        }
+
+        /// <summary>What to write on the key for skipping, or nothing to show the A button.</summary>
+        public string SkipKey { private get; set; }
+
+        /// <summary>
+        /// The usual corner for it: any button brings up "A Skip" at the bottom right for a few seconds, with a pale ring around the
+        /// button. Holding it fills the ring clockwise from the top, and a full circle skips.
+        /// </summary>
+        private void RenderSkip(GameSim sim)
+        {
+            if (_skip == null)
+            {
+                var left = new Vector2(0, 0.5f); var middle = new Vector2(0.5f, 0.5f);
+                _skip = Rect(_root, "Skip", new Vector2(-34f, 30f), new Vector2(1, 0), new Vector2(214, 104)); _skipFade = _skip.gameObject.AddComponent<CanvasGroup>();
+                _skipDial = Rect(_skip, "Dial", new Vector2(52, 0), left, new Vector2(104, 104)); _skipDial.pivot = middle;
+                Img(_skipDial, "Track", _art.skipRing, new Color(0.16f, 0.13f, 0.16f, 0.55f), Vector2.zero, middle, new Vector2(104, 104));
+                _skipRing = Img(_skipDial, "Ring", _art.skipRing, new Color(1f, 0.80f, 0.26f), Vector2.zero, middle, new Vector2(104, 104));
+                _skipRing.type = Image.Type.Filled; _skipRing.fillMethod = Image.FillMethod.Radial360; _skipRing.fillOrigin = (int)Image.Origin360.Top; _skipRing.fillClockwise = true;
+                _skipA = Img(_skipDial, "A", _art.buttonA, Color.white, Vector2.zero, middle, new Vector2(70, 70)).gameObject;
+                _skipCap = Img(_skipDial, "Key", _art.skipKey, Color.white, Vector2.zero, middle, new Vector2(72, 72)).gameObject;
+                _skipLetter = Txt((RectTransform)_skipCap.transform, "Letter", "", 20, Vector2.zero, middle, new Vector2(72, 72), TextAnchor.MiddleCenter, Ink);
+                Outlined(Txt(_skip, "Text", "Skip", 38, new Vector2(116, 0), left, new Vector2(98, 60), TextAnchor.MiddleLeft, Ink));
+            }
+            var on = sim.Phase == GamePhase.Intro && sim.SkipWanted && sim.Paused == PauseReason.None;
+            _skipShown = Mathf.MoveTowards(_skipShown, on ? 1f : 0f, Time.unscaledDeltaTime * 6f);
+            _skip.gameObject.SetActive(_skipShown > 0f);
+            if (_skipShown <= 0f) return;
+            _skipFade.alpha = _skipShown;
+            var key = !string.IsNullOrEmpty(SkipKey); _skipA.SetActive(!key); _skipCap.SetActive(key);
+            if (key) { _skipLetter.text = SkipKey; _skipLetter.fontSize = SkipKey.Length > 1 ? 20 : 46; }
+            var held = sim.Phase == GamePhase.Intro ? sim.SkipHeld : 0f;
+            // It runs back quickly when somebody lets go, instead of vanishing.
+            _skipRing.fillAmount = held > _skipRing.fillAmount ? held : Mathf.MoveTowards(_skipRing.fillAmount, held, Time.unscaledDeltaTime * 4f);
+            _skipDial.localScale = Vector3.one * (Mathf.Lerp(0.85f, 1f, _skipShown) * (held > 0f ? 0.96f : 1f));
         }
 
         // ---- Player panels ----

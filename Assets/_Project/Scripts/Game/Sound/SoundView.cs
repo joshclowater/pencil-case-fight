@@ -50,6 +50,13 @@ namespace PencilCase.Game.Sound
         /// <summary>Forget every fighter. Used when a different game starts, because ids begin again.</summary>
         public void Clear() => _memory.Clear();
 
+        private bool _told;
+
+        public System.Action<AudioClip, float, float, float> Heard { set => _cues.Heard = value; }
+
+        /// <summary>For the opening scene, which has sounds but no events.</summary>
+        public void Play(Cue cue, float pan, float pitch) => _cues.Play(cue, pan, pitch);
+
         // ---- Once per game tick ----
 
         public void OnTick(GameSim sim)
@@ -80,7 +87,7 @@ namespace PencilCase.Game.Sound
             }
 
             var paused = sim.Paused != PauseReason.None;
-            if (paused != _paused && sim.Phase == GamePhase.Playing) _cues.Play(Cue.Pause, 0f, paused ? 1f : 1.3f);
+            if (paused != _paused && (sim.Phase == GamePhase.Playing || sim.Phase == GamePhase.Intro)) _cues.Play(Cue.Pause, 0f, paused ? 1f : 1.3f);
             _paused = paused;
             if (sim.Phase == GamePhase.Continue && _phase != GamePhase.Continue) _cues.Play(Cue.Oops);
             _phase = sim.Phase;
@@ -248,12 +255,17 @@ namespace PencilCase.Game.Sound
             if (scores.Stamps > _stamps) _cues.Play(Cue.Stamp);
             if (scores.Papers > _papers) _cues.Play(Cue.Page);
             _stamps = scores.Stamps; _papers = scores.Papers;
-            _music.Render(Want(sim), Duck(sim));
+            var telling = sim.Phase == GamePhase.Intro; var waits = telling && sim.Paused != PauseReason.None;
+            _music.Render(Want(sim), telling ? 1f : Duck(sim), waits ? -1f : sim.IntroTicks / 60f);
+            _cues.Hold(waits);
+            if (_told && !telling && !sim.SawIntro) _cues.Hush(); // Skipped, so nothing of it may ring on.
+            _told = telling;
         }
 
         private static Tune Want(GameSim sim)
         {
             if (sim.Phase == GamePhase.Title || sim.Phase == GamePhase.Select) return Tune.Title;
+            if (sim.Phase == GamePhase.Intro) return Tune.Intro;
             if (sim.Phase == GamePhase.Results || sim.Stage.Phase == StagePhase.Cleared) return Tune.Victory;
             foreach (var f in sim.Fighters) if (!f.IsHero && f.Alive && f.Def.Kind == EnemyKind.Boss) return Tune.Boss;
             return Tune.Stage;

@@ -52,6 +52,9 @@ namespace PencilCase.Game.Input
         /// <summary>What this seat plays with, so the screen can name the right buttons. Null for an empty seat.</summary>
         public string Scheme(int slot) => _seats[slot] != null ? _seats[slot].Player.currentControlScheme : null;
 
+        /// <summary>What is written on the jump key of this scheme, or nothing for a controller, which has a picture of its own.</summary>
+        public static string JumpKey(string scheme) => scheme == LeftScheme ? "Space" : scheme == RightScheme ? "." : null;
+
         private void TryJoin(GameSim sim, string scheme, InputDevice device)
         {
             // A player whose controller died gets first claim on the next one, keeping their hero and score.

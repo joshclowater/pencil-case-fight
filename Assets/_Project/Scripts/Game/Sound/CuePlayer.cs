@@ -21,6 +21,9 @@ namespace PencilCase.Game.Sound
 
         public CuePlayer(GameObject owner, SoundSet set) { _owner = owner; _set = set; }
 
+        /// <summary>For films: told about every sound that starts, with its volume, side and pitch.</summary>
+        public System.Action<AudioClip, float, float, float> Heard;
+
         /// <summary>How often a sound has really been started.</summary>
         public int Count(Cue cue) => _counts.TryGetValue(cue, out var n) ? n : 0;
 
@@ -43,7 +46,20 @@ namespace PencilCase.Game.Sound
             v.Source.pitch = pitch * (1f + Random.Range(-sound.wobble, sound.wobble));
             v.Source.panStereo = Mathf.Clamp(pan, -1f, 1f);
             v.Source.Play();
+            Heard?.Invoke(clip, v.Source.volume, v.Source.panStereo, v.Source.pitch);
         }
+
+        private bool _held;
+
+        /// <summary>Stops everything where it is, or lets it go on. For the opening scene, whose long sounds belong to its pictures.</summary>
+        public void Hold(bool on)
+        {
+            if (on == _held) return;
+            _held = on;
+            foreach (var v in _voices) if (on) v.Source.Pause(); else v.Source.UnPause();
+        }
+
+        public void Hush() { foreach (var v in _voices) v.Source.Stop(); }
 
         /// <summary>A silent source, or the oldest of the same sound once enough of them are playing.</summary>
         private Voice Free(Cue cue)

@@ -20,6 +20,10 @@ namespace PencilCase.Game.Views
         private StageView _stage;
         private HazardView _hazards;
         private CameoView _cameo;
+        /// <summary>The opening scene. It takes the camera while it runs.</summary>
+        public IntroView Intro { get; private set; }
+        /// <summary>How much of the world is in sight to each side right now.</summary>
+        public float HalfWidth { get; private set; } = 8f;
         private Camera _camera;
         private float _shake;
         private readonly Dictionary<int, Actor> _views = new Dictionary<int, Actor>();
@@ -44,6 +48,7 @@ namespace PencilCase.Game.Views
             _stage = Child<StageView>("Stage View"); _stage.Init(config, _effects);
             _hazards = Child<HazardView>("Hazards"); _hazards.Init(_art, _effects);
             _cameo = Child<CameoView>("Cameo"); _cameo.Init(config, _effects);
+            Intro = Child<IntroView>("Opening Scene View"); Intro.Init(config, _effects);
         }
 
         private T Child<T>(string label) where T : Component
@@ -107,9 +112,13 @@ namespace PencilCase.Game.Views
             var show = sim.Paused == PauseReason.None ? Time.deltaTime : 0f;
             _shake = Mathf.MoveTowards(_shake, 0f, Time.deltaTime * 0.9f);
             var x = LookAt ?? Mathf.Lerp(sim.Stage.PrevCameraX, sim.Stage.CameraX, alpha);
-            Diorama.Frame(_camera, t.HalfWidth, _camera.aspect);
-            var focus = new Vector3(x, StageView.FocusHeight + StageView.CameraHeight(sim, x), t.Depth * 0.5f);
-            var jitter = _shake > 0 ? new Vector3(Mathf.Sin(Time.time * 71f), Mathf.Cos(Time.time * 83f), 0) * _shake : Vector3.zero;
+            var shot = Intro.Render(sim, alpha, live);
+            HalfWidth = shot?.HalfWidth ?? t.HalfWidth;
+            Diorama.Frame(_camera, HalfWidth, _camera.aspect);
+            var focus = shot?.Focus ?? new Vector3(x, StageView.FocusHeight + StageView.CameraHeight(sim, x), t.Depth * 0.5f);
+            if (shot != null) x = focus.x;
+            var shake = Mathf.Max(_shake, Intro.Shake);
+            var jitter = shake > 0 ? new Vector3(Mathf.Sin(Time.time * 71f), Mathf.Cos(Time.time * 83f), 0) * shake : Vector3.zero;
             _camera.transform.position = focus - _camera.transform.forward * Diorama.Distance + jitter;
 
             _stage.Render(sim, x, show);

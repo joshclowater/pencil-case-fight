@@ -32,7 +32,7 @@ namespace PencilCase.Game.Config
     }
 
     /// <summary>The few things that turn and tumble, and so are lit while the game runs. Saved by number, so add new ones at the end.</summary>
-    public enum Extra { Chalk, Marker, DeskFanBlades }
+    public enum Extra { Chalk, Marker, DeskFanBlades, MagicPencil }
 
     /// <summary>The classroom the paper characters live in: the photographed level, the far walls and the light. Filled in by the setup command.</summary>
     [Serializable]

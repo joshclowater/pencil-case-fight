@@ -30,7 +30,12 @@ namespace PencilCase.EditorTools
             Make(Cue.Pause, 0.55f), Make(Cue.Page, 0.35f), Make(Cue.Stamp, 0.90f),
             // Things that belong to the place
             Make(Cue.Boing, 0.48f, 0.04f), Make(Cue.Crack, 0.65f, 0.08f), Make(Cue.Smash, 0.68f, 0.04f),
-            Make(Cue.Whoosh, 0.34f, 0.05f), Make(Cue.Roll, 0.60f, 0.04f)
+            Make(Cue.Whoosh, 0.34f, 0.05f), Make(Cue.Roll, 0.60f, 0.04f),
+            // The opening scene
+            Make(Cue.Stroke, 0.80f, 0.08f), Make(Cue.Slash, 1.00f, 0.03f), Make(Cue.SchoolBell, 0.80f), Make(Cue.ClassLeaves, 1.00f), Make(Cue.DoorShuts, 0.95f),
+            Make(Cue.LightSwitch, 0.80f), Make(Cue.ClockTick, 0.62f), Make(Cue.Thunder, 1.00f), Make(Cue.FarThunder, 0.85f), Make(Cue.PaperPop, 0.85f, 0.02f),
+            Make(Cue.Purr, 1.00f), Make(Cue.Mew, 0.55f, 0.03f), Make(Cue.Scrawl, 1.00f), Make(Cue.Shimmer, 0.55f, 0.03f), Make(Cue.Snatch, 1.00f),
+            Make(Cue.WizardLaugh, 1.00f), Make(Cue.Giggle, 0.85f), Make(Cue.Drawing, 0.80f), Make(Cue.PencilDrop, 0.80f), Make(Cue.BigGrowl, 0.80f), Make(Cue.Rattle, 0.70f, 0.05f)
         };
 
         private static SoundCue Make(Cue cue, float volume, float wobble = 0f) =>

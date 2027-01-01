@@ -26,6 +26,7 @@ namespace PencilCase.Game.Views
         private readonly Matrix4x4[] _pose;
         private readonly float[] _angle, _speed, _stretch;
         private readonly Vector2[] _pivots;
+        private readonly Vector2 _canvas;
         private readonly Vector2[] _line, _normal;
 
         public readonly Mesh Mesh = new Mesh();
@@ -53,7 +54,7 @@ namespace PencilCase.Game.Views
         /// </summary>
         public PuppetMesh(Vector2 canvas, Texture2D texture, Bone[] bones, Part part = null)
         {
-            _bones = bones;
+            _bones = bones; _canvas = canvas;
             if (!Cache.TryGetValue(bones, out _shape) || _shape.Weights.Length != _shape.Rest.Length * bones.Length)
             {
                 _shape = Build(canvas, texture, bones, part != null);
@@ -115,6 +116,9 @@ namespace PencilCase.Game.Views
             Move(_shape.Weights, _points, Mesh);
             if (_rimPoints != null) Move(_shape.RimWeights, _rimPoints, RimMesh);
         }
+
+        /// <summary>Where a pixel of the drawing is now, if its first joint carries it.</summary>
+        public Vector2 Carry(Vector2 px) => _pose.Length == 0 ? Flip(_canvas, px) : (Vector2)_pose[0].MultiplyPoint3x4(Flip(_canvas, px));
 
         private void Move(float[] w, Vector3[] points, Mesh mesh)
         {

@@ -49,7 +49,7 @@ namespace PencilCase.PlayTests
                 foreach (var c in s.clips) Assert.IsNotNull(c, cue + " has an empty clip slot");
                 Assert.AreEqual(1, Array.FindAll(set.cues, x => x.cue == cue).Length, cue + " is listed twice");
             }
-            Assert.IsNotNull(set.titleMusic); Assert.IsNotNull(set.stageMusic); Assert.IsNotNull(set.bossMusic); Assert.IsNotNull(set.victoryMusic);
+            Assert.IsNotNull(set.titleMusic); Assert.IsNotNull(set.stageMusic); Assert.IsNotNull(set.bossMusic); Assert.IsNotNull(set.victoryMusic); Assert.IsNotNull(set.introMusic);
             foreach (var hero in _runner.Config.heroes) Assert.IsNotNull(hero.ultimateMusic, hero.displayName + " has no Ultimate music");
             yield break;
         }
