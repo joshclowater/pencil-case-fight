@@ -37,6 +37,12 @@ namespace PencilCase.Game
         /// <summary>Runs the rules faster than real time, so a test can play the whole stage quickly.</summary>
         public float Speed { get; set; } = 1f;
 
+        /// <summary>For tests that are about the game itself: starting goes straight to level 1. Set it before the scene is loaded.</summary>
+        public static bool SkipIntro { get; set; }
+
+        /// <summary>For making films: every frame moves the game on by this much, however long it takes to draw. 0 is real time.</summary>
+        public float FilmStep { get; set; }
+
         /// <summary>The running game. Read it; do not change it.</summary>
         public GameSim Sim => _sim;
         public GameConfig Config => config;
@@ -57,13 +63,14 @@ namespace PencilCase.Game
             _title.Init(config);
             _sound = new GameObject("Sound View").AddComponent<SoundView>();
             _sound.Init(config);
+            _belt.Intro.Sound = _sound.Play;
             NewSim(startInTraining);
         }
 
         private void NewSim(bool training)
         {
             var old = _sim;
-            _sim = new GameSim(config.content, _stats, (uint)Random.Range(1, int.MaxValue), training);
+            _sim = new GameSim(config.content, _stats, (uint)Random.Range(1, int.MaxValue), training, !SkipIntro);
             _time = 0;
             if (old == null) return;
             _belt.Clear();
@@ -80,7 +87,7 @@ namespace PencilCase.Game
             _sim.UseContent(config.content);
             _input.Poll(_sim);
 
-            _time += Mathf.Min(Time.unscaledDeltaTime, 0.1f) * Speed;
+            _time += FilmStep > 0f ? FilmStep : Mathf.Min(Time.unscaledDeltaTime, 0.1f) * Speed;
             for (var n = 0; _time >= TickLength; n++)
             {
                 if (n >= MaxTicksPerFrame * Speed) { _time = 0; break; } // A long hitch slows the game instead of skipping ahead.
@@ -93,11 +100,13 @@ namespace PencilCase.Game
                 _sound.OnTick(_sim);
             }
 
-            var running = _sim.Phase == GamePhase.Playing && _sim.Paused == PauseReason.None;
+            var running = (_sim.Phase == GamePhase.Playing || _sim.Phase == GamePhase.Intro) && _sim.Paused == PauseReason.None;
             _belt.Render(_sim, running ? _time / TickLength : 1f, running);
             var onTitle = _sim.Phase == GamePhase.Title;
             if (!onTitle) _hud.ShowHelp = false; else if (InputHub.HelpPressed()) _hud.ShowHelp = !_hud.ShowHelp;
             _title.Render(onTitle);
+            _hud.Bolt(gameCamera, IntroView.BoltAt, IntroView.BoltHigh, _belt.Intro.BoltStrength); _hud.Veil(_belt.Intro.Veil);
+            _hud.SkipKey = InputHub.JumpKey(_input.Scheme(_sim.SkipBy));
             _hud.Render(_sim, gameCamera, _input);
             _sound.Render(_sim, _hud.ShowHelp, _hud.TitleStamped, _hud.Results);
         }

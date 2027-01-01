@@ -6,12 +6,12 @@ using UnityEngine;
 
 namespace PencilCase.PlayTests
 {
-    /// <summary>Test runs make no noise.</summary>
+    /// <summary>Test runs make no noise, and only the tests of the opening scene have to sit through it.</summary>
     [SetUpFixture]
     public class QuietTests
     {
-        [OneTimeSetUp] public void Mute() => AudioListener.volume = 0f;
-        [OneTimeTearDown] public void Unmute() => AudioListener.volume = 1f;
+        [OneTimeSetUp] public void Mute() { AudioListener.volume = 0f; PencilCase.Game.GameRunner.SkipIntro = true; }
+        [OneTimeTearDown] public void Unmute() { AudioListener.volume = 1f; PencilCase.Game.GameRunner.SkipIntro = false; }
     }
 
     /// <summary>

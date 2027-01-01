@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace PencilCase.Sim
 {
-    public enum GamePhase { Title, Select, Playing, Continue, Results }
+    public enum GamePhase { Title, Select, Intro, Playing, Continue, Results }
     public enum PauseReason { None, Player, NobodyHere, AllControllersLost }
 
     /// <summary>
@@ -26,6 +26,22 @@ namespace PencilCase.Sim
         public readonly StageDirector Stage;
         public readonly SimRandom Random;
         public readonly bool Training;
+        /// <summary>Whether starting from the title tells the story first.</summary>
+        public readonly bool HasIntro;
+        /// <summary>The run that is about to begin starts with the opening scene. Playing again from the results does not.</summary>
+        public bool StoryNext { get; private set; }
+        /// <summary>How long the opening scene has been running. It stands still while the game is paused.</summary>
+        public int IntroTicks { get; private set; }
+        /// <summary>True when this run began with the whole opening scene, so nobody has to be told again.</summary>
+        public bool SawIntro { get; private set; }
+        /// <summary>From 0 to 1 while somebody holds the button that skips the opening scene.</summary>
+        public float SkipHeld { get; private set; }
+        /// <summary>Somebody pressed something during the opening scene, so for a few seconds it says how to skip it.</summary>
+        public bool SkipWanted => _skipShow > 0;
+        /// <summary>Who that was, so that the right button can be shown.</summary>
+        public int SkipBy { get; private set; }
+        private const int SkipShown = 180;
+        private int _skipShow;
 
         private readonly List<SimEvent> _betweenTicks = new List<SimEvent>();
         private bool _ticking, _userPaused;
@@ -37,12 +53,12 @@ namespace PencilCase.Sim
         public List<MvpRow> Results { get; private set; }
         public TeamStats Team;
 
-        public GameSim(GameContent content, HeroStats[] heroes, uint seed = 1, bool training = false)
+        public GameSim(GameContent content, HeroStats[] heroes, uint seed = 1, bool training = false, bool intro = false)
         {
             var problem = content.Validate();
             if (problem != null) throw new ArgumentException(problem);
             if (heroes == null || heroes.Length < MaxPlayers) throw new ArgumentException("Every player needs a hero of their own.");
-            Content = content; Heroes = heroes; Training = training;
+            Content = content; Heroes = heroes; Training = training; HasIntro = intro && !training;
             Random = new SimRandom(seed);
             for (var i = 0; i < MaxPlayers; i++) Slots[i] = new PlayerSlot(i);
             Stage = new StageDirector(this);
@@ -88,6 +104,7 @@ namespace PencilCase.Sim
             {
                 case GamePhase.Title: ToSelect(); break;
                 case GamePhase.Select: break; // Picks a hero first.
+                case GamePhase.Intro: break; // The hero is in the scene already, and simply stays when it ends.
                 case GamePhase.Playing:
                     if (leftThisWave && OccupiedCount > 1) PartyRules.EnterOut(s, this); else PartyRules.DropIn(s, 1f, this);
                     break;
@@ -178,6 +195,7 @@ namespace PencilCase.Sim
             {
                 case GamePhase.Select: Choose(commands); break;
                 case GamePhase.Playing: if (Paused == PauseReason.None) World(commands); break;
+                case GamePhase.Intro: if (Paused == PauseReason.None) Intro(commands); break;
                 case GamePhase.Continue: if (anyPress && PhaseTicks > Tuning.ContinueLockTicks) ContinueRun(); break;
                 case GamePhase.Results: if (anyPress && PhaseTicks > Tuning.ResultsLockTicks) ToSelect(); break;
             }
@@ -215,7 +233,7 @@ namespace PencilCase.Sim
                 {
                     if (s.StartHeld > 0 && s.StartHeld <= Tuning.StartTapTicks)
                     {
-                        if (Phase == GamePhase.Playing) _userPaused = !_userPaused; else anyPress = true;
+                        if (Phase == GamePhase.Playing || Phase == GamePhase.Intro) _userPaused = !_userPaused; else anyPress = true;
                         if (Phase == GamePhase.Select) commands[i].Pressed |= Btn.Jump; // Menu works like A there.
                     }
                     s.StartHeld = 0;
@@ -356,7 +374,7 @@ namespace PencilCase.Sim
                 if (!s.Occupied || s.Ready) continue;
                 foreach (var o in Slots) if (o != s && o.Occupied && o.HeroIndex == s.HeroIndex) { s.HeroIndex = FreeHero(s); break; }
             }
-            StartRun();
+            if (StoryNext) StartIntro(); else StartRun();
         }
 
         // ---- Run flow ----
@@ -364,6 +382,7 @@ namespace PencilCase.Sim
         /// <summary>Before every run, the next one too. Players keep their seat and the hero they had.</summary>
         private void ToSelect()
         {
+            StoryNext = HasIntro && Phase == GamePhase.Title;
             if (Phase != GamePhase.Title) { Fighters.Clear(); Hazards.Clear(); Stage.Restart(Training); } // The title already shows a fresh one.
             Results = null; _userPaused = false; _readyTicks = 0;
             foreach (var s in Slots) { s.Ready = false; s.Browsing = true; s.MovedOnTicks = 0; }
@@ -372,14 +391,52 @@ namespace PencilCase.Sim
 
         private void StartRun()
         {
+            Prepare(GamePhase.Playing);
+            foreach (var s in Slots) if (s.Occupied) PartyRules.DropIn(s, 1f, this);
+        }
+
+        private void Prepare(GamePhase next)
+        {
             Fighters.Clear(); Hazards.Clear();
             Stage.Restart(Training);
-            Results = null; Team = default; _userPaused = false; _victoryTicks = 0;
+            Results = null; Team = default; _userPaused = false; _victoryTicks = 0; SawIntro = false;
+            SetPhase(next);
+            foreach (var s in Slots) { s.Stats = default; s.LeftDuringWave = -1; s.Meter = 0; s.Streak = 0; }
+        }
+
+        /// <summary>The world waits while the story is told. What happens in it is up to the view; the rules only keep the time.</summary>
+        private void StartIntro()
+        {
+            Prepare(GamePhase.Intro);
+            StoryNext = false; IntroTicks = _skipShow = 0; SkipHeld = 0f;
+            foreach (var s in Slots) s.Muted = (Btn)0xFF; // The press that ended the choosing is not a wish to skip.
+        }
+
+        private void Intro(PlayerCommand[] commands)
+        {
+            IntroTicks++; if (_skipShow > 0) _skipShow--;
+            var holding = false;
+            for (var i = 0; i < MaxPlayers; i++)
+            {
+                if (!Slots[i].Occupied) continue;
+                var holds = (commands[i].Held & Btn.Jump) != 0; holding |= holds;
+                if (holds || commands[i].Pressed != 0) { _skipShow = SkipShown; SkipBy = i; }
+            }
+            SkipHeld = holding ? SkipHeld + 1f / Math.Max(1, Tuning.IntroSkipTicks) : 0f;
+            if (SkipHeld >= 0.999f || IntroTicks >= Tuning.IntroTicks) EndIntro(IntroTicks >= Tuning.IntroTicks);
+        }
+
+        /// <summary>The heroes already stand where the scene left them, on the very spots they would otherwise drop onto.</summary>
+        private void EndIntro(bool whole)
+        {
             SetPhase(GamePhase.Playing);
+            SawIntro = whole; SkipHeld = 0f;
+            foreach (var s in Slots) if (s.Occupied) s.Vital = Vital.Out; // Nobody stands anywhere yet, so nobody is in the way.
             foreach (var s in Slots)
             {
-                s.Stats = default; s.LeftDuringWave = -1; s.Meter = 0; s.Streak = 0;
-                if (s.Occupied) PartyRules.DropIn(s, 1f, this);
+                if (!s.Occupied) continue;
+                PartyRules.DropIn(s, 1f, this, true);
+                s.Muted = (Btn)0xFF; // The button that skipped the scene must not also jump.
             }
         }
 

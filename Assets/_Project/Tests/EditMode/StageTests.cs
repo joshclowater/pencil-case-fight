@@ -73,7 +73,7 @@ namespace PencilCase.Sim.Tests
             for (var i = 0; i < 170; i++) r.Press(i % 7 == 0 ? Btn.Attack : Btn.None);
             Assert.AreEqual(GamePhase.Results, r.Sim.Phase);
             r.Tick(20); r.Press(Btn.Attack);
-            Assert.AreEqual(GamePhase.Select, r.Sim.Phase, "everyone may choose again");
+            Assert.AreEqual(GamePhase.Select, r.Sim.Phase, "everyone may choose again"); Assert.IsFalse(r.Sim.StoryNext, "but the story is told once");
             r.Sim.Begin(); r.Tick();
             Assert.AreEqual(GamePhase.Playing, r.Sim.Phase);
             Assert.AreEqual(2, r.Sim.StandingCount);

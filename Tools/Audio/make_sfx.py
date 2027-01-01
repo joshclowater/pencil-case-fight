@@ -557,6 +557,88 @@ def Stamp(n, rng):
                       (tap(rng, 1100), 0, 0.5), (peel, at(0.2), 0.05)), 2)
 
 
+# ---- The opening scene ----
+
+@sound(0.9, top=3200, fade_out=0.3)
+def DoorShuts(n, rng):
+    latch = mix(at(0.2), (tap(rng, 900), 0, 0.7), (tap(rng, 1400), at(0.05), 0.5))
+    room = hiss(n, rng, 70, 420) * decay(n, RATE, 0.16, 0.004)
+    return squash(mix(n, (thump(at(0.5), 150, 48, 0.09, 3), 0, 1), (room, 0, 0.6), (hiss(at(0.1), rng, 200, 1500) * decay(at(0.1), RATE, 0.02), 0, 0.7), (latch, at(0.03), 0.6)), 2)
+
+
+@sound(0.14, top=6000)
+def LightSwitch(n, rng):
+    return mix(n, (tap(rng, 2600), 0, 0.8), (tap(rng, 1500), at(0.022), 1), (thump(at(0.06), 300, 160, 0.01), at(0.022), 0.5))
+
+
+@sound(0.10, top=6000)
+def ClockTick(n, rng):
+    return mix(n, (tap(rng, 3100), 0, 1), (sine(1750, RATE, n) * decay(n, RATE, 0.010, 0.0005), 0, 0.4))
+
+
+@sound(3.6, top=5200, fade_out=1.0)
+def Thunder(n, rng):
+    # The crack first, torn like paper, then the roll that goes round the sky.
+    m = at(0.5); tear = hiss(m, rng, 500, 5000) * (0.4 + 1.2 * np.maximum(0, hiss(m, rng, 20, 90))) * decay(m, RATE, 0.10, 0.001)
+    claps = np.zeros(n)
+    for t, g in ((0, 1), (0.16, 0.7), (0.42, 0.85), (0.8, 0.6), (1.25, 0.5), (1.8, 0.35), (2.4, 0.22)):
+        i = at(t); k = n - i; claps[i:] += hiss(k, rng, 35, 210) * decay(k, RATE, rng.uniform(0.25, 0.5), 0.02) * g
+    return squash(mix(n, (tear, 0, 1.7), (thump(at(1.0), 150, 48, 0.20, 4), at(0.01), 0.8), (claps, 0, 0.6), (hiss(n, rng, 170, 900) * path(n, (0, 0), (0.06, 0.8), (0.4, 0.45), (0.5, 0.7), (1.3, 0.3), (1.5, 0.4), (3.6, 0)), 0, 0.9)), 2)
+
+
+@sound(2.2, top=900, fade_out=0.8)
+def FarThunder(n, rng):
+    return hiss(n, rng, 38, 170) * path(n, (0, 0), (0.4, 0.7), (0.7, 0.4), (1.1, 1), (2.2, 0)) * (0.7 + 0.3 * np.sin(2 * np.pi * 7 * secs(n / RATE, RATE)[:n]))
+
+
+@sound(0.28, top=7000)
+def PaperPop(n, rng):
+    """Out of the page: a bit of tearing, and a cork."""
+    m = at(0.10); tear = breeze(glide(1500, 3600, m), rng, 0.6) * (0.4 + 1.3 * np.maximum(0, hiss(m, rng, 50, 260))) * hump(m, 0.8)
+    k = at(0.12); pop = sine(glide(260, 900, k, 0.5), RATE) * decay(k, RATE, 0.022, 0.001)
+    return mix(n, (tear, 0, 0.7), (pop, at(0.085), 1), (tap(rng, 1500), at(0.085), 0.4))
+
+
+@sound(0.9, top=8500, fade_out=0.2)
+def Shimmer(n, rng):
+    """The pencil when it is free."""
+    parts = [(chime(k, 0.45, 0.10, 0.35, 2.76), at(0.055 * i + rng.uniform(0, 0.02)), 0.5 + 0.06 * i) for i, k in enumerate(("E6", "G6", "B6", "D7", "E7", "G7"))]
+    return mix(n, *parts)
+
+
+@sound(1.2, top=6000, fade_out=0.35)
+def Snatch(n, rng):
+    """And when it is not any more: the same sparkle turned over and pulled down into the dark."""
+    parts = [(chime(k, 0.3, 0.07, 0.3, 2.76), at(0.045 * i), 0.4) for i, k in enumerate(("G7", "D#7", "B6", "F#6", "C6"))]
+    m = at(0.95); f = glide(420, 62, m, 0.6) * wobble(m, 11, 0.03)
+    growl = np.tanh(2.5 * (sine(f, RATE) + 0.6 * sine(f * 1.414, RATE))) * path(m, (0, 0), (0.04, 1), (0.4, 0.7), (0.95, 0))
+    return squash(mix(n, *parts, (growl, at(0.12), 0.9), (thump(at(0.3), 200, 50, 0.08, 3), at(0.12), 0.9)), 1.6)
+
+
+@sound(1.15, top=4800, fade_out=0.08)
+def WizardLaugh(n, rng):
+    # Heh, heh, heh, heh, HAH. Through the nose, mostly.
+    parts = []
+    for i, (t, d, f) in enumerate(((0, 0.13, 208), (0.17, 0.13, 200), (0.34, 0.13, 214), (0.51, 0.13, 196), (0.70, 0.36, 262))):
+        m = at(d); mouth = glide(620 if i < 4 else 560, 520 if i < 4 else 900, m); p = f * path(m, (0, 1.12), (d, 0.86)) * wobble(m, 27, 0.03)
+        voice = np.tanh(1.4 * sing(p, (mouth, 210, 1), (mouth * 2.6, 300, 0.7), (2700, 350, 0.35))) + 0.25 * hiss(m, rng, 700, 2600)
+        parts.append((voice * hump(m, 0.22, 0.7), at(t), 0.8 if i < 4 else 1))
+    return mix(n, *parts)
+
+
+@sound(0.5, top=2200, fade_out=0.1)
+def BigGrowl(n, rng):
+    f = path(n, (0, 105), (0.2, 88), (0.5, 72)) * wobble(n, 23, 0.06)
+    return np.tanh(1.6 * sing(f, (420, 260, 1), (900, 330, 0.4))) * hump(n, 0.25, 0.7)
+
+
+@sound(0.8, top=3000, fade_out=0.2)
+def Rattle(n, rng):
+    """Pencils in a case that is being run away with."""
+    parts = [(tap(rng, rng.uniform(1100, 2300)), at(t), rng.uniform(0.4, 1)) for t in np.sort(rng.uniform(0, 0.74, 22))]
+    return mix(n, *parts)
+
+
 if __name__ == "__main__":
     for name in sys.argv[1:] or SOUNDS:
         print(save("Sfx", name, build(name), RATE))

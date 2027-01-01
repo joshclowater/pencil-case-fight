@@ -11,6 +11,7 @@ A kid-friendly couch co-op belt-scroller for 1 to 4 players. A villain stole the
 2. Open **Pencil Case > Open Game Scene** and press **Play**.
 3. Press **A** on an Xbox pad, or **Space** on the keyboard.
 4. Everyone joins and chooses a hero. When all are ready, press the same button once more.
+5. The opening scene plays, and then level 1 begins. Hold the same button for a second and a half to skip the scene.
 
 If the scene is missing, run **Pencil Case > Set Up Project** first. It only creates what is missing and never overwrites your tuning.
 
@@ -140,13 +141,28 @@ Afterwards run **Pencil Case > Set Up Project**. `level.py` can also show a quic
 
 To see every part of the level without playing it, run the `StagePictures` play mode test with `PCF_SHOTS` set to a folder.
 
+### The opening scene
+
+A child draws the Scribble Wizard, the bell rings before he is coloured in, and lightning does the rest. The story is in [docs/opening_cutscene.md](docs/opening_cutscene.md).
+
+- **What happens when:** `IntroView.cs`. Everything follows from one clock: who goes where is in `Direct`, who does what in the `Act` functions, the camera in `Moves`, sounds and sparks in `Script`. The rules only know how long it lasts (`IntroTicks`).
+- **Its music** is written to the same clock, so a moment that moves has to move in `Tools/Audio/generate_intro.py` too.
+- **Its pictures** are under **GameConfig.asset > Art > Intro** and in `Art/Intro`. The scripts in `Tools/Art/intro` make them: `strokes.py` the order in which lines appear, `shapes.py` the lightning and the shadows, `faces.py` the wizard's laugh and the gaps in the page, and `hand.py` the child's hand. In Blender, `sleeve.py` makes its sleeve and `pencil.py` the pencil. The child's picture around the heroes is in `Tools/Art/diorama/doodles.py`; run `drawings_walls.py` and then `photograph.py NotebookA` after changing it.
+- **Watch it as a video:** run the `IntroFilm` play mode test with `PCF_FILM` set to a folder, then:
+
+```bash
+python3 Tools/Art/intro/film.py FOLDER intro.mp4
+```
+
+The hand is cut out of [a photograph by Neven Krcmarek](https://unsplash.com/photos/person-holding-brown-pencil-V4EOZj7g1gw), free to use in a game under the [Unsplash licence](https://unsplash.com/license).
+
 ## Sound and music
 
-Everything in `Assets/_Project/Audio` is original and made by code, so there are no licences to track.
+Almost everything in `Assets/_Project/Audio` is original and made by code. Only the children, the school bell, the cat and the pencil of the opening scene are recordings. They are all in the public domain (CC0), and [listed here](Tools/Audio/recordings/SOURCES.md).
 
 - **Your own sound or tune:** drop the file in and put it in its slot under **GameConfig > Sound**. Several clips in one slot are picked at random.
 - **A hero's Ultimate theme:** set `ultimateMusic` on the hero. The blast comes 0.67 seconds in.
-- **Change a generated one:** edit its script in `Tools/Audio` and run it (needs Python 3 and numpy). `generate_music.py` makes the title and fight tunes, `generate_boss_victory.py` the boss and victory tunes with the same instruments, `generate_ultimates.py` each hero's Ultimate theme, and `make_sfx.py` the sounds:
+- **Change a generated one:** edit its script in `Tools/Audio` and run it (needs Python 3 and numpy). `generate_music.py` makes the title and fight tunes, `generate_boss_victory.py` the boss and victory tunes with the same instruments, `generate_intro.py` the music of the opening scene, `generate_ultimates.py` each hero's Ultimate theme, `recorded.py` the sounds cut from recordings, and `make_sfx.py` all the others:
 
 ```bash
 python3 Tools/Audio/generate_boss_victory.py

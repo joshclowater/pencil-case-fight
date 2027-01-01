@@ -182,6 +182,40 @@ namespace PencilCase.EditorTools
             return r;
         }
 
+        /// <summary>The Scribble Wizard. Every part of him is a picture of its own, so that he can be coloured in piece by piece later.</summary>
+        public static PuppetRig Wizard(Func<string, Texture2D> picture)
+        {
+            var r = ScriptableObject.CreateInstance<PuppetRig>(); Texture2D Pic(string part) => picture("Characters/Wizard" + part);
+            r.texture = Pic("Body"); r.blink = Pic("Blink"); r.artFacesLeft = false; r.artHeight = 2.9f; r.style = MoveStyle.Runner; r.legSwing = 34f;
+            r.parts = new[]
+            {
+                Behind("Leg A", Pic("LegA"), Box("Leg A", BoneRole.Leg, 190, 792, 120, 740, 214, 900)),
+                Behind("Leg B", Pic("LegB"), Box("Leg B", BoneRole.Leg, 375, 794, 350, 740, 440, 900).At(0.5f)),
+                Front("Brows", Pic("Brows"), Box("Brows", BoneRole.Brow, 281, 370, 140, 320, 420, 410)),
+                Front("Hat", Pic("Hat"), Box("Hat", BoneRole.Hat, 285, 300, 0, 0, 560, 372)),
+                Front("Hand", Pic("Hand"), Box("Hand", BoneRole.Hand, 168, 566, 20, 516, 204, 716)),
+                Front("Staff", Pic("Staff"), Box("Staff", BoneRole.Reach, 398, 566, 360, 368, 641, 744))
+            };
+            return r;
+        }
+
+        /// <summary>The little cat from the notebook.</summary>
+        public static PuppetRig Doodle(Func<string, Texture2D> picture)
+        {
+            var r = ScriptableObject.CreateInstance<PuppetRig>();
+            r.texture = picture("Characters/DoodleBody"); r.blink = picture("Characters/DoodleBlink"); r.artFacesLeft = true; r.artHeight = 2.05f; r.lift = -0.09f; r.style = MoveStyle.Hero; r.legSwing = 24f;
+            r.bones = new[]
+            {
+                B("Tail", BoneRole.Tail, 455, 290, 50, 436, 290, 430, 200, 440, 105, 470, 100, 520, 180, 500, 270, 474, 300),
+                B("Front leg", BoneRole.Leg, 172, 372, 40, 125, 360, 205, 360, 205, 420, 185, 480, 125, 480),
+                B("Middle leg", BoneRole.Leg, 262, 380, 40, 216, 370, 300, 370, 300, 420, 280, 495, 216, 495).At(0.5f),
+                B("Back leg", BoneRole.Leg, 370, 395, 34, 330, 385, 400, 385, 400, 420, 385, 480, 330, 480).At(0.25f),
+                B("Last leg", BoneRole.Leg, 440, 380, 40, 402, 370, 480, 350, 480, 485, 420, 485, 402, 430).At(0.75f),
+                B("Head", BoneRole.Head, 250, 290, 70, 0, 60, 320, 60, 330, 240, 300, 300, 200, 330, 60, 320, 0, 280)
+            };
+            return r;
+        }
+
         private static Bone B(string name, BoneRole role, float px, float py, float soft, params float[] outline)
         {
             var area = new Vector2[outline.Length / 2];

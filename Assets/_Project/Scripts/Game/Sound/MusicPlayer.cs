@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PencilCase.Game.Sound
 {
-    public enum Tune { None, Title, Stage, Boss, Victory, Results }
+    public enum Tune { None, Title, Stage, Boss, Victory, Results, Intro }
 
     /// <summary>One tune at a time, with a short crossfade between them, and hero solos that briefly take over.</summary>
     public sealed class MusicPlayer
@@ -46,8 +46,11 @@ namespace PencilCase.Game.Sound
             _solo.Play();
         }
 
-        /// <summary>Call every frame with the tune that fits the moment. Duck is 1 for normal, lower for quieter.</summary>
-        public void Render(Tune want, float duck)
+        /// <summary>
+        /// Call every frame with the tune that fits the moment. Duck is 1 for normal, lower for quieter. At is the place in the opening
+        /// scene in seconds, or less than 0 while it is paused: its music stops with it and goes on from the same note.
+        /// </summary>
+        public void Render(Tune want, float duck, float at = 0f)
         {
             var dt = Time.unscaledDeltaTime;
             _age += dt;
@@ -56,6 +59,13 @@ namespace PencilCase.Game.Sound
             if (want != Playing) Switch(want);
             // Plugging in a TV or headphones can stop everything that was playing.
             if (_decks[_deck].loop && Clip != null && !_decks[_deck].isPlaying) _decks[_deck].Play();
+
+            if (Playing == Tune.Intro && Clip != null)
+            {
+                var d = _decks[_deck];
+                if (at < 0f) { if (d.isPlaying) d.Pause(); }
+                else if (at < Clip.length - 0.1f && (!d.isPlaying || Mathf.Abs(d.time - at) > 0.25f)) { if (!d.isPlaying) d.Play(); d.time = at; }
+            }
 
             _duck = Mathf.MoveTowards(_duck, duck, dt / DuckSeconds);
             _soloAge += dt;
@@ -84,8 +94,8 @@ namespace PencilCase.Game.Sound
             _deck = 1 - _deck;
             var d = _decks[_deck];
             d.Stop();
-            d.clip = clip; d.loop = tune != Tune.Victory;
-            _fades[_deck] = tune == Tune.Victory ? 1f : 0f; // A fanfare that fades in is no fanfare.
+            d.clip = clip; d.loop = tune != Tune.Victory && tune != Tune.Intro;
+            _fades[_deck] = tune == Tune.Victory || tune == Tune.Intro ? 1f : 0f; // A fanfare that fades in is no fanfare.
             if (clip != null) d.Play();
         }
 
@@ -99,6 +109,7 @@ namespace PencilCase.Game.Sound
                 case Tune.Stage: return _set.stageMusic;
                 case Tune.Boss: return _set.bossMusic;
                 case Tune.Victory: return _set.victoryMusic;
+                case Tune.Intro: return _set.introMusic;
                 default: return null;
             }
         }

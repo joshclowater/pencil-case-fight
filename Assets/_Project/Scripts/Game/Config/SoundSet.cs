@@ -10,7 +10,10 @@ namespace PencilCase.Game.Config
         BossWindup, BossSlam, BossCharge, BossAppear,
         Join, Leave, DropIn, Swap, Heal, Pickup, MeterReady, UltimateStart, UltimateFire, Downed, Revived,
         WaveStart, WaveClear, Go, Oops, Pause, Page, Stamp, NotReady,
-        Clank, Bonk, Roar, Boing, Crack, Smash, Throw, Splat, Whoosh, Roll, Ink, Hop, Dash
+        Clank, Bonk, Roar, Boing, Crack, Smash, Throw, Splat, Whoosh, Roll, Ink, Hop, Dash,
+        Stroke, Slash, SchoolBell, ClassLeaves, DoorShuts, LightSwitch, ClockTick, Thunder,
+        FarThunder, PaperPop, Purr, Mew, Scrawl, Shimmer, Snatch, WizardLaugh, Giggle, Drawing, BigGrowl, Rattle,
+        PencilDrop
     }
 
     [Serializable]
@@ -30,6 +33,7 @@ namespace PencilCase.Game.Config
         [Range(0f, 1f)] public float soundVolume = 0.5f, musicVolume = 0.8f;
         [Header("Music")] public AudioClip titleMusic;
         public AudioClip stageMusic, bossMusic, victoryMusic;
+        [Tooltip("Runs along with the opening scene, so every moment of it has its place.")] public AudioClip introMusic;
         [Header("Sounds")] public SoundCue[] cues = new SoundCue[0];
 
         public SoundCue Find(Cue cue)
