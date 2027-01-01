@@ -159,6 +159,17 @@
     canvas.focus();
   });
 
+  // A browser may still show an older copy of this page, whose files are gone by now. Then it is loaded anew, but only once.
+  async function newest() {
+    try {
+      const page = await (await fetch(location.href, { cache: "no-store" })).text();
+      if (page.includes("{{{ DATA_FILENAME }}}") || sessionStorage.renewed) { sessionStorage.removeItem("renewed"); return true; }
+      sessionStorage.renewed = 1;
+      location.reload();
+      return false;
+    } catch { return true; } // Not being able to check is no reason not to play.
+  }
+
   const script = document.createElement("script");
   script.src = "Build/{{{ LOADER_FILENAME }}}";
   script.onerror = () => fail("The game could not be downloaded. Please reload the page.");
@@ -180,9 +191,9 @@
     canvas.focus(); // So Space works without clicking first.
   }).catch(error => {
     console.error(error);
-    fail("The game could not start. It needs an up-to-date browser with WebGL 2.");
+    fail(document.createElement("canvas").getContext("webgl2") ? "The game could not start. Please reload the page." : "The game could not start. It needs an up-to-date browser with WebGL 2.");
   });
-  document.body.appendChild(script);
+  newest().then(yes => { if (yes) document.body.appendChild(script); });
 </script>
 </body>
 </html>

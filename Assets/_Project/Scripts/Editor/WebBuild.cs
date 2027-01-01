@@ -38,6 +38,7 @@ namespace PencilCase.EditorTools
             // Lets the compressed files load from any web server, without special headers.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.nameFilesAsHashes = true; // Or a browser mixes files it kept from an older version with new ones.
             PlayerSettings.WebGL.template = "PROJECT:PencilCase"; // The page around the game: Assets/WebGLTemplates.
 
             AssetDatabase.SaveAssets(); // Anything being edited right now is kept.
@@ -47,6 +48,7 @@ namespace PencilCase.EditorTools
             try
             {
                 var packs = Split();
+                if (Directory.Exists(Folder + "/Build")) Directory.Delete(Folder + "/Build", true); // Files of earlier builds, which had other names.
                 // The page has its own loading screen, so Unity's dark splash straight after it would only look like a glitch.
                 PlayerSettings.SplashScreen.show = false;
                 report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
