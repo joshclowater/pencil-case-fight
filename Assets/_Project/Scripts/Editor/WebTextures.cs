@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
@@ -14,18 +15,20 @@ namespace PencilCase.EditorTools
         private const string Art = "Assets/_Project/Art/";
         private const int Quality = 75, Step = 8;
 
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 4;
 
-        /// <summary>For photographs. Bumps and the map of the sun are measurements and stay exact.</summary>
-        public static void Tighten(TextureImporter imp)
+        /// <summary>For photographs. Returns whether anything changed. Bumps and the map of the sun are measurements and stay exact.</summary>
+        public static bool Tighten(TextureImporter imp)
         {
-            if (imp.textureType == TextureImporterType.NormalMap || IsMap(imp.assetPath)) return;
+            if (imp.textureType == TextureImporterType.NormalMap || IsMap(imp.assetPath)) return false;
             var web = imp.GetPlatformTextureSettings("WebGL");
+            if (web.overridden) return false;
             web.overridden = true;
             web.maxTextureSize = imp.maxTextureSize;
             web.format = imp.DoesSourceTextureHaveAlpha() ? TextureImporterFormat.DXT5Crunched : TextureImporterFormat.DXT1Crunched;
             web.compressionQuality = Quality;
             imp.SetPlatformTextureSettings(web);
+            return true;
         }
 
         private void OnPostprocessTexture(Texture2D picture)
@@ -40,9 +43,15 @@ namespace PencilCase.EditorTools
         }
 
         /// <summary>The big drawings, and photographs that cannot be compressed because that works in blocks of 4 pixels.</summary>
-        private bool Loose(Texture2D picture) =>
-            assetPath.StartsWith(Art + "Characters/") || assetPath.StartsWith(Art + "Heroes/") || assetPath.StartsWith(Art + "Title/") ||
-            assetPath.StartsWith(Art + "Diorama/") && !IsMap(assetPath) && (picture.width % 4 != 0 || picture.height % 4 != 0);
+        private bool Loose(Texture2D picture)
+        {
+            foreach (var folder in Drawings) if (assetPath.StartsWith(Art + folder)) return !Soft.IsMatch(Path.GetFileNameWithoutExtension(assetPath));
+            return assetPath.StartsWith(Art + "Diorama/") && !IsMap(assetPath) && (picture.width % 4 != 0 || picture.height % 4 != 0);
+        }
+
+        private static readonly string[] Drawings = { "Characters/", "Heroes/", "Title/", "Hud/", "Intro/", "Results/" };
+        /// <summary>Soft light would show steps, and the numbers that say when a line is drawn have to stay exact.</summary>
+        private static readonly Regex Soft = new Regex("Glow|Shadow|Bolt|When$");
 
         private static bool IsMap(string path) => Path.GetFileNameWithoutExtension(path) == "SunMap";
 

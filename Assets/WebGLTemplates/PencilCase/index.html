@@ -28,6 +28,19 @@
   #loading svg { width: min(520px, 76vw); overflow: visible; }
   #loading p { margin: 0; padding: 2px 14px; background: #faf5e8; border-radius: 10px; }
 
+  /* Shown over the game when somebody has to wait for a part of the level. */
+  #more {
+    position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 1.5vh; box-sizing: border-box;
+    background: #3b2f2a33; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s;
+  }
+  #more.on { opacity: 1; visibility: visible; }
+  #more.cover { align-items: center; padding-bottom: 0; background: inherit; transition: none; }
+  #more div {
+    width: min(460px, 70vw); padding: 44px 48px 18px; text-align: center; background: #fbeeb4; border: 3px solid #3b2f2a; border-radius: 18px;
+  }
+  #more svg { width: 100%; overflow: visible; }
+  #more p { margin: 6px 0 0; }
+
   #fullscreen {
     position: fixed; top: 16px; right: 16px; width: 44px; height: 44px; padding: 10px;
     border: 3px solid #3b2f2a; border-radius: 12px; background: #fbe98f; color: #3b2f2a; cursor: pointer;
@@ -38,7 +51,7 @@
   .mouse #fullscreen, #fullscreen:focus-visible { opacity: 1; pointer-events: auto; }
   body:not(.mouse) #game { cursor: none; }
 
-  @media (prefers-reduced-motion: reduce) { #loading, #fullscreen { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #loading, #more, #fullscreen { transition: none; } }
 </style>
 </head>
 <body>
@@ -53,10 +66,10 @@
         <stop offset=".75" stop-color="#6fbf5f"/><stop offset="1" stop-color="#4a90e2"/>
       </linearGradient>
     </defs>
-    <path id="guide" d="M10 50 q12.5 -16 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0"
+    <path class="guide" d="M10 50 q12.5 -16 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0"
       fill="none" stroke="#3b2f2a" stroke-opacity=".18" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
-    <path id="line" fill="none" stroke="url(#crayons)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-    <g id="pencil" stroke="#3b2f2a" stroke-width="2.5" stroke-linejoin="round">
+    <path class="line" fill="none" stroke="url(#crayons)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <g class="pencil" stroke="#3b2f2a" stroke-width="2.5" stroke-linejoin="round">
       <g transform="rotate(35)">
         <path d="M0 0 L-8 -17 H8 Z" fill="#f7ddb0"/><path d="M0 0 L-3 -6.5 H3 Z" fill="#3b2f2a"/>
         <path d="M-8 -17 H8 V-54 H-8 Z" fill="#f7c948"/><path d="M-8 -54 H8 V-60 H-8 Z" fill="#c9ced6"/>
@@ -66,6 +79,8 @@
   </svg>
   <p id="message">Loading…</p>
 </div>
+
+<div id="more"><div><p></p></div></div>
 
 <button id="fullscreen" type="button" aria-label="Full screen" title="Full screen">
   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg>
@@ -88,22 +103,43 @@
   addEventListener("resize", fit);
   fit();
 
-  // The loading line is drawn by the pencil.
-  const guide = $("guide"), line = $("line"), length = guide.getTotalLength();
-  line.setAttribute("d", guide.getAttribute("d"));
-  let target = 0, shown = 0, before = performance.now();
-  function draw() {
-    const now = performance.now();
-    shown += (target - shown) * (1 - Math.exp((before - now) / 120)); // Same speed at any frame rate.
-    before = now;
-    if (target - shown < 0.002) shown = target;
-    const at = guide.getPointAtLength(length * shown);
-    line.style.strokeDasharray = length * shown + " " + (length + 20);
-    line.style.visibility = shown > 0 ? "visible" : "hidden";
-    $("pencil").setAttribute("transform", "translate(" + at.x + " " + at.y + ")");
-    if (shown < 1) requestAnimationFrame(draw);
+  // The loading line is drawn by the pencil. Returns a function that says how far it should go, from 0 to 1.
+  function crayon(svg) {
+    const guide = svg.querySelector(".guide"), line = svg.querySelector(".line"), pencil = svg.querySelector(".pencil"), length = guide.getTotalLength();
+    line.setAttribute("d", guide.getAttribute("d"));
+    let target = 0, shown = 0, before, drawing = false;
+    function draw(now) {
+      if (target < shown) shown = target; // Something new is being loaded.
+      shown += (target - shown) * (1 - Math.exp((before - now) / 120)); // Same speed at any frame rate.
+      before = now;
+      if (target - shown < 0.002) shown = target;
+      const at = guide.getPointAtLength(length * shown);
+      line.style.strokeDasharray = length * shown + " " + (length + 20);
+      line.style.visibility = shown > 0 ? "visible" : "hidden";
+      pencil.setAttribute("transform", "translate(" + at.x + " " + at.y + ")");
+      drawing = shown !== target;
+      if (drawing) requestAnimationFrame(draw);
+    }
+    draw(before = performance.now());
+    return progress => {
+      target = progress;
+      svg.setAttribute("aria-valuenow", Math.round(progress * 100));
+      if (!drawing) { drawing = true; before = performance.now(); requestAnimationFrame(draw); }
+    };
   }
-  draw();
+  const first = document.querySelector("#loading svg"), again = first.cloneNode(true);
+  document.querySelector("#more div").prepend(again);
+  const firstLine = crayon(first), moreLine = crayon(again);
+
+  // The game calls this while somebody waits for a part of the level: see LateArt.cs.
+  window.pencilCaseLoading = (show, progress, trouble, cover) => {
+    $("more").classList.toggle("on", show);
+    if (!show) return;
+    $("more").classList.toggle("cover", cover);
+    moreLine(progress);
+    const text = trouble ? "Having trouble loading. Still trying…" : "Loading…", p = $("more").querySelector("p");
+    if (p.textContent !== text) p.textContent = text;
+  };
 
   function fail(text) {
     $("loading").classList.remove("done");
@@ -138,11 +174,8 @@
     // Sharp on Retina screens, without drawing far more pixels than the art has.
     devicePixelRatio: Math.min(devicePixelRatio, Math.max(1, 2560 / screen.width)),
     showBanner: (text, type) => type === "error" ? fail(text) : console.warn(text),
-  }, progress => {
-    target = Math.max(target, progress);
-    document.querySelector("#loading svg").setAttribute("aria-valuenow", Math.round(progress * 100));
-  }).then(() => {
-    target = 1;
+  }, firstLine).then(() => {
+    firstLine(1);
     setTimeout(() => $("loading").classList.add("done"), 300); // Never waits for the drawing, only lets it finish.
     canvas.focus(); // So Space works without clicking first.
   }).catch(error => {

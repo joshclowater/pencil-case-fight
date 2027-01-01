@@ -64,9 +64,13 @@ namespace PencilCase.Game.Views
         /// <summary>Says everything again, for a test that listens.</summary>
         public static void TellAgain() => Told.Clear();
 
+        /// <summary>Some art is still on its way, so nothing is wrong if it is missing.</summary>
+        public static bool Waiting;
+
         public static bool Needed(Object picture, string name)
         {
             if (picture != null) return false;
+            if (Waiting) return true;
             if (Told.Add(name)) Debug.LogWarning("There is nothing to draw for " + name + ", so a plain shape is drawn. Run Pencil Case > Set Up Project.");
             return true;
         }

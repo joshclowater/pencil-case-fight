@@ -72,7 +72,11 @@ namespace PencilCase.EditorTools
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var imp = (TextureImporter)AssetImporter.GetAtPath(path);
-                if (imp.userData == Done) continue; // From then on they are yours to change.
+                if (imp.userData == Done) // From then on they are yours to change.
+                {
+                    if (WebTextures.Tighten(imp)) imp.SaveAndReimport(); // Only pictures from before there was a browser version need this.
+                    continue;
+                }
                 bool bumps = imp.textureType == TextureImporterType.NormalMap || Path.GetFileNameWithoutExtension(path).EndsWith("Normal"), wall = path.Contains("/Backdrops/") || path.Contains("/Level"), clear = path.EndsWith(".png");
                 var type = bumps ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 const TextureWrapMode wrap = TextureWrapMode.Clamp;

@@ -57,6 +57,11 @@ namespace PencilCase.Game.Views
             Intro = Child<IntroView>("Opening Scene View"); Intro.Init(config, _effects);
         }
 
+        /// <summary>For art that is downloaded while the game is already running.</summary>
+        public void Renew(int level) => _stage.Renew(level);
+        public void Add(LevelPart part) => _stage.Add(part);
+        public void AddWall(int level, int zone) => _stage.AddWall(level, zone);
+
         private T Child<T>(string label) where T : Component
         {
             var go = new GameObject(label);

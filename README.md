@@ -56,6 +56,8 @@ python3 -m http.server 0 --bind 127.0.0.1 --directory Builds/Web
 
 Then open the address it prints. The `0` picks a free port, so several copies can run at once; put a number there to choose one.
 
+The title shows first, and the rest of the level (`Builds/Web/Level`) is downloaded behind it. To put the game online, upload the whole folder.
+
 ## Tune
 
 Everything is in `Assets/_Project/Config` and can be changed while playing.
