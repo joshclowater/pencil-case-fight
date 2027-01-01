@@ -315,7 +315,21 @@ namespace PencilCase.EditorTools
             Fill(ref a.goArrow, "Hud/GoArrow"); Fill(ref a.notePage, "Hud/Page");
             Fill(ref a.bossFrame, "Hud/BossFrame"); Fill(ref a.bossFill, "Hud/BossFill"); Fill(ref a.bossEmpty, "Hud/BossEmpty");
             Fill(ref a.logoTop, "Title/LogoTop"); Fill(ref a.logoBig, "Title/LogoBig");
-            Fill(ref a.buttonA, "Title/ButtonA"); Fill(ref a.buttonY, "Title/ButtonY");
+            Fill(ref a.buttonA, "Title/ButtonA"); Fill(ref a.buttonB, "Title/ButtonB"); Fill(ref a.buttonX, "Title/ButtonX"); Fill(ref a.startCard, "Hud/StartCard"); Fill(ref a.buttonY, "Title/ButtonY");
+            Fill(ref a.playerCard, "Hud/PlayerCard"); Fill(ref a.playerCardEdge, "Hud/PlayerCardEdge");
+            Fill(ref a.playerFace, "Hud/PlayerFace"); Fill(ref a.captainCard, "Hud/CaptainCard"); Fill(ref a.zoneCard, "Hud/ZoneCard");
+            Fill(ref a.cardPaused, "Hud/CardPaused"); Fill(ref a.cardHelp, "Hud/CardHelp"); Fill(ref a.cardOops, "Hud/CardOops");
+            Fill(ref a.cardLost, "Hud/CardLost"); Fill(ref a.cardNobody, "Hud/CardNobody"); Fill(ref a.controlsPage, "Hud/ControlsPage");
+            Fill(ref a.pickPanel, "Hud/PickPanel"); Fill(ref a.pickBase, "Hud/PickBase"); Fill(ref a.pickFrame, "Hud/PickFrame");
+            Fill(ref a.pickRim, "Hud/PickRim"); Fill(ref a.pickSketch, "Hud/PickSketch"); Fill(ref a.pickArrow, "Hud/PickArrow");
+            Fill(ref a.pickHeading, "Hud/PickHeading"); Fill(ref a.pickReady, "Hud/PickReady"); Fill(ref a.pickReadyRim, "Hud/PickReadyRim");
+            Fill(ref a.pickStart, "Hud/PickStart"); Fill(ref a.pickKey, "Hud/PickKey"); Fill(ref a.pickKeyWide, "Hud/PickKeyWide");
+            if (a.pickStars == null || a.pickStars.Length == 0 || a.pickStars.Any(x => x == null))
+                a.pickStars = new[] { Art("Hud/PickStar1"), Art("Hud/PickStar2"), Art("Hud/PickStar3") };
+            if (a.pickStarsEmpty == null || a.pickStarsEmpty.Length == 0 || a.pickStarsEmpty.Any(x => x == null))
+                a.pickStarsEmpty = new[] { Art("Hud/PickStarEmpty1"), Art("Hud/PickStarEmpty2"), Art("Hud/PickStarEmpty3") };
+            if (a.letters == null) a.letters = AssetDatabase.LoadAssetAtPath<Font>(Root + "Fonts/PencilCaseCrayon.ttf");
+            if (a.letters == null) Notes.Add("PROBLEM: missing font PencilCaseCrayon");
             EditorUtility.SetDirty(c);
         }
 

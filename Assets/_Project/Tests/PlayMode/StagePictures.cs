@@ -32,6 +32,7 @@ namespace PencilCase.PlayTests
                 yield return new WaitForSeconds(0.6f);
                 Pictures.Shot("stage-title");
                 for (var i = 0; i < 4; i++) sim.Join(i, i);
+                sim.Begin();
                 yield return new WaitForSeconds(1.2f);
                 runner.enabled = false;
                 var belt = UnityEngine.Object.FindFirstObjectByType<BeltView>();
@@ -65,7 +66,7 @@ namespace PencilCase.PlayTests
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Game");
             yield return null;
             var runner = UnityEngine.Object.FindFirstObjectByType<GameRunner>(); var sim = runner.Sim;
-            sim.Join(0, 0);
+            sim.Join(0, 0); sim.Begin();
             yield return new WaitForSeconds(1.2f);
             runner.enabled = false;
             var belt = UnityEngine.Object.FindFirstObjectByType<BeltView>(); var ground = sim.Stage.Terrain; var hero = sim.Slots[0].Body;

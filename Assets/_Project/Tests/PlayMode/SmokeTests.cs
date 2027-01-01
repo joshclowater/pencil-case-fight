@@ -63,6 +63,12 @@ namespace PencilCase.PlayTests
             Send(p, stick); yield return null; yield return null;
         }
 
+        private static IEnumerator Push(Gamepad p, Vector2 stick)
+        {
+            Send(p, stick); yield return new WaitForSeconds(0.1f);
+            Send(p, Vector2.zero); yield return new WaitForSeconds(0.1f);
+        }
+
         private static IEnumerator Tap(Keyboard k, params Key[] keys)
         {
             InputSystem.QueueStateEvent(k, new KeyboardState(keys)); yield return null; yield return null;
@@ -95,8 +101,30 @@ namespace PencilCase.PlayTests
                 yield return Tap(pads[i], GamepadButton.South);
                 Assert.IsTrue(Sim.Slots[i].Occupied, "pad " + i + " joins");
                 Assert.AreEqual(i, Sim.Slots[i].HeroIndex);
-                if (i == 0) { yield return new WaitForSeconds(0.25f); Pictures.Shot("1-start"); }
+                if (i == 0) { yield return new WaitForSeconds(0.9f); Pictures.Shot("1-select-one"); }
             }
+            Assert.AreEqual(GamePhase.Select, Sim.Phase);
+            Assert.IsFalse(Sim.Slots[0].Ready || Sim.Slots[3].Ready, "the join press must not also choose");
+
+            // The stick looks around, one hero per push. The first two trade.
+            yield return Push(pads[1], Vector2.left); yield return Push(pads[0], Vector2.down);
+            Assert.AreEqual(0, Sim.Slots[1].HeroIndex); Assert.AreEqual(1, Sim.Slots[0].HeroIndex);
+            yield return new WaitForSeconds(0.5f); Pictures.Shot("1-select-four");
+            yield return Tap(pads[0], GamepadButton.South); Assert.IsTrue(Sim.Slots[0].Ready);
+            yield return Push(pads[2], Vector2.left); Assert.AreEqual(0, Sim.Slots[2].HeroIndex, "steps over the one that is taken");
+            yield return Tap(pads[1], GamepadButton.South);
+            Assert.IsTrue(Sim.Slots[1].Ready); Assert.AreEqual(2, Sim.Slots[2].HeroIndex, "moves on when somebody takes it");
+            yield return new WaitForSeconds(0.6f); Pictures.Shot("1-select-taken");
+            yield return Tap(pads[2], GamepadButton.South);
+            Assert.IsTrue(Sim.Slots[2].Ready);
+            yield return Tap(pads[2], GamepadButton.East); Assert.IsFalse(Sim.Slots[2].Ready, "B changes your mind");
+            yield return Tap(pads[2], GamepadButton.South); yield return Tap(pads[3], GamepadButton.South);
+            Assert.AreEqual(GamePhase.Select, Sim.Phase, "waits for one more press");
+            yield return new WaitForSeconds(0.8f);
+            Pictures.Shot("1-select-ready"); Pictures.Shot("1-select-ready-macbook", 1512, 982);
+            yield return Tap(pads[3], GamepadButton.South);
+            Assert.AreEqual(GamePhase.Playing, Sim.Phase);
+            yield return new WaitForSeconds(0.2f); Pictures.Shot("1-start");
             yield return new WaitForSeconds(1.5f);
             for (var i = 0; i < 4; i++) Assert.IsFalse(Sim.Slots[i].Body.Airborne, "the join press must not jump");
             Pictures.Shot("2-four-players");
@@ -106,9 +134,9 @@ namespace PencilCase.PlayTests
             Send(pads[2], Vector2.left); yield return new WaitForSeconds(0.3f); Send(pads[2], Vector2.zero);
             Assert.Less(Sim.Slots[2].Body.Pos.X, x, "each pad moves its own hero");
 
-            var hero = Sim.Slots[1].HeroIndex;
             yield return Tap(pads[1], GamepadButton.LeftShoulder);
-            Assert.AreNotEqual(hero, Sim.Slots[1].HeroIndex, "LB swaps hero");
+            Assert.AreEqual(0, Sim.Slots[1].HeroIndex, "nobody is free to swap to");
+            yield return new WaitForSeconds(0.1f); Pictures.Shot("2-swap-refused");
 
             Send(pads[0], Vector2.zero, GamepadButton.East); Send(pads[1], Vector2.zero, GamepadButton.East);
             yield return new WaitForSeconds(0.3f);
@@ -119,15 +147,20 @@ namespace PencilCase.PlayTests
             Send(pads[3], Vector2.zero, GamepadButton.Start);
             yield return Until(() => !Sim.Slots[3].Occupied, 4, "holding Menu leaves");
             Send(pads[3], Vector2.zero); yield return null; yield return null;
+            yield return Tap(pads[1], GamepadButton.LeftShoulder);
+            Assert.AreEqual(3, Sim.Slots[1].HeroIndex, "LB swaps to the hero who is free now");
             yield return Tap(pads[3], GamepadButton.South);
             Assert.IsTrue(Sim.Slots[3].Occupied, "and the same pad can come back");
+            Assert.AreEqual(0, Sim.Slots[3].HeroIndex, "as the hero nobody has");
 
             foreach (var p in pads) Send(p, Vector2.zero, GamepadButton.Start);
             yield return Until(() => Sim.Phase == GamePhase.Title, 5, "everyone leaving goes back to the title");
             foreach (var p in pads) Send(p, Vector2.zero);
             yield return null; yield return null;
             yield return Tap(pads[2], GamepadButton.South);
-            Assert.AreEqual(GamePhase.Playing, Sim.Phase, "and it can be started again");
+            Assert.AreEqual(GamePhase.Select, Sim.Phase, "and it can be started again");
+            yield return Tap(pads[2], GamepadButton.East);
+            Assert.AreEqual(GamePhase.Title, Sim.Phase, "B goes back");
         }
 
         [UnityTest]
@@ -137,6 +170,12 @@ namespace PencilCase.PlayTests
             yield return Tap(k, Key.Space);
             yield return Tap(k, Key.Period);
             Assert.AreEqual(2, Sim.OccupiedCount);
+            yield return Tap(k, Key.DownArrow); yield return Tap(k, Key.DownArrow);
+            Assert.AreEqual(3, Sim.Slots[1].HeroIndex); Assert.AreEqual(0, Sim.Slots[0].HeroIndex);
+            yield return Tap(k, Key.Space); yield return new WaitForSeconds(0.8f); Pictures.Shot("1-select-keyboard");
+            yield return Tap(k, Key.Period); yield return new WaitForSeconds(0.7f); Pictures.Shot("1-select-two-ready");
+            yield return Tap(k, Key.Period);
+            Assert.AreEqual(GamePhase.Playing, Sim.Phase);
             yield return new WaitForSeconds(1.2f);
             float a = Sim.Slots[0].Body.Pos.X, b = Sim.Slots[1].Body.Pos.X;
             InputSystem.QueueStateEvent(k, new KeyboardState(Key.A, Key.RightArrow));
@@ -154,7 +193,7 @@ namespace PencilCase.PlayTests
         public IEnumerator ALostPadKeepsItsSeatForAnotherPad()
         {
             var one = Pad(); var two = Pad(); yield return null;
-            yield return Tap(one, GamepadButton.South); yield return Tap(two, GamepadButton.South);
+            yield return Tap(one, GamepadButton.South); yield return Tap(two, GamepadButton.South); Sim.Begin();
             InputSystem.RemoveDevice(one); yield return null; yield return null;
             Assert.IsTrue(Sim.Slots[0].Occupied && Sim.Slots[0].Away, "seat kept");
             Pictures.Shot("3-controller-lost");
@@ -177,11 +216,13 @@ namespace PencilCase.PlayTests
         {
             var sound = UnityEngine.Object.FindFirstObjectByType<SoundView>();
             var pad = Pad(); yield return null;
-            yield return Tap(pad, GamepadButton.South); yield return new WaitForSeconds(0.2f);
+            yield return Tap(pad, GamepadButton.South); Sim.Begin(); yield return new WaitForSeconds(0.2f);
             Send(pad, Vector2.zero, GamepadButton.Start); yield return new WaitForSeconds(0.1f); Send(pad, Vector2.zero);
             yield return Until(() => sound.Count(Cue.Pause) == 1, 1, "pausing is heard");
+            Pictures.Shot("3-paused"); Pictures.Shot("3-paused-macbook", 1512, 982);
             InputSystem.RemoveDevice(pad); yield return new WaitForSeconds(0.2f);
             Assert.AreEqual(PauseReason.AllControllersLost, Sim.Paused);
+            Pictures.Shot("3-all-controllers-lost");
             var spare = Pad(); yield return null;
             yield return Tap(spare, GamepadButton.South); yield return new WaitForSeconds(0.2f);
             Assert.AreEqual(PauseReason.Player, Sim.Paused);
@@ -194,7 +235,7 @@ namespace PencilCase.PlayTests
         public IEnumerator EveryDeviceMovesDiagonallyAndTurnsWhileMashing()
         {
             var k = Keys(); var pad = Pad(); yield return null;
-            yield return Tap(k, Key.Space); yield return Tap(k, Key.Period); yield return Tap(pad, GamepadButton.South);
+            yield return Tap(k, Key.Space); yield return Tap(k, Key.Period); yield return Tap(pad, GamepadButton.South); Sim.Begin();
             yield return new WaitForSeconds(1.2f);
             var ways = new (string, int, Action, Action)[]
             {
@@ -246,10 +287,14 @@ namespace PencilCase.PlayTests
             var a = Pad(); var b = Pad();
             yield return Tap(a, GamepadButton.South);
             yield return Tap(b, GamepadButton.South);
+            Sim.Begin();
             yield return Until(() => Sim.Slots[1].Occupied && !Sim.Slots[0].Body.Airborne && Sim.Slots[0].Body.State == FighterState.Free, 5f, "both heroes land");
             var bar = (RectTransform)GameObject.Find("HUD").transform.Find("P1/Filled/Super");
             var other = (RectTransform)GameObject.Find("HUD").transform.Find("P2/Filled/Super");
             Assert.AreEqual(0f, bar.anchoredPosition.x);
+            var hud = GameObject.Find("HUD").transform;
+            Assert.IsTrue(hud.Find("P3/Empty").gameObject.activeSelf, "the next seat invites somebody");
+            Assert.IsFalse(hud.Find("P4/Empty").gameObject.activeSelf, "and only that one"); Assert.IsFalse(hud.Find("P1/Empty").gameObject.activeSelf);
             Send(a, default, GamepadButton.North);
             float swing = 0f, otherSwing = 0f; var end = Time.realtimeSinceStartup + 0.3f; var shot = false;
             while (Time.realtimeSinceStartup < end)
@@ -277,6 +322,7 @@ namespace PencilCase.PlayTests
             if (recorder != null) yield return new WaitForSeconds(4f); // Some of the title tune.
             else _runner.Speed = 3f; // It is a long level. A recording needs the real speed.
             foreach (var p in pads) yield return Tap(p, GamepadButton.South);
+            Sim.Begin();
             var shots = new HashSet<string>();
             var end = Time.realtimeSinceStartup + 290f; var frame = 0;
             while (Sim.Phase != GamePhase.Results)

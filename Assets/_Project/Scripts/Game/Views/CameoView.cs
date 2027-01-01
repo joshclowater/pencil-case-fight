@@ -34,7 +34,7 @@ namespace PencilCase.Game.Views
             if (fresh) { End(); _terrain = sim.Stage.Terrain; _second = false; }
             var start = fresh && sim.Phase == GamePhase.Playing;
             _phase = sim.Phase;
-            if (_terrain.Flat || sim.Phase == GamePhase.Title) { End(); return; }
+            if (_terrain.Flat || sim.Phase == GamePhase.Title || sim.Phase == GamePhase.Select) { End(); return; }
             if (!_second && cameraX >= SecondAt) { _second = true; start = true; }
             if (HasBoss(sim)) { End(); return; }
             if (start) Begin(cameraX + sim.Tuning.HalfWidth * 0.6f);

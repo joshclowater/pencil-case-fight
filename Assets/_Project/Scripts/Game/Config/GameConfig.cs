@@ -25,8 +25,14 @@ namespace PencilCase.Game.Config
         public Sprite foot, fist, claw;
         [Header("Effects")] public Sprite shadow, playerRing, swing, danger, hitStar, sparkle, puff, heart;
         public Sprite[] shield;
-        [Header("Title")] public Sprite logoTop, logoBig, buttonA, buttonY;
+        [Header("Title")] public Sprite logoTop, logoBig, buttonA, buttonB, buttonX, buttonY, startCard;
+        [Header("Choosing heroes")] public Sprite pickPanel, pickBase, pickFrame, pickRim, pickSketch, pickArrow;
+        public Sprite pickHeading, pickReady, pickReadyRim, pickStart, pickKey, pickKeyWide;
+        public Sprite[] pickStars, pickStarsEmpty;
+        [Tooltip("The game's own hand-drawn letters. All capitals.")] public Font letters;
         [Header("HUD")] public Sprite card, rounded, sketch, pad, barBack, barFill, barFrame, goArrow, notePage, bossFrame, bossFill, bossEmpty;
+        public Sprite playerCard, playerCardEdge, playerFace, captainCard, zoneCard;
+        public Sprite cardPaused, cardHelp, cardOops, cardLost, cardNobody, controlsPage;
 
         /// <summary>A picture from one of the lists, or null when the list is too short.</summary>
         public static T Pick<T>(T[] list, int i) where T : UnityEngine.Object => list != null && i >= 0 && i < list.Length ? list[i] : null;
