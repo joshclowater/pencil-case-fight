@@ -66,9 +66,10 @@ namespace PencilCase.Sim.Tests
         public void ResultsHoldThenReplayAndLateJoinersWait()
         {
             var r = BossRig(1);
-            r.Sim.Hurt(Boss(r), r.Body(), 1e9f); r.Tick(80);
+            r.Sim.CountHit(r.Body()); r.Sim.Hurt(Boss(r), r.Body(), 1e9f); r.Tick(80);
             r.Sim.Join(1); r.Tick();
             Assert.AreEqual(GamePhase.Results, r.Sim.Phase);
+            Assert.AreEqual(1, r.Sim.Team.KOs); Assert.AreEqual(1, r.Sim.Team.Hits);
             for (var i = 0; i < 170; i++) r.Press(i % 7 == 0 ? Btn.Attack : Btn.None);
             Assert.AreEqual(GamePhase.Results, r.Sim.Phase);
             r.Tick(20); r.Press(Btn.Attack);
@@ -76,7 +77,9 @@ namespace PencilCase.Sim.Tests
             r.Sim.Begin(); r.Tick();
             Assert.AreEqual(GamePhase.Playing, r.Sim.Phase);
             Assert.AreEqual(2, r.Sim.StandingCount);
-            Assert.AreEqual(0, r.Slot(0).Stats.KOs);
+            Assert.AreEqual(0, r.Slot(0).Stats.KOs); Assert.AreEqual(0, r.Slot(0).Streak);
+            Assert.AreEqual(0, r.Sim.Team.KOs + r.Sim.Team.Hits + r.Sim.Team.BestStreak, "the team starts over too");
+            Assert.LessOrEqual(r.Sim.Team.Ticks, 1);
         }
 
         [Test]

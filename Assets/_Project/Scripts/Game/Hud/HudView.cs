@@ -46,10 +46,9 @@ namespace PencilCase.Game.Hud
         private string _zoneName;
         private float _zoneAge;
         private Text _zoneText;
-        private Text _cardTitle, _cardBody, _cardHint;
-        private GameObject _notice;
         private Image _noticeTitle, _page;
         private Text _noticeBody, _noticeHint;
+        private ResultsView _results;
         private readonly StringBuilder _sb = new StringBuilder();
 
         public bool ShowDebug;
@@ -57,6 +56,9 @@ namespace PencilCase.Game.Hud
         public bool ShowHelp;
         /// <summary>"Fight!" has landed on the title screen.</summary>
         public bool TitleStamped => _titleOut <= 0f && _titleAge >= StampedAt;
+
+        /// <summary>The scores after a level.</summary>
+        public ResultsView Results => _results;
 
         public void Init(GameConfig config)
         {
@@ -95,6 +97,7 @@ namespace PencilCase.Game.Hud
             BuildTitle();
             _picker = new PickerView(_root, config, _font);
             BuildCard();
+            _results = new ResultsView(_root, config, _font);
             _debug = Txt(_root, "Debug", "", 20, new Vector2(16, 16), new Vector2(0, 0), new Vector2(1400, 260), TextAnchor.LowerLeft, Ink);
         }
 
@@ -105,7 +108,7 @@ namespace PencilCase.Game.Hud
             _picker.Render(sim, input);
             for (var i = 0; i < _panels.Length; i++)
             {
-                _panels[i].Root.gameObject.SetActive(sim.Phase != GamePhase.Title && sim.Phase != GamePhase.Select);
+                _panels[i].Root.gameObject.SetActive(playing);
                 RenderPanel(_panels[i], sim, sim.Slots[i]);
             }
             for (var i = 0; i < _rings.Length; i++) RenderRing(i, sim, cam, playing);
@@ -116,6 +119,7 @@ namespace PencilCase.Game.Hud
             RenderBossBars(sim);
             RenderZone(sim);
             RenderCard(sim);
+            _results.Render(sim);
             RenderDebug(sim);
         }
 
@@ -299,7 +303,6 @@ namespace PencilCase.Game.Hud
             p.Glow.color = full ? new Color(1f, 0.82f, 0.25f, 0.35f + 0.5f * pulse) : Color.clear;
             p.State.text =
                 s.StartHeld > sim.Tuning.StartTapTicks ? "Keep holding to leave..." :
-                sim.Phase == GamePhase.Results ? "Ready!" :
                 s.Away ? "Lost! Press A on any pad" :
                 s.Vital == Vital.Downed ? (s.BeingRevived ? "Getting up!" : "Help! Stand next to me") :
                 s.Vital == Vital.Out ? "Back in " + Mathf.CeilToInt(s.OutTicks / 60f) :
@@ -320,20 +323,15 @@ namespace PencilCase.Game.Hud
             _rings[i].fillAmount = s.BeingRevived ? s.ReviveTicks / (float)sim.Tuning.ReviveTicks : s.DownedTicks / (float)sim.Tuning.DownedTicks;
         }
 
-        // ---- Centre card: title, pause, continue, results ----
+        // ---- Centre card: how to play, pause, continue ----
 
         private void BuildCard()
         {
             var card = Rect(_root, "Card", new Vector2(0, -40), new Vector2(0.5f, 0.5f), new Vector2(1300, 720));
             _card = card.gameObject;
             _page = Img(card, "Page", _art.notePage, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(1300, 720));
-            _cardTitle = Txt(card, "Title", "", 66, new Vector2(30, -62), new Vector2(0.5f, 1), new Vector2(1150, 100), TextAnchor.MiddleCenter, Ink);
-            _cardBody = Txt(card, "Body", "", 32, new Vector2(30, -20), new Vector2(0.5f, 0.5f), new Vector2(1130, 380), TextAnchor.MiddleCenter, Ink);
-            _cardHint = Txt(card, "Hint", "", 36, new Vector2(30, 56), new Vector2(0.5f, 0), new Vector2(1150, 60), TextAnchor.MiddleCenter, new Color(0.9f, 0.35f, 0.3f));
-
-            // Everything but the results: drawn words, and the controls where they help.
             var middle = new Vector2(0.5f, 0.5f);
-            var notice = Rect(card, "Notice", new Vector2(24, 0), middle, new Vector2(1160, 720)); _notice = notice.gameObject;
+            var notice = Rect(card, "Notice", new Vector2(24, 0), middle, new Vector2(1160, 720));
             _noticeTitle = Img(notice, "Title", _art.cardPaused, Color.white, new Vector2(0, 268), middle, Vector2.zero);
             _noticeBody = Txt(_letters, notice, "Body", "", 42, new Vector2(0, -60), middle, new Vector2(1130, 300), TextAnchor.UpperCenter, Ink);
             _noticeBody.lineSpacing = 46f / 42.8f; // As far apart as the lines on the page.
@@ -372,10 +370,12 @@ namespace PencilCase.Game.Hud
             return Img(_title, label, sprite, Color.white, Vector2.zero, new Vector2(0.5f, 1f), new Vector2(width, width * size.y / size.x)).rectTransform;
         }
 
-        internal static void Outlined(Text t)
+        internal static void Outlined(Text t) => Outlined(t, new Color(1f, 0.98f, 0.92f), 3f);
+
+        internal static void Outlined(Text t, Color color, float width)
         {
             var o = t.gameObject.AddComponent<RoundOutline>();
-            o.Color = new Color(1f, 0.98f, 0.92f); o.Width = 3f;
+            o.Color = color; o.Width = width;
         }
 
         private void RenderTitle(bool on)
@@ -408,7 +408,7 @@ namespace PencilCase.Game.Hud
             _playersTip.anchoredPosition = new Vector2(40, 40 - tips);
         }
 
-        private static float Bounce(float x)
+        internal static float Bounce(float x)
         {
             if (x < 0.3636f) return 7.5625f * x * x;
             if (x < 0.7273f) { x -= 0.5455f; return 7.5625f * x * x + 0.75f; }
@@ -418,8 +418,7 @@ namespace PencilCase.Game.Hud
 
         private void Notice(Sprite title, string body, string hint, bool table = false)
         {
-            _card.SetActive(true); _notice.SetActive(true); _table.SetActive(table);
-            _cardTitle.text = _cardBody.text = _cardHint.text = "";
+            _card.SetActive(true); _table.SetActive(table);
             var high = table ? 124f : 158f; // With the room around the letters.
             _noticeTitle.sprite = title; _noticeTitle.rectTransform.sizeDelta = new Vector2(high * title.rect.width / title.rect.height, high);
             _noticeTitle.rectTransform.anchoredPosition = new Vector2(0, table ? 318 : 190);
@@ -435,14 +434,6 @@ namespace PencilCase.Game.Hud
             _card.transform.localScale = Vector3.one * Mathf.Min(1f, _root.rect.height / (sprite.rect.height + 90f));
         }
 
-        private void Card(string title, string body, string hint)
-        {
-            _card.SetActive(true);
-            _notice.SetActive(false); Page(_art.notePage);
-            _cardTitle.text = title; _cardHint.text = hint; _cardBody.text = body;
-            _cardBody.rectTransform.anchoredPosition = new Vector2(30, -10);
-        }
-
         private void RenderCard(GameSim sim)
         {
             switch (sim.Phase)
@@ -453,9 +444,7 @@ namespace PencilCase.Game.Hud
                 case GamePhase.Continue:
                     Notice(_art.cardOops, "Everybody fell down.\nNo problem, you can always keep going.", sim.PhaseTicks > sim.Tuning.ContinueLockTicks ? "Press any button to jump back in!" : "");
                     return;
-                case GamePhase.Results:
-                    Card("PENCIL CASE SAVED!", ResultsText(sim), sim.PhaseTicks > sim.Tuning.ResultsLockTicks ? "Press any button to play again!" : "");
-                    return;
+                case GamePhase.Results: _card.SetActive(false); return; // ResultsView shows the scores.
             }
             switch (sim.Paused)
             {
@@ -464,20 +453,6 @@ namespace PencilCase.Game.Hud
                 case PauseReason.AllControllersLost: Notice(_art.cardLost, "Your spot, character and score are safe.", "Reconnect it, or press A on another pad"); return;
             }
             _card.SetActive(false);
-        }
-
-        private string ResultsText(GameSim sim)
-        {
-            _sb.Clear();
-            foreach (var r in sim.Results)
-            {
-                var c = ColorUtility.ToHtmlStringRGB(_config.playerColors[r.Slot] * 0.85f);
-                _sb.Append("<color=#").Append(c).Append("><b>P").Append(r.Slot + 1).Append(' ').Append(_config.heroes[r.HeroIndex].displayName).Append("</b></color>   ")
-                   .Append(r.Title).Append(r.IsMvp ? "   <color=#E0A020><b>MVP!</b></color>" : "").Append('\n')
-                   .Append("<size=26>KOs ").Append(r.Stats.KOs).Append("     Damage ").Append(Mathf.RoundToInt(r.Stats.Damage))
-                   .Append("     Revives ").Append(r.Stats.Revives).Append("     Team heals ").Append(Mathf.RoundToInt(r.Stats.TeamHeals)).Append("</size>\n");
-            }
-            return _sb.ToString();
         }
 
         private void RenderDebug(GameSim sim)

@@ -48,6 +48,7 @@ MonoBehaviour:
       EnemyKnockdownTicks: 30
       EnemyWakeInvuln: 16
       VictimFreezeCooldown: 6
+      StreakTicks: 120
       JuggleCap: 12
       JuggleCapPerExtraPlayer: 2
       JuggleGravityPerHit: 0.08
@@ -2616,6 +2617,13 @@ MonoBehaviour:
     cardLost: {fileID: 21300000, guid: eaf84d59931374671abd72b2b8e7df98, type: 3}
     cardNobody: {fileID: 21300000, guid: 4272ae113468a4bc5a611239c21a83af, type: 3}
     controlsPage: {fileID: 21300000, guid: 03781c9d83991421c808bb9ef141c457, type: 3}
+    levelOne: {fileID: 21300000, guid: 2c1349d7b9a6347a08b488d102127d0c, type: 3}
+    levelClear: {fileID: 21300000, guid: dc92849b380234419bd06345c7f9e742, type: 3}
+    ruler: {fileID: 21300000, guid: d6838a5f255a3460ea431b598be13bd7, type: 3}
+    scoreCard: {fileID: 21300000, guid: 6a1a07e14694246278ee9a2f147e71ba, type: 3}
+    scoreCardEdge: {fileID: 21300000, guid: ab88c5af21abc4fe3a9034552f6b19e0, type: 3}
+    burst: {fileID: 21300000, guid: e3c50ad39ebe74b3ba82a4db03814fde, type: 3}
+    ribbon: {fileID: 21300000, guid: 99982d38fe48541ae8c7eaaeefc0e71a, type: 3}
   playerColors:
   - {r: 0.95, g: 0.35, b: 0.35, a: 1}
   - {r: 0.3, g: 0.6, b: 0.95, a: 1}

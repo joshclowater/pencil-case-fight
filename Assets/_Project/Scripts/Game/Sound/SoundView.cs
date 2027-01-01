@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PencilCase.Game.Config;
+using PencilCase.Game.Hud;
 using PencilCase.Game.Views;
 using PencilCase.Sim;
 using UnityEngine;
@@ -31,6 +32,7 @@ namespace PencilCase.Game.Sound
         private readonly float[] _meters = new float[GameSim.MaxPlayers];
         private GamePhase _phase;
         private bool _paused, _help, _stamped;
+        private int _stamps, _papers;
         private int _tick, _lastHop = -HopGap;
 
         public Tune Playing => _music.Playing;
@@ -237,12 +239,15 @@ namespace PencilCase.Game.Sound
         // ---- Once per frame ----
 
         /// <summary>TitleStamped is true from the moment "Fight!" lands on the title screen.</summary>
-        public void Render(GameSim sim, bool help, bool titleStamped)
+        public void Render(GameSim sim, bool help, bool titleStamped, ResultsView scores)
         {
             if (help != _help && sim.Phase == GamePhase.Title) _cues.Play(Cue.Page);
             _help = help;
             if (titleStamped && !_stamped) _cues.Play(Cue.Stamp);
             _stamped = titleStamped;
+            if (scores.Stamps > _stamps) _cues.Play(Cue.Stamp);
+            if (scores.Papers > _papers) _cues.Play(Cue.Page);
+            _stamps = scores.Stamps; _papers = scores.Papers;
             _music.Render(Want(sim), Duck(sim));
         }
 

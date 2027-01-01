@@ -35,6 +35,7 @@ namespace PencilCase.Sim
         public GamePhase Phase { get; private set; }
         public int PhaseTicks { get; private set; }
         public List<MvpRow> Results { get; private set; }
+        public TeamStats Team;
 
         public GameSim(GameContent content, HeroStats[] heroes, uint seed = 1, bool training = false)
         {
@@ -75,7 +76,7 @@ namespace PencilCase.Sim
             var s = Slots[slot];
             if (s.Occupied) return false;
             var leftThisWave = Phase == GamePhase.Playing && Stage.Locked && s.LeftDuringWave == Stage.WaveSerial;
-            s.Occupied = true; s.Away = false; s.AwayTicks = 0; s.StartHeld = 0; s.Meter = 0;
+            s.Occupied = true; s.Away = false; s.AwayTicks = 0; s.StartHeld = 0; s.Meter = 0; s.Streak = 0;
             if (s.LeftDuringWave != Stage.WaveSerial) s.Stats = default; // A quick rejoin keeps its score; a new player starts fresh.
             s.HeroIndex = hero >= 0 && Holder(hero % Heroes.Length, s) == null ? hero % Heroes.Length : FreeHero(s);
             s.Ready = false; s.Browsing = true; s.MovedOnTicks = 0;
@@ -228,10 +229,12 @@ namespace PencilCase.Sim
 
         private void World(PlayerCommand[] commands)
         {
+            if (Stage.Phase != StagePhase.Cleared) Team.Ticks++;
             for (var i = 0; i < MaxPlayers; i++)
             {
                 var s = Slots[i];
                 if (!s.Occupied || s.Vital == Vital.Out) continue;
+                if (s.StreakTicks > 0 && --s.StreakTicks == 0) s.Streak = 0;
                 s.InputIdleTicks = commands[i].Idle ? s.InputIdleTicks + 1 : 0;
                 if ((commands[i].Pressed & Btn.CycleHero) != 0) Cycle(s);
                 HeroControl.Tick(s, commands[i], this);
@@ -371,11 +374,11 @@ namespace PencilCase.Sim
         {
             Fighters.Clear(); Hazards.Clear();
             Stage.Restart(Training);
-            Results = null; _userPaused = false; _victoryTicks = 0;
+            Results = null; Team = default; _userPaused = false; _victoryTicks = 0;
             SetPhase(GamePhase.Playing);
             foreach (var s in Slots)
             {
-                s.Stats = default; s.LeftDuringWave = -1; s.Meter = 0;
+                s.Stats = default; s.LeftDuringWave = -1; s.Meter = 0; s.Streak = 0;
                 if (s.Occupied) PartyRules.DropIn(s, 1f, this);
             }
         }
@@ -428,8 +431,18 @@ namespace PencilCase.Sim
             s.Meter = Math.Min(Tuning.MeterMax, s.Meter + amount * Tuning.MeterGain);
         }
 
+        /// <summary>One more for the scores. A streak goes on until its hero is hurt or takes too long to hit again.</summary>
+        public void CountHit(Fighter hero)
+        {
+            var s = Slots[hero.Slot];
+            s.Stats.Hits++; s.Streak++; s.StreakTicks = Tuning.StreakTicks;
+            s.Stats.BestStreak = Math.Max(s.Stats.BestStreak, s.Streak);
+            Team.Hits++; Team.BestStreak = Math.Max(Team.BestStreak, s.Streak);
+        }
+
         public void Hurt(Fighter v, Fighter from, float damage)
         {
+            if (v.IsHero) Slots[v.Slot].Streak = 0;
             var dealt = Math.Min(v.Hp, damage);
             v.Hp -= dealt;
             var scorer = from != null && from.IsHero ? Slots[from.Slot] : null;
@@ -438,7 +451,7 @@ namespace PencilCase.Sim
             v.Hp = 0;
             if (v.IsHero) { PartyRules.GoDown(Slots[v.Slot], this); return; }
             v.Set(FighterState.Dead);
-            if (scorer != null) scorer.Stats.KOs++;
+            if (scorer != null) { scorer.Stats.KOs++; Team.KOs++; }
             Emit(SimEventType.Ko, v, from, 0);
         }
 
@@ -460,6 +473,7 @@ namespace PencilCase.Sim
             {
                 if (f.IsHero || !f.Alive) continue;
                 f.Freeze = 0;
+                CountHit(s.Body);
                 if (f.Armored) Emit(SimEventType.Hit, f, s.Body, Tuning.UltimateBossDamage);
                 Hurt(f, s.Body, f.Armored ? Tuning.UltimateBossDamage : f.Hp);
                 if (!f.Alive) f.Vel = new Vec3(f.Pos.X >= s.Body.Pos.X ? 7f : -7f, 8f, 0);
