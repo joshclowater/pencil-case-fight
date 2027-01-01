@@ -71,7 +71,7 @@ namespace PencilCase.Game.Views
                 var x = (i - (count - 1) * 0.5f) * 3.2f;
                 _heroes.Add(Add(slot.Body, slot, new Vec3(x, 0, 1.35f + (i % 2) * 0.35f), x < 0 ? 1 : -1));
             }
-            _villains.Add(Villain(EnemyKind.Boss, 5.75f, 5.3f, -1, 0f));
+            _villains.Add(Villain(EnemyKind.Boss, 6.15f, 5.3f, -1, 0f));
             _villains.Add(Villain(EnemyKind.Brute, -5.9f, 5.3f, 1, 0f));
             _villains.Add(Villain(EnemyKind.Grunt, -11f, 3.7f, 1, 3.6f));
             _villains.Add(Villain(EnemyKind.Grunt, -12.6f, 4.0f, 1, 3.6f));
@@ -127,12 +127,14 @@ namespace PencilCase.Game.Views
             if (_case == null) return;
             var boss = _villains[0].Body;
             var running = Mathf.Abs(boss.Vel.X) > 0.1f;
-            var bob = running ? Mathf.Abs(Mathf.Sin(Time.time * 11f)) * 0.2f : Mathf.Abs(Mathf.Sin(Time.time * 2.6f)) * 0.22f;
-            var at = ViewMap.World(boss.Pos) + new Vector3(boss.Facing * 2.1f, 1.05f + bob, -0.02f);
-            _case.Place(at - Vector3.up * 0.55f, Quaternion.Euler(0, 0, Mathf.Sin(Time.time * (running ? 14f : 2.6f)) * 7f - 8f * boss.Facing), Vector3.one);
+            var bob = running ? Mathf.Abs(Mathf.Sin(Time.time * 11f)) * 0.2f : Mathf.Abs(Mathf.Sin(Time.time * 2.6f)) * 0.16f;
+            // It is 21 cm long and 7 cm deep, so it is carried in front of the flat cat. It rocks little, for its ends are far out,
+            // and it stays low, or the pencils would run into the logo.
+            var at = ViewMap.World(boss.Pos) + new Vector3(boss.Facing * 2.75f, 0.42f + bob, -0.72f);
+            _case.Place(at, Quaternion.Euler(0, 0, Mathf.Sin(Time.time * (running ? 14f : 2.6f)) * 4.5f - 5f * boss.Facing), Vector3.one);
             _case.Order = ViewMap.Order(boss.Pos.Z) + 4;
             _caseShadow.transform.SetPositionAndRotation(new Vector3(at.x, 0f, at.z), ViewMap.Flat);
-            Draw.Size(_caseShadow, 1.7f, 0.8f);
+            Draw.Size(_caseShadow, 2.5f, 1.05f);
         }
 
         /// <summary>The real heroes are dropping in now, so their stand-ins leave in a puff. CameoView shows the villain running off with the case.</summary>

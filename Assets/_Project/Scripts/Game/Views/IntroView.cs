@@ -60,7 +60,7 @@ namespace PencilCase.Game.Views
         private static readonly float[] Lean = { -5f, 3f, -4f, 5f };
         private const float PencilLong = 2.48f, PencilFlat = 0.0543f; // From its axis to one of its sides.
         private static readonly Vector2 Push = new Vector2(-0.9f, -0.5f); // How the hand sends it off, over the desk.
-        private static readonly Vec3 CaseAt = new Vec3(12.9f, Desk, 5.0f);
+        private static readonly Vec3 CaseAt = new Vec3(13.55f, Desk, 5.55f); // Between the crayons, the jar and the eraser.
         private static readonly Color Gold = new Color(1f, 0.78f, 0.28f), Purple = new Color(0.72f, 0.42f, 1f);
 
         private GameConfig _config;
@@ -710,33 +710,33 @@ namespace PencilCase.Game.Views
             }
         }
 
-        /// <summary>Nobody is ever seen, only their shadows on the page: heads, shoulders and school bags, for the rest of them is below the edge of the desk.</summary>
+        /// <summary>Nobody is ever seen, only their shadows on the page, as large as they are themselves: heads, shoulders and school bags, for the rest of them is below the edge of the desk.</summary>
         private void ActChildren(float t)
         {
             for (var i = 0; i < _children.Length; i++)
             {
                 var from = Leave + 0.1f + i * 0.34f + (i % 3) * 0.06f; var k = (t - from) / (1.35f - 0.05f * i); _children[i].Visible = k > 0f && k < 1f;
                 if (k <= 0f || k >= 1f) continue;
-                var way = i == 2 ? 1f : -1f; var x = 6.5f + way * Mathf.Lerp(-15f, 15f, k); var high = 6.1f + (i * 37 % 5) * 0.38f; var step = t * 10.5f + i; var bob = Mathf.Abs(Mathf.Sin(step)) * 0.42f;
+                var way = i == 2 ? 1f : -1f; var x = 6.5f + way * Mathf.Lerp(-18f, 18f, k); var high = 9.8f + (i * 37 % 5) * 0.6f; var step = t * 10.5f + i; var bob = Mathf.Abs(Mathf.Sin(step)) * 0.6f;
                 var texture = ArtSet.Pick(_set.children, i % Mathf.Max(1, _set.children.Length)); var wide = high * Aspect(texture);
                 var lean = Quaternion.AngleAxis(-way * (3f + 2.5f * Mathf.Sin(step)), Vector3.forward);
-                _children[i].Place(new Vector3(x, 1.35f + bob, 7.6f), lean * Vector3.right * wide * way, lean * Vector3.up * high);
+                _children[i].Place(new Vector3(x, 0.5f + bob, 7.6f), lean * Vector3.right * wide * way, lean * Vector3.up * high);
                 _children[i].Paint(2f, 0.5f, 0f, Color.clear);
             }
         }
 
         private void ActCase(float t)
         {
-            var at = ViewMap.World(CaseAt); var turn = Quaternion.identity; var order = ViewMap.Order(CaseAt.Z - 0.5f); const float grab = 38.0f;
+            var at = ViewMap.World(CaseAt); var turn = Quaternion.identity; var order = ViewMap.Order(CaseAt.Z - 0.66f); const float grab = 38.0f;
             var rattle = During(t, Leave + 0.2f, Door, 0.3f); at += new Vector3(Mathf.Sin(t * 47f) * 0.02f, Mathf.Abs(Mathf.Sin(t * 31f)) * 0.03f, 0f) * rattle;
             if (t >= grab)
             {
                 var b = _boss.Body; var run = Mathf.Abs(b.Vel.X) > 0.5f; var bob = Mathf.Abs(Mathf.Sin(t * (run ? 11f : 2.6f))) * 0.2f;
-                var held = _boss.Spot + new Vector3(2.1f * b.Facing, 0.5f + bob, -0.02f); var k = Ramp(t, grab, grab + 0.2f);
-                at = Vector3.Lerp(at, held, k); turn = Quaternion.Euler(0f, 0f, (Mathf.Sin(t * (run ? 14f : 2.6f)) * 7f - 8f * b.Facing) * k); order = ViewMap.Order(b.Pos.Z) + 4;
+                var held = _boss.Spot + new Vector3(2.75f * b.Facing, 0.85f + bob, -0.72f); var k = Ramp(t, grab, grab + 0.2f);
+                at = Vector3.Lerp(at, held, k); turn = Quaternion.Euler(0f, 0f, (Mathf.Sin(t * (run ? 14f : 2.6f)) * 4.5f - 5f * b.Facing) * k); order = ViewMap.Order(b.Pos.Z) + 4;
             }
             _case.Visible = t < 43.4f; _case.Place(at, turn, Vector3.one); _case.Order = order;
-            _caseShade.enabled = t >= grab && t < 43.4f; StandIn.Flat(_caseShade, new Vector3(at.x, Desk, at.z), 1.9f, 0.9f);
+            _caseShade.enabled = t >= grab && t < 43.4f; StandIn.Flat(_caseShade, new Vector3(at.x, Desk, at.z), 2.8f, 1.15f);
         }
 
         private void ActBolt(float t)

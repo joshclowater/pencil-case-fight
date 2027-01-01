@@ -66,9 +66,9 @@ def _place(m, axis):
 
 
 @cached
-def moulded(color, rough=0.36):
-    """Satin plastic of a lunchbox that has been to school: orange peel, a few hair scratches, paler edges."""
-    m = Mat("Moulded" + color, color, "Satin", rough)
+def moulded(color, rough=0.36, grain=0.0):
+    """Satin plastic of a lunchbox that has been to school: orange peel, a few hair scratches, paler edges. grain: how deep the fine leathery texture of the mould is, 1.5 mm from dimple to dimple."""
+    m = Mat("Moulded%s%s" % (color, grain), color, "Satin", rough)
     m.b.inputs["Subsurface Weight"].default_value = 0.06
     m.b.inputs["Subsurface Radius"].default_value = (0.08, 0.05, 0.04)
     m.b.inputs["Specular IOR Level"].default_value = 0.36
@@ -89,6 +89,8 @@ def moulded(color, rough=0.36):
     m.paint(_mix(m, pale, base, shade(color, 0.45)))
     m.link(_maths(m, "ADD", _range(m, soft, 0.3, 0.7, rough - 0.05, rough + 0.07), _maths(m, "MULTIPLY", cuts, 0.2)), m.b.inputs["Roughness"])
     m.bump(m.noise((1, 1, 1), 42, 2), 0.05, 0.003)
+    if grain:
+        m.bump(m.noise((1, 1, 1), 34, 2, 0.5), 0.45 * grain, 0.006)
     return m
 
 
@@ -290,7 +292,7 @@ def letters(words, high, mat, font, depth=0.0, outline=0.0, fat=0.0, fine=5):
 
 # ---- lunchboxes --------------------------------------------------------------------------------------------------------
 
-LUNCH = (("#1b4f94", "#b8231e"), ("#b81c0e", "#2a7f3c"), ("#357f30", "#dd9f1a"))
+LUNCH = (("#1b4f94", "#b8231e"), ("#b81c0e", "#2a7f3c"))  # The box and its handle.
 
 
 def _finer(o):
@@ -306,25 +308,45 @@ def _finer(o):
     return o
 
 
-def lunchbox(color, grip, w=3.1):
-    """A plastic lunchbox, 1.4 high, from Y = -0.85 (the handle) to 1.35."""
-    m, g = moulded(color), moulded(grip)
-    front, back = -0.735, 1.35
+def _name_sticker(name):
+    """A paper label, 6.4 x 3.4 cm, on which somebody has written a name."""
+    w, d = cm(6.4), cm(3.4)
+    slip = lambda a, z, mat: tub(w - 2 * a, d - 2 * a, 0.07, [(0, z - 0.003), (0, z)], mat, name="Sticker")
+    out = [slip(0, 0.003, paper("#e6dcc6")), slip(cm(0.18), 0.0042, ink("#5f86a8")), slip(cm(0.26), 0.0054, paper("#ebe2ce"))]
+    pen = ink("#3b3f56")
+    out += move([letters("My name is", cm(0.24), ink("#5f86a8"), "Arial Rounded Bold.ttf")], (-w * 0.25, d * 0.27, 0.0062))
+    out += move([letters(name, cm(0.95), pen, "Bradley Hand Bold.ttf", fat=0.02)], (0.02, -d * 0.06, 0.0062), turn=3)
+    out.append(soft_box(-w * 0.38, w * 0.38, -d * 0.31 - 0.004, -d * 0.31 + 0.004, 0.005, 0.0062, ink("#9fb0bd"), 0, 1, "Line"))
+    return out
+
+
+def _star_sticker():
+    """A star of 3.4 cm from a sheet of stickers, a little rubbed."""
+    star = lambda r, z, mat: mesh("Star", [(math.sin(k * math.pi / 5) * r * (1 if k % 2 == 0 else 0.62), math.cos(k * math.pi / 5) * r * (1 if k % 2 == 0 else 0.62), z) for k in range(10)] + [(0, 0, z)], [(k, (k + 1) % 10, 10) for k in range(10)], mat, smooth=False)
+    return [star(cm(1.7), 0.002, paper("#e2d6bd")), star(cm(1.35), 0.0032, Mat("StarPrint", "#d6a63c", "Satin", 0.45).mottle(0.08, 12))]
+
+
+def lunchbox(color, grip, name=None):
+    """A hard plastic lunchbox, 23.5 x 16.5 x 7 cm, from Y = -0.85 (the handle) to 2.45. It is made for a child's hand: the grip is 9.5 cm wide and 1.1 thick. Whoever gave it no name has put a star on it."""
+    m, g, grained = moulded(color), moulded(grip), moulded(color, 0.42, 1.0)
+    w, front, back = size("lunchbox")[0], -0.70, 2.45
     d, y = back - front, (back + front) / 2
-    seam = 1.0
+    seam, r = 1.0, 0.34
     base = soft([(0.30, 0.0, 0), (0.10, 0.0, 0.07), (0.040, seam - 0.075, 0.02), (0.004, seam - 0.062, 0.016), (0.004, seam - 0.012, 0.014), (0.05, seam - 0.004, 0)], 4)
     lid = soft([(0.05, seam - 0.004, 0), (0.0, seam + 0.006, 0.014), (0.0, seam + 0.060, 0.016), (0.026, seam + 0.066, 0.008), (0.030, seam + 0.085, 0.02), (0.045, 1.386, 0.13), (0.19, 1.388, 0.016),
-                (0.205, 1.366, 0.012), (0.232, 1.366, 0.012), (0.25, 1.4, 0.018), (0.34, 1.4, 0)], 5)
-    out = [tub(w, d, 0.30, base, m, name="Tub"), tub(w, d, 0.30, lid, m, name="Lid")]
+                (0.205, 1.366, 0.012), (0.232, 1.366, 0.012), (0.25, 1.395, 0.018), (0.34, 1.395, 0)], 5)
+    out = [tub(w, d, r, base, grained, name="Tub"), tub(w, d, r, lid, m, name="Lid"), tub(w, d, r, [(0.285, 1.39), (0.285, 1.397), (0.29, 1.4)], grained, name="Panel")]
+    out += move(_name_sticker(name), (w * 0.24, d * 0.20, 1.4), turn=-5) if name else move(_star_sticker(), (w * 0.31, d * 0.24, 1.4), turn=9)
     move(out, (0, y, 0))
-    # The latch: a plate over the seam with its button in a square hole.
-    out += [plaque(-0.27, 0.27, 0.60, 1.21, front + 0.06, front - 0.055, 0.07, 0.028, m),
-            plaque(-0.155, 0.155, 0.675, 0.945, front - 0.03, front - 0.066, 0.03, 0.012, m),
-            plaque(-0.115, 0.115, 0.712, 0.908, front - 0.04, front - 0.083, 0.025, 0.018, m)]
+    # Two latches: a plate over the seam with its button in a square hole.
     dark = Mat("Gap" + color, shade(color, -0.6), "Matte", 0.8)
-    out.append(plaque(-0.132, 0.132, 0.696, 0.924, front - 0.05, front - 0.0675, 0.02, 0.001, dark))
+    for s in (-1, 1):
+        out += move([plaque(-0.27, 0.27, 0.60, 1.21, front + 0.06, front - 0.055, 0.07, 0.028, m),
+                     plaque(-0.155, 0.155, 0.675, 0.945, front - 0.03, front - 0.066, 0.03, 0.012, m),
+                     plaque(-0.115, 0.115, 0.712, 0.908, front - 0.04, front - 0.083, 0.025, 0.018, m),
+                     plaque(-0.132, 0.132, 0.696, 0.924, front - 0.05, front - 0.0675, 0.02, 0.001, dark)], (s * 1.68, 0, 0))
     # Hinges and the handle that hangs from them.
-    hx, hz = 0.94, 0.70
+    hx, hz = 1.085, 0.70
     for s in (-1, 1):
         out.append(plaque(s * hx - 0.13, s * hx + 0.13, hz - 0.105, hz + 0.105, front + 0.06, front - 0.105, 0.045, 0.035, m))
     gx = hx - 0.215
@@ -338,19 +360,17 @@ def lunchbox(color, grip, w=3.1):
     t /= np.linalg.norm(t, axis=1, keepdims=True)
     rings = []
     for (x, z), (tx, tz) in zip(p, t):
-        k = 1 / (1 + math.exp((abs(x) - 0.50) * 22))  # The grip is thicker and sags a little.
-        wide, deep = 0.145 + 0.05 * k, 0.092
-        rings.append([(x - tz * a, front - 0.066 + b, z - 0.022 * k + tx * a) for a, b in rounded(wide, deep, 0.036, 4)])
+        k = 1 / (1 + math.exp((abs(x) - 0.62) * 22))  # The grip is thicker and sags a little.
+        wide, deep = 0.145 + 0.075 * k, 0.092 + 0.076 * k
+        rings.append([(x - tz * a, front - 0.066 + b, z - 0.022 * k + tx * a) for a, b in rounded(wide, deep, 0.036 + 0.03 * k, 4)])
     out.append(loft(rings, g, name="Handle"))
     return out
 
 
 def lunchboxes():
-    """Three lunchboxes side by side, 9.5 x 2.2 x 1.4, with the front at Y = -0.85."""
-    out = []
-    for i, (a, b) in enumerate(LUNCH):
-        out += move(lunchbox(a, b), ((i - 1) * 3.2, 0, 0))
-    return out
+    """Two lunchboxes side by side, 9.5 x 3.3 x 1.4, with the front at Y = -0.85."""
+    (a, b), (c, d) = LUNCH
+    return move(lunchbox(a, b, name="Milo"), (-2.4, 0, 0)) + move(lunchbox(c, d), (2.4, 0, 0))
 
 
 # ---- wood --------------------------------------------------------------------------------------------------------------
@@ -442,10 +462,10 @@ def ruler(length=6.2, seed=1, color="#cd9a64"):
     font = "Georgia.ttf"
     for i in range(1, n + 1):
         if s + i * cm(1) < x1 - 0.10:
-            out += move([letters(str(i), 0.115, dark, font, fat=0.012, fine=2)], (s + i * cm(1) - 0.002, a + w * 0.42 + 0.062, t + 0.001), turn=rng.uniform(-1.5, 1.5))
+            out += move([letters(str(i), 0.08, dark, font, fat=0.012, fine=2)], (s + i * cm(1) - 0.002, a + w * 0.42 + 0.058, t + 0.001), turn=rng.uniform(-1.5, 1.5))
     for i in range(1, int(n * cm(1) / (16 * e)) + 1):
         if s + i * 16 * e < x1 - 0.12:
-            out += move([letters(str(i), 0.145, dark, font, fat=0.012, fine=2)], (s + i * 16 * e + 0.075, b - w * 0.28, t + 0.001))
+            out += move([letters(str(i), 0.10, dark, font, fat=0.012, fine=2)], (s + i * 16 * e + 0.055, b - w * 0.28, t + 0.001))
     out += move([letters("cm", 0.05, dark, font, fine=2)], (s + 0.05, a + w * 0.42 + 0.05, t + 0.001))
     out += move([letters("in", 0.055, dark, font, fine=2)], (s + 0.06, b - w * 0.44, t + 0.001))
     return out
@@ -520,11 +540,11 @@ def _wave(x, y, seed, size=1.0):
     return sum(np.sin((x * math.cos(k) + y * math.sin(k)) * f / size + p) for k, f, p in zip(r.uniform(0, TAU, 5), r.uniform(1.0, 5.0, 5), r.uniform(0, TAU, 5))) / 3
 
 
-def rug(x0, x1, y0=-0.6, y1=6.8):
-    """The pastel rug, knot by knot. One mesh; the checks belong to world X, so that pieces of it fit together."""
+def rug(x0, x1, y0=-0.6, y1=9.4):
+    """The pastel rug, knot by knot: 155 x 50 cm, and it goes on under the cubby shelf. One mesh; the checks belong to world X, so that pieces of it fit together."""
     rng = np.random.default_rng(7)
     dx, dy = CHECK / 11, CHECK / 10
-    i, j = np.meshgrid(np.arange(math.ceil(x0 / dx), math.floor(x1 / dx)), np.arange(int((y1 - y0) / dy)))
+    i, j = np.meshgrid(np.arange(math.ceil(x0 / dx), math.floor(x1 / dx)), np.arange(round((y1 - y0) / dy)))
     i, j = i.ravel(), j.ravel()
     x = (i + 0.5) * dx + rng.normal(0, 0.006, len(i)) + 0.010 * _wave(i * dx, j * dy, 3)
     y = y0 + (j + 0.5) * dy + ((i * 0.36) % 1 - 0.4) * dy + rng.normal(0, 0.006, len(i)) + 0.014 * _wave(i * dx, j * dy, 4)
@@ -817,20 +837,6 @@ def _tray(w=3.4, d=2.0, h=1.7):
     return out
 
 
-def jumbo(color, long=2.5, d=0.46):
-    """A fat crayon for small hands, standing on Z = 0."""
-    r = d / 2
-    wrap = Mat("Wrap" + color, shade(color, 0.26), "Matte", 0.7).mottle(0.20, 4, (1, 1, 0.6))
-    wrap.bump(wrap.noise((1, 1, 1), 26, 5, 0.7), 0.15, 0.006)
-    band = Mat("WrapBand" + color, shade(color, -0.45), "Matte", 0.65)
-    wax_ = Mat("JumboWax" + color, shade(color, -0.12), "Satin", 0.45).mottle(0.08, 5)
-    out = [lathe(soft([(0, 0, 0), (r * 0.97, 0, 0.02), (r * 0.97, long, 0.035), (0, long, 0)], 4), wax_, sides=48),
-           lathe([(r * 0.97, 0.12), (r, 0.124), (r, long - 0.154), (r * 0.97, long - 0.15)], wrap, sides=48)]
-    for z in (0.22, long - 0.30):
-        out.append(lathe([(r, z), (r * 1.006, z + 0.003), (r * 1.006, z + 0.087), (r, z + 0.09)], band, sides=48))
-    return out
-
-
 def yarn_ball(color="#b79ad0", d=1.15, seed=1):
     """Wool wound around and around, with a loose end."""
     rng = np.random.default_rng(seed)
@@ -857,7 +863,7 @@ def yarn_ball(color="#b79ad0", d=1.15, seed=1):
 def bin(kind="crayons"):  # noqa: A001 - the name the level uses.
     """A milky storage bin, 3.4 x 2.0 x 1.7, with real-size things in it."""
     out = _tray()
-    rng = random.Random({"crayons": 6, "jumbo": 2, "yarn": 3, "markers": 4}.get(kind, 1))
+    rng = random.Random({"crayons": 6, "yarn": 3, "markers": 4}.get(kind, 1))
     if kind == "crayons":
         spots = [("#c22f33", 0.35, -0.42, 0.62, -28, 22), ("#2f6fb4", 0.15, -0.52, 0.06, 2, 0), ("#e2682c", -0.12, -0.45, 0.30, -6, 3), ("#d0567f", -0.05, 0.05, 0.55, 40, -14), ("#4f9a46", 0.50, 0.12, 0.42, 58, -8),
                  ("#c22f33", -0.35, -0.12, 0.34, 14, 6), ("#e3b72e", 0.30, 0.38, 0.12, -40, 0), ("#5d3f97", 0.35, 0.10, 0.72, 28, -16), ("#8a4a2a", -0.40, 0.30, 0.10, 8, 0), ("#e2682c", 0.0, 0.40, 0.36, -12, 5),
@@ -871,9 +877,6 @@ def bin(kind="crayons"):  # noqa: A001 - the name the level uses.
             out += at(crayon(c), x, y, z, t, rng.uniform(0, 3), roll)
         for c, x, y, lean, back in (("#e2682c", -1.06, -0.40, -1, 4), ("#e3b72e", -0.80, -0.36, 1, 5), ("#4f9a46", 0.72, -0.38, 5, 4), ("#c22f33", 0.86, 0.05, 5, 0), ("#5d3f97", 1.02, -0.36, 6, 5), ("#2f6fb4", 1.10, 0.15, 4, -4), ("#8a4a2a", 1.0, 0.42, 6, -6)):
             out += move(move(crayon(c), roll=-90), (x, y, 0.985), tilt=-back, roll=lean)
-    elif kind == "jumbo":
-        for c, x, y, lean, back, h in (("#c65a40", -0.86, -0.12, -7, 3, 2.50), ("#9c2044", -0.05, 0.10, 3, 2, 2.55), ("#2b5b94", 0.42, -0.05, -2, 4, 2.50), ("#6b4030", 1.0, 0.0, 7, 3, 2.50)):
-            out += move(jumbo(c, h), (x, y, 0.06), tilt=-back, roll=lean)
     elif kind == "yarn":
         for c, x, y, z, d, s in (("#b79ad0", -0.72, -0.06, 0.05, 1.10, 1), ("#eb9a98", 0.42, -0.08, 0.05, 1.08, 2), ("#efcb7c", 1.02, 0.22, 0.62, 0.85, 3), ("#93bcd2", -0.42, 0.18, 0.92, 1.12, 4), ("#a3d3b4", 0.52, 0.10, 0.96, 1.02, 5)):
             out += move(yarn_ball(c, d, s), (x, y, z))
@@ -920,107 +923,118 @@ def _arch(a, z0, mid, z1, top=2.4, foot=6.0, n=72):
     return np.stack([a * np.sign(c) * np.abs(c) ** (2 / e), mid + np.where(s >= 0, z1 - mid, mid - z0) * np.sign(s) * np.abs(s) ** (2 / e)], 1)
 
 
-def _zip(path, out, across, brass, tape, high=0.075, n=None):
-    """A zip along a line of points: cloth tape and two rows of teeth."""
+def _zip(path, out, across, brass, tape, high=0.2):
+    """A strong zip along a line of points: two rows of teeth, together 0.8 wide, on a cloth tape that is twice high wide."""
     p = np.asarray(path, float)
     far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
     out, across = np.broadcast_to(np.asarray(out, float), p.shape), np.asarray(across, float)
     strip = mesh("ZipTape", [tuple(q) for a in p + out * 0.004 for q in (a - across * high, a + across * high)], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(len(p) - 1)], tape)
-    s = np.arange(0.01, far[-1], 0.034)
-    q = np.stack([np.interp(s, far, (p + out * 0.016)[:, i]) for i in range(3)], 1)
+    s = np.arange(0.01, far[-1], 0.040)
+    q = np.stack([np.interp(s, far, (p + out * 0.018)[:, i]) for i in range(3)], 1)
     side = np.where(np.arange(len(s)) % 2 == 0, 1.0, -1.0)[:, None]
-    v, f, _ = tubes(np.stack([q + across * side * 0.034, q - across * side * 0.010], 1), 0.0125, 6)
+    v, f, _ = tubes(np.stack([q + across * side * 0.070, q - across * side * 0.018], 1), 0.0150, 6)
     return [strip, one("Teeth", v, f, brass)]
 
 
-def _pull(x, y, z, mat, long=0.40):
+def _pull(x, y, z, mat, long=0.70):
     """The slider and its tab, hanging down."""
-    return [plaque(x - 0.055, x + 0.055, z - 0.075, z + 0.065, y, y - 0.05, 0.03, 0.012, mat), plaque(x - 0.042, x + 0.042, z - long, z - 0.03, y - 0.03, y - 0.055, 0.035, 0.008, mat),
-            kit.wire([(x - 0.03, y - 0.05, z - 0.02), (x - 0.02, y - 0.085, z), (x + 0.02, y - 0.085, z), (x + 0.03, y - 0.05, z - 0.02)], 0.012, mat)]
+    return [plaque(x - 0.085, x + 0.085, z - 0.11, z + 0.10, y, y - 0.06, 0.04, 0.014, mat), plaque(x - 0.058, x + 0.058, z - long, z - 0.05, y - 0.035, y - 0.065, 0.045, 0.010, mat),
+            kit.wire([(x - 0.035, y - 0.055, z - 0.05), (x - 0.025, y - 0.10, z), (x + 0.025, y - 0.10, z), (x + 0.035, y - 0.055, z - 0.05)], 0.016, mat)]
+
+
+def _strap(path, wide, thick, face, mat):
+    """Flat webbing along a line of points. face: where its broad side looks."""
+    p = np.asarray(path, float)
+    t = np.gradient(p, axis=0)
+    t /= np.linalg.norm(t, axis=1, keepdims=True)
+    a = np.cross(t, np.asarray(face, float))
+    a /= np.linalg.norm(a, axis=1, keepdims=True)
+    n = np.cross(a, t)
+    return loft([[q + u * w + v * e for w, e in rounded(wide, thick, thick * 0.4, 3)] for q, u, v in zip(p, a, n)], mat, name="Strap")
 
 
 def backpack():
-    """The denim school bag with a felt star, 3.4 wide and 4.0 high."""
-    m, dark = jeans(), jeans("#223c5e")
+    """The denim school bag, 31 wide, 35 high and 15 deep. Its pocket is 23 wide, with a felt star below the zip, for only the lower half of the bag is in the picture."""
+    m, dark = jeans("#3d628c"), jeans("#223c5e")
     thread = Mat("Thread", "#b98a4c", "Matte", 0.8)
     brass, silver = Mat("Brass", "#c79c55", "Metal", 0.42), steel("#b7b2a8", 0.30)
     brass.b.inputs["Metallic"].default_value = 0.65
-    tape = Mat("ZipCloth", "#4a5568", "Matte", 0.9)
-    line = _arch(1.60, 0.04, 1.85, 3.66)
-    front, back = -0.55, 0.62
-    body = _Pillow(line, (0, 1.75), front, 0.30, 3.2, 0.050, 2)
-    out = [body.skin(m, 34)]
+    tape = Mat("ZipCloth", "#3c4a62", "Matte", 0.9)
+    web = Mat("Webbing", "#3b5272", "Matte", 0.9).mottle(0.10, 9)
+    web.bump(web.noise((1, 1, 1), 40, 3, 0.6), 0.4, 0.008)
+    line = _arch(2.98, 0.06, 3.3, 6.5)
+    front, back, mid = -0.85, 1.05, 3.1
+    body = _Pillow(line, (0, mid), front, 0.50, 3.2, 0.080, 2)
+    out = [body.skin(m, 44)]
     # The side that goes around, a little fuller in the middle, with a seam on both edges.
-    steps = np.linspace(0, 1, 15)
     wrinkle = _wave(line[:, 0] * 2, line[:, 1] * 2, 9, 0.5)
-    rings = [[(x * (1 + 0.035 * math.sin(s * math.pi) + 0.004 * w), front + (back - front) * s, 1.75 + (z - 1.75) * (1 + 0.030 * math.sin(s * math.pi) + 0.004 * w)) for (x, z), w in zip(line, wrinkle)] for s in steps]
+    rings = [[(x * (1 + 0.035 * math.sin(s * math.pi) + 0.004 * w), front + (back - front) * s, mid + (z - mid) * (1 + 0.030 * math.sin(s * math.pi) + 0.004 * w)) for (x, z), w in zip(line, wrinkle)] for s in np.linspace(0, 1, 19)]
     out.append(loft(rings, m, (False, True), "Side", False))
-    loop = np.stack([line[:, 0] * 1.004, np.full(len(line), front - 0.005), 1.75 + (line[:, 1] - 1.75) * 1.004], 1)
-    v, f, _ = tubes(loop[None], 0.042, 10, 0, (0, 1, 0), True)
+    loop = np.stack([line[:, 0] * 1.004, np.full(len(line), front - 0.005), mid + (line[:, 1] - mid) * 1.004], 1)
+    v, f, _ = tubes(loop[None], 0.050, 10, 0, (0, 1, 0), True)
     out.append(one("Piping", v, f, m))
-    up = [i for i in range(len(line)) if line[i, 1] > 0.5]
-    order = sorted(up, key=lambda i: -math.atan2(line[i, 1] - 1.0, line[i, 0]))
+    turn = lambda i: math.atan2(line[i, 1] - 1.85, line[i, 0])
+    order = sorted((i for i in range(len(line)) if line[i, 1] > 0.9), key=lambda i: -turn(i))
     arch = line[order]
-    n = arch - (0, 1.3)
+    n = arch - (0, 2.4)
     n /= np.linalg.norm(n, axis=1, keepdims=True)
-    for y, s in ((front + 0.13, 1.012), (front + 0.50, 1.034)):
-        p = np.stack([arch[:, 0] * s, np.full(len(arch), y), 1.75 + (arch[:, 1] - 1.75) * s], 1)
-        out.append(stitches(p + np.stack([n[:, 0], 0 * n[:, 0], n[:, 1]], 1) * 0.006, thread, 0.055, 0.032, 0.0075, out=(0, -0.4, 0.8)))
-    zy, zs = front + 0.315, 1.036
-    path = np.stack([arch[:, 0] * zs, np.full(len(arch), zy), 1.75 + (arch[:, 1] - 1.75) * zs], 1)
-    o3 = np.stack([n[:, 0], 0 * n[:, 0], n[:, 1]], 1)
-    out += _zip(path, o3 * 1.4, (0, 1, 0), brass, tape, 0.08)
-    top = [i for i in range(len(line)) if line[i, 1] > 1.0]
-    ring = body.ring(0.925, 0.006)
-    keep = sorted(top, key=lambda i: math.atan2(line[i, 1] - 1.0, line[i, 0]))
-    out.append(stitches(ring[keep], thread, 0.048, 0.030, 0.0065))
+    n3 = np.stack([n[:, 0], 0 * n[:, 0], n[:, 1]], 1)
+    around = lambda y, s: np.stack([arch[:, 0] * s, np.full(len(arch), y), mid + (arch[:, 1] - mid) * s], 1)
+    for y, s in ((front + 0.16, 1.012), (front + 0.96, 1.034)):
+        out.append(stitches(around(y, s) + n3 * 0.006, thread, 0.070, 0.040, 0.0085, out=(0, -0.4, 0.8)))
+    zy = front + 0.55
+    out += _zip(around(zy, 1.034), n3 * 1.4, (0, 1, 0), brass, tape, 0.2)
+    ring = body.ring(0.945, 0.006)
+    out.append(stitches(ring[sorted((i for i in range(len(line)) if line[i, 1] > 0.5), key=turn)], thread, 0.070, 0.040, 0.0085))
     # The pocket: its own stuffed box with a zip near the top.
-    pl = _arch(1.22, 0.20, 0.95, 1.66, 5.5, 5.5)
-    py = float(body.at(0, 1.0)[1])
-    pocket = _Pillow(pl, (0, 0.92), py - 0.10, 0.17, 3.0, 0.03, 5)
-    out.append(pocket.skin(m, 26))
+    pl, pm = _arch(2.30, 0.28, 1.45, 2.68, 5.5, 5.5), 1.45
+    pocket = _Pillow(pl, (0, pm), float(body.at(0, pm)[1]) - 0.16, 0.30, 3.0, 0.045, 5)
+    out.append(pocket.skin(m, 34))
     rings = []
-    for s in np.linspace(0, 1, 6):
-        q = body.at(pl[:, 0] * 1.015, 0.92 + (pl[:, 1] - 0.92) * 1.015)
-        f_ = pocket.ring(1.0)
-        rings.append(f_ * (1 - s) + (q + (0, 0.03, 0)) * s + np.stack([pl[:, 0], 0 * pl[:, 0], pl[:, 1] - 0.92], 1) * 0.03 * math.sin(s * math.pi))
+    for s in np.linspace(0, 1, 7):
+        q = body.at(pl[:, 0] * 1.01, pm + (pl[:, 1] - pm) * 1.01)
+        rings.append(pocket.ring(1.0) * (1 - s) + (q + (0, 0.03, 0)) * s + np.stack([pl[:, 0], 0 * pl[:, 0], pl[:, 1] - pm], 1) * 0.022 * math.sin(s * math.pi))
     out.append(loft(rings, m, (False, False), "PocketSide", False))
-    loop = pocket.ring(1.0)
-    v, f, _ = tubes(loop[None], 0.030, 8, 0, (0, 1, 0), True)
+    v, f, _ = tubes(pocket.ring(1.0)[None], 0.040, 8, 0, (0, 1, 0), True)
     out.append(one("PocketSeam", v, f, m))
-    out.append(stitches(np.concatenate([pocket.ring(0.94, 0.006), pocket.ring(0.94, 0.006)[:1]]), thread, 0.045, 0.030, 0.006))
-    x = np.linspace(-1.10, 1.10, 60)
-    zz = 1.31 + 0.02 * np.cos(x * 1.4)
-    out += _zip(pocket.at(x, zz, 0.012), (0, -1, 0.15), (0, 0, 1), brass, tape, 0.055)
-    for dz in (0.105, -0.105):
-        edge = pocket.at(x, zz + dz * 0.75, 0.012)
-        v, f, _ = tubes(edge[None], 0.026, 8)
-        out.append(one("Welt", v, f, m))
-        out.append(stitches(pocket.at(x, zz + dz * 1.35, 0.008), thread, 0.045, 0.030, 0.006))
-    p = pocket.at(-0.98, 1.31)
-    out += _pull(p[0], p[1] - 0.02, p[2], silver, 0.46)
-    # The star, cut from thick felt and sewn on.
-    star = [(math.sin(i * math.pi / 5 + 0.05) * (0.50 if i % 2 == 0 else 0.255), math.cos(i * math.pi / 5 + 0.05) * (0.50 if i % 2 == 0 else 0.255)) for i in range(10)]
+    edge = pocket.ring(0.95, 0.006)
+    out.append(stitches(np.concatenate([edge, edge[:1]]), thread, 0.070, 0.040, 0.0085))
+    x = np.linspace(-2.08, 2.08, 90)
+    zz = 2.14 + 0.04 * np.cos(x * 0.75)
+    out += _zip(pocket.at(x, zz, 0.014), (0, -1, 0.15), (0, 0, 1), brass, tape, 0.14)
+    for dz in (0.145, -0.145):
+        v, f, _ = tubes(pocket.at(x, zz + dz, 0.012)[None], 0.034, 8)
+        out += [one("Welt", v, f, m), stitches(pocket.at(x, zz + dz * 1.55, 0.008), thread, 0.070, 0.040, 0.0085)]
+    p = pocket.at(-1.72, 2.15)
+    out += _pull(p[0], p[1] - 0.02, p[2], silver)
+    # The star, 7 wide, cut from thick felt and sewn on.
+    star = [(math.sin(i * math.pi / 5 + 0.09) * (0.72 if i % 2 == 0 else 0.37), math.cos(i * math.pi / 5 + 0.09) * (0.72 if i % 2 == 0 else 0.37)) for i in range(10)]
     pts = np.array(soft([(*star[-1], 0)] + [(*p, 0.075) for p in star] + [(*star[0], 0)], 5)[1:-1])
-    c = np.array((0.0, 2.62))
-    rings = [body.at(c[0] + pts[:, 0] * k, c[1] + pts[:, 1] * k, h) for k, h in ((1.0, -0.01), (1.0, 0.030), (0.985, 0.045), (0.95, 0.052), (0.7, 0.052), (0.4, 0.052), (0.1, 0.052))]
+    c = np.array((0.12, 1.10))
+    rings = [pocket.at(c[0] + pts[:, 0] * k, c[1] + pts[:, 1] * k, h) for k, h in ((1.0, -0.01), (1.0, 0.030), (0.985, 0.045), (0.95, 0.052), (0.7, 0.052), (0.4, 0.052), (0.1, 0.052))]
     out.append(loft(rings, felt("#dfa232"), (False, True), "Star", False))
-    inner = np.concatenate([pts, pts[:1]]) * 0.84
-    out.append(stitches(body.at(c[0] + inner[:, 0], c[1] + inner[:, 1], 0.054), Mat("StarThread", "#a87423", "Matte", 0.8), 0.045, 0.034, 0.0065))
-    # The loop on top, a flat strap, and the shoulder straps behind.
-    q = np.linspace(0, math.pi, 28)
-    hoop = [(math.cos(a) * 0.40, 3.60 + 0.37 * math.sin(a) ** 0.7) for a in q]
-    rings = []
-    for i, (x, z) in enumerate(hoop):
-        a, b = np.array(hoop[max(i - 1, 0)]), np.array(hoop[min(i + 1, 27)])
-        t = (b - a) / np.linalg.norm(b - a)
-        rings.append([(x + t[1] * e, 0.20 + w, z - t[0] * e) for w, e in rounded(0.30, 0.075, 0.03, 4)])
-    out.append(loft(rings, dark, name="Loop"))
+    inner = np.concatenate([pts, pts[:1]]) * 0.88
+    out.append(stitches(pocket.at(c[0] + inner[:, 0], c[1] + inner[:, 1], 0.054), Mat("StarThread", "#a87423", "Matte", 0.8), 0.060, 0.040, 0.0080))
+    # The loop on top and the shoulder straps behind. The end of one strap has come forward and lies on the shelf, with its slider.
+    out.append(_strap([(math.cos(a) * 0.70, 0.35, 6.36 + 0.46 * math.sin(a) ** 0.7) for a in np.linspace(0, math.pi, 28)], 0.5, 0.06, (0, 1, 0), web))
     for s in (-1, 1):
-        p = [(s * 1.25, 0.68, 2.9), (s * 1.66, 0.74, 2.1), (s * 1.68, 0.72, 1.2), (s * 1.45, 0.66, 0.4)]
-        out.append(kit.wire(p, 0.085, dark))
-    p = (-1.655, front + 0.30, 1.35)
-    out += _pull(p[0], p[1], p[2], silver, 0.50)
+        out.append(kit.wire([(s * 2.2, 1.2, 5.4), (s * 3.0, 1.35, 3.9), (s * 3.05, 1.32, 2.2), (s * 2.6, 1.2, 0.7)], 0.16, dark))
+    path = [(2.75, 0.6, 0.42), (2.95, 0.1, 0.20), (2.98, -0.5, 0.05), (2.75, -1.05, 0.035), (2.30, -1.55, 0.035), (1.72, -1.80, 0.04), (1.20, -1.82, 0.10)]
+    far = np.linspace(0, len(path) - 1, 50)
+    smooth = np.stack([np.interp(far, range(len(path)), [q[i] for q in path]) for i in range(3)], 1)
+    for _ in range(12):
+        smooth[1:-1] = (smooth[:-2] + 2 * smooth[1:-1] + smooth[2:]) / 4
+    out.append(_strap(smooth, 0.5, 0.035, (0, 0, 1), web))
+    i, hard = 29, plastic("#2a2d33", 0.45)
+    turned = math.degrees(math.atan2(*(smooth[i + 1] - smooth[i - 1])[1::-1]))
+    out += move([soft_box(-0.20 + q, -0.13 + q, -0.34, 0.34, z, z + 0.07, hard, 0.02, 3, "Slider") for q, z in ((0, -0.02), (0.165, 0.02), (0.33, -0.02))]
+                + [soft_box(-0.20, 0.20, q - 0.035, q + 0.035, -0.03, 0.05, hard, 0.02, 3, "Slider") for q in (-0.305, 0.305)], tuple(smooth[i]), turn=turned)
+    for i in (44, 46):  # Where the end is folded over and sewn.
+        side = np.cross(smooth[i + 1] - smooth[i - 1], (0, 0, 1))
+        side *= 0.21 / np.linalg.norm(side)
+        out.append(stitches([smooth[i] + side + (0, 0, 0.020), smooth[i] - side + (0, 0, 0.020)], thread, 0.060, 0.035, 0.0085, out=(0, 0, 1)))
+    p = (3.085, zy, 1.9)
+    out += move(_pull(0, 0, 0, silver), p, turn=90)
     return out
 
 

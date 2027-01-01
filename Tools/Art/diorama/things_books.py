@@ -104,8 +104,8 @@ def bookcloth(color, w, d, h, wear=0.5, fray="#8f6d48"):
 
 
 @cached
-def leaves(color="#bfa983", line="#7d6240", fine=20.0):
-    """The cut edges of paper: long thin streaks, some of them dark gaps."""
+def leaves(color="#bfa983", line="#9e8662", fine=55.0):
+    """The cut edges of paper: pale streaks about 0.05 cm thin. What shows as steps are only the sewn bundles, see block()."""
     m = Mat("Leaves" + color, color, "Matte", 0.92)
     a, b = m.noise((0.22, 0.22, fine), 2.4, 3, 0.65), m.noise((0.5, 0.5, fine * 2.4), 3.1, 3, 0.7)
     k = _math(m, "ADD", a, _math(m, "MULTIPLY", b, 0.7))
@@ -159,16 +159,16 @@ def leather(color="#17161a"):
 
 
 @cached
-def brushed(color="#a0917f", rough=0.22):
+def brushed(color="#b4bfcc", rough=0.20):
     """Bent sheet steel. The bands of light and dark that a room leaves in a curved plate follow its slope."""
     m = Mat("Brushed" + color, color, "Metal", rough)
     c = m.node("ShaderNodeSeparateXYZ")
     m.link(m.node("ShaderNodeNewGeometry").outputs["Normal"], c.inputs[0])
-    spot = m.noise((1, 1, 1), 4, 4, 0.7)
-    k = _math(m, "ADD", _range(m, c.outputs[0], -0.8, 0.8), _math(m, "MULTIPLY", _math(m, "SUBTRACT", spot, 0.5), 0.14))
+    spot = m.noise((1, 1, 1), 5, 4, 0.7)
+    k = _math(m, "ADD", _range(m, c.outputs[0], -0.8, 0.8), _math(m, "MULTIPLY", _math(m, "SUBTRACT", spot, 0.5), 0.02))
     m.paint(m.ramp(k, [(0.05, shade(color, -0.6)), (0.30, shade(color, 0.35)), (0.42, color), (0.52, shade(color, -0.25)), (0.60, shade(color, 0.55)), (0.72, color), (0.92, shade(color, -0.65))]))
-    m.link(_range(m, spot, 0.35, 0.7, rough * 0.8, rough * 1.6), m.b.inputs["Roughness"])
-    return m.bump(m.noise((30, 0.8, 8), 2, 3, 0.7), 0.04, 0.002)
+    m.link(_range(m, spot, 0.35, 0.7, rough * 0.9, rough * 1.25), m.b.inputs["Roughness"])
+    return m.bump(m.noise((70, 0.8, 20), 2, 3, 0.7), 0.04, 0.002)
 
 
 @cached
@@ -372,10 +372,10 @@ def spine_print(w, d, h, title=None, bands="double", mat=None, size=None, wide=N
     return out
 
 
-def block(w, d, z0, z1, mat, seed=1, count=None, hollow=0.05, loose=0.007, warp=0.004):
+def block(w, d, z0, z1, mat, seed=1, hollow=0.05, loose=0.005, warp=0.003):
     """A block of leaves lying flat: bundles of slightly different size, hollow in front (-Y)."""
     rng = random.Random(seed)
-    count = count or max(5, int((z1 - z0) / 0.022))
+    count = max(5, int((z1 - z0) / 0.045))  # Sewn bundles are 0.2 cm thick.
     nx = 7
     v, f = [], []
     x, y = w / 2, d / 2
@@ -573,9 +573,12 @@ def dictionary_stack(side=1):
     return at(low, 0.015, 0, 0) + at(top, -0.012, 0.01, 0.65 - sink, 0.25)
 
 
-def wire_binding(w, y, h, count, lift=0.045, reach=0.13, thick=0.0155, gap=0.085, mat=None, holes=True):
+PITCH, WIRE = 0.18, 0.010  # How every small pad and sketchbook is bound: a pair of wires 0.1 cm thick every 0.9 cm.
+
+
+def wire_binding(w, y, h, lift=0.045, reach=0.13):
     """Double wire along the front edge (Y = y) of a pad of height h, around both covers; every pair ends in a dark slot."""
-    mat = mat or steel("#4d4844", 0.34)
+    mat, count, thick, gap = steel("#4d4844", 0.34), round(w / PITCH), WIRE, 0.05
     out = []
     for i in range(count):
         x = -w / 2 + w * (i + 0.5) / count
@@ -583,8 +586,7 @@ def wire_binding(w, y, h, count, lift=0.045, reach=0.13, thick=0.0155, gap=0.085
             q = x + k * gap / 2
             pts = [(x + k * gap * 0.32, y + reach, h - 0.03), (x + k * gap * 0.36, y + reach - 0.004, h + lift * 0.7), (q, y + reach * 0.62, h + lift), (q, y + reach * 0.1, h + lift * 0.9), (q, y - 0.045, h + lift * 0.2), (q, y - 0.062, h * 0.72), (q, y - 0.062, h * 0.35), (q, y - 0.040, 0.012), (q, y + 0.03, 0.004)]
             out.append(wire(pts, thick, mat, resolution=3))
-        if holes:
-            out.append(mesh("Slot", [(x + sx * (gap * 0.32 + 0.028), y + reach + sy, h + 0.0015) for sx, sy in ((-1, -0.024), (1, -0.024), (1, 0.03), (-1, 0.03))], [(0, 1, 2, 3)], Mat("Slot", "#1d1714", "Matte"), smooth=False))
+        out.append(mesh("Slot", [(x + sx * 0.040, y + reach + sy, h + 0.0015) for sx, sy in ((-1, -0.024), (1, -0.024), (1, 0.03), (-1, 0.03))], [(0, 1, 2, 3)], Mat("Slot", "#1d1714", "Matte"), smooth=False))
     return out
 
 
@@ -592,8 +594,8 @@ def sketchbook(words, w=4.15, d=2.9, h=0.44, seed=1):
     """A kraft sketchbook with a double wire along its front and a framed label."""
     t = 0.032
     out = [soft_box(-w / 2, w / 2, -d / 2, d / 2, z, z + t, kraft(), 0.010, 2, "Cover") for z in (0, h - t)]
-    out.append(block(w - 0.07, d - 0.09, t, h - t, leaves("#b3a28a", "#5f4c39", 17), seed, 15, 0.0, 0.010))
-    out += wire_binding(w - 0.12, -d / 2, h, 11)
+    out.append(block(w - 0.07, d - 0.09, t, h - t, leaves("#b3a28a", "#897762"), seed, hollow=0.0))
+    out += wire_binding(w - 0.12, -d / 2, h)
     return out + label(words, 2.0, 1.36, -0.02 * seed, 0.18, h, 0.6 * (-1) ** seed)
 
 
@@ -624,14 +626,14 @@ def _sheet_metal(cells, mat, thick=0.012, bevel=0.006):
     return o
 
 
-def clip(wide=1.45, long=0.58):
+def clip(wide, long):
     """The spring clip of a clipboard, at the left end of a board: its hinge along Y at X = 0, its jaw at X = long, on Z = 0."""
     m = brushed()
     y = wide / 2
     out = [soft_box(-0.05, long * 0.62, -y * 0.92, y * 0.92, 0, 0.016, m, 0.007, 2, "Plate")]
     # The jaw plate: up from the hinge, over, and down to a lip that bites on the board.
     line = [(-0.075, 0.030), (-0.085, 0.085), (-0.045, 0.130), (0.02, 0.146), (0.10, 0.148), (0.20, 0.140), (0.30, 0.122), (0.40, 0.088), (0.47, 0.050), (0.51, 0.022), (0.545, 0.016), (0.58, 0.028)]
-    ys = [-1, -0.965, -0.85, -0.62, -0.40, 0.18, 0.62, 0.85, 0.965, 1]
+    ys = [-1, -0.965, -0.85, -0.50, -0.20, 0.20, 0.50, 0.85, 0.965, 1]
     k = long / 0.58
 
     def spot(i, j):
@@ -639,11 +641,11 @@ def clip(wide=1.45, long=0.58):
         e = abs(ys[j])
         round_ = 0.10 * max(0, (e - 0.8) / 0.2) ** 2 if i > 6 else 0
         return ((x - round_ * (i - 6) / 5) * k, ys[j] * y, z * (1 if e < 0.99 else 0.94))
-    out.append(_sheet_metal((spot, len(line), len(ys), {(4, 5), (5, 5), (4, 6), (5, 6)}), m))
+    out.append(_sheet_metal((spot, len(line), len(ys), {(4, 4), (5, 4)}), m))
     # Its hinge pin, the coil spring under the window and the bent wire lever.
     pin = steel("#8f8b84", 0.3)
     out.append(cylinder(0.034, -y * 1.04, y * 1.04, pin, (-0.055 * k, 0.075), 20, bevel=0.008, axis="Y"))
-    out.append(wire([(0.17 + math.cos(a) * 0.045, y * (0.20 + 0.40 * i / 40), 0.075 + math.sin(a) * 0.045) for i, a in enumerate(np.linspace(0, 5 * math.tau, 41))], 0.010, pin, resolution=2))
+    out.append(wire([(0.17 + math.cos(a) * 0.045, y * (-0.17 + 0.34 * i / 80), 0.075 + math.sin(a) * 0.045) for i, a in enumerate(np.linspace(0, 9 * math.tau, 81))], 0.010, pin, resolution=2))
     for s in (-1, 1):
         out.append(cylinder(0.030, 0.010, 0.026, pin, (0.30 * k, s * y * 0.80), 20, bevel=0.007))
     half = [(-0.055, 1.05, 0.075), (-0.05, 1.05, 0.13), (0.06, 1.02, 0.172), (0.22, 0.94, 0.165), (0.285, 0.86, 0.158), (0.30, 0.66, 0.152), (0.30, 0.3, 0.150)]
@@ -665,18 +667,18 @@ def _round_board(x0, x1, y0, y1, z0, z1, r, mat, edge=None, bevel=0.018, n=8):
 
 
 def bridge():
-    """8.4 x 3.0 x 1.4, front edge at Y = -0.8. A clipboard across two piles of three books, open in the middle."""
-    left = [("#1b2b47", dict(title="ATLAS", bands="rich", wide=0.95), 0.46), ("#2c4729", dict(spine=False), 0.42), ("#74201d", dict(bands="rich"), 0.49)]
+    """8.4 x 4.6 x 1.4, front edge at Y = -0.8. A legal size clipboard (36 x 23 cm) across two piles of three books (21 x 15) that lie deep side back, open in the middle."""
+    left = [("#1b2b47", dict(title="TALES", bands="rich"), 0.46), ("#2c4729", dict(spine=False), 0.42), ("#74201d", dict(bands="rich"), 0.49)]
     right = [("#24463a", dict(spine=False), 0.44), ("#5e2120", dict(spine=False), 0.46), ("#511a24", dict(spine=False), 0.47)]
     out = []
-    for x, pile, dx in ((-2.75, left, (0.0, 0.02, 0.0)), (2.70, right, (0.0, -0.04, 0.05))):
+    for x, pile, dx in ((-2.72, left, (0.0, 0.03, -0.01)), (2.72, right, (0.0, -0.03, 0.01))):
         z = 0
         for i, (c, how, h) in enumerate(pile):
-            out += at(hardback(2.88 if i != 1 else 2.82, 2.72, h, c, wear=0.4, seed=i + 7, gold=foil("#d0a052", 0.36), **how), x + dx[i], 0.68, z, (0.3, -0.5, 0.2)[i])
+            out += at(hardback((4.2, 4.1, 4.16)[i], 2.94, h, c, wear=0.4, seed=i + 7, gold=foil("#d0a052", 0.36), **how), x + dx[i], 1.36, z, math.copysign(90, x) + (0.3, -0.5, 0.2)[i])  # Spines look outwards.
             z += h
     m = board_wood("#8f653f", wide=3.6, contrast=0.6)
-    out.append(_round_board(-3.05, 4.2, -0.8, 2.18, 1.31, 1.4, 0.20, m, None, 0.022))
-    return out + at(clip(1.50, 0.62), -2.90, 0.78, 1.4)
+    out.append(_round_board(-3.05, 4.2, -0.8, 3.8, 1.31, 1.4, 0.26, m, None, 0.022))
+    return out + at(clip(2.2, 0.70), -2.90, 1.5, 1.4)
 
 
 def textbooks(w=16.0, d=7.4, h=1.2):
@@ -709,11 +711,11 @@ def pad(w, d, h, slope=0.0, seed=1):
     """A lined pad with double wire along the back, its top at Z = h. slope: its left end is cut to lie on a table that rises like this."""
     rng = random.Random(seed)
     lean = lambda z: (h - z) / math.tan(math.radians(slope)) if slope else 0
-    t, layers = 0.035, 9
+    t, layers = 0.035, 6
     y0, y1 = -d / 2, d / 2
 
     def leaf(z0, z1, mat, inset, r=0.09):
-        j = [rng.uniform(0, 0.018) for _ in range(4)]
+        j = [rng.uniform(0, 0.010) for _ in range(4)]
         a0, a1, b0, b1 = -w / 2 + inset + (0 if not slope else rng.uniform(0, 0.01)), w / 2 - inset - j[1], y0 + inset + j[2], y1 - inset - j[3]
         v = []
         for z in (z0, z1):
@@ -724,23 +726,23 @@ def pad(w, d, h, slope=0.0, seed=1):
         k = len(v) // 2
         return mesh("Leaf", v, [tuple(range(k)), tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], mat, smooth=False)
     out = [leaf(0, t, kraft("#8d6238"), 0.0)]
-    edge = leaves("#c3b59b", "#6f5d44", 26)
+    edge = leaves("#c3b59b", "#998970")
     for i in range(layers):
         a, b = t + (h - t) * i / layers, t + (h - t) * (i + 1) / layers
         out.append(leaf(a + 0.002, b - 0.001 if i < layers - 1 else b, edge if i < layers - 1 else tooth("#cfc7b6", 0.16, 46), 0.028))
-    step = cm(1.12)
+    step = cm(0.87)  # As on the pages of the big notebooks behind it.
     xs = [x for x in np.arange(-w / 2 + 0.38, w / 2 - 0.28, step)]
-    out.append(strokes([[(x, y0 + 0.10), (x, y1 - 0.42)] for x in xs], 0.0135, Mat("Rule", "#6d8aa8", "Matte", 0.9), h + 0.0012))
+    out.append(strokes([[(x, y0 + 0.10), (x, y1 - 0.42)] for x in xs], 0.010, Mat("Rule", "#6d8aa8", "Matte", 0.9), h + 0.0012))
     # The wire: it stands up behind the edge, comes over and ends in a slot in the paper.
-    m, count, dark = steel("#5d524a", 0.33), int(w / 0.345), Mat("Slot", "#2a2420", "Matte")
+    m, count, dark = steel("#5d524a", 0.33), round((w - 0.26) / PITCH), Mat("Slot", "#2a2420", "Matte")
     for i in range(count):
         x = -w / 2 + 0.13 + (w - 0.26) * (i + 0.5) / count
         for k in (-1, 1):
-            q = x + k * 0.042
+            q = x + k * 0.025
             low = -min(h * 0.9, max(0, (w / 2 + q) * math.tan(math.radians(slope)) - 0.03)) if slope else -h * 0.8
-            pts = [(x + k * 0.030, y1 - 0.225, h - 0.02), (x + k * 0.032, y1 - 0.225, h + 0.055), (q, y1 - 0.16, h + 0.112), (q, y1 - 0.06, h + 0.118), (q, y1 + 0.04, h + 0.055), (q, y1 + 0.07, h + low * 0.4), (q, y1 + 0.05, h + low)]
-            out.append(wire(pts, 0.0165, m, resolution=3))
-        out.append(mesh("Slot", [(x + a * 0.060, y1 - 0.225 + b, h + 0.0014) for a, b in ((-1, -0.028), (1, -0.028), (1, 0.030), (-1, 0.030))], [(0, 1, 2, 3)], dark, smooth=False))
+            pts = [(x + k * 0.016, y1 - 0.16, h - 0.02), (x + k * 0.018, y1 - 0.16, h + 0.045), (q, y1 - 0.11, h + 0.090), (q, y1 - 0.03, h + 0.095), (q, y1 + 0.04, h + 0.055), (q, y1 + 0.07, h + low * 0.4), (q, y1 + 0.05, h + low)]
+            out.append(wire(pts, WIRE, m, resolution=3))
+        out.append(mesh("Slot", [(x + a * 0.040, y1 - 0.16 + b, h + 0.0014) for a, b in ((-1, -0.028), (1, -0.028), (1, 0.030), (-1, 0.030))], [(0, 1, 2, 3)], dark, smooth=False))
     return out
 
 
@@ -761,10 +763,10 @@ def open_sketchbook(w=11.0, d=7.0, h=0.36):
     for s in (-1, 1):
         out.append(_round_board(min(0.14 * s, s * w / 2), max(0.14 * s, s * w / 2), -d / 2, d / 2, 0, base, 0.13, skin, None, 0.02))
     out.append(soft_box(-0.21, 0.21, -d / 2 + 0.005, d / 2 - 0.005, 0, 0.04, skin, 0.018, 3, "Spine"))
-    edge = leaves("#b7a78a", "#5f4e38", 24)
+    edge = leaves("#b7a78a", "#8b7b61")
     sheet = tooth("#d6cdbb", 0.75, 19)
     rng = random.Random(6)
-    x1, y, r, layers = w / 2 - 0.11, d / 2 - 0.09, 0.16, 13
+    x1, y, r, layers = w / 2 - 0.11, d / 2 - 0.09, 0.16, 8
     # Heights across one half, from the fold outwards: the paper rises steeply out of the fold and then lies flat.
     xs = np.concatenate([np.linspace(0, 0.5, 9), np.linspace(0.6, 1.6, 9), np.linspace(1.9, x1 - r, 10)])
     top = lambda x: h - 0.08 * math.exp(-(x / 0.42) ** 1.25) - 0.012 * max(0, (x - x1 + 0.5) / 0.5) ** 2
@@ -776,7 +778,7 @@ def open_sketchbook(w=11.0, d=7.0, h=0.36):
             ring = [(x, -y - jy) for x in xs] + [(x1 + j - r + math.sin(a) * r, -y - jy + r - math.cos(a) * r) for a in np.linspace(0.2, math.pi / 2, 6)]
             ring += [(px, -py) for px, py in ring[::-1]]
             v = []
-            for k in (i / layers, (i + 1) / layers - (0 if last else 0.012)):
+            for k in (i / layers, (i + 1) / layers - (0 if last else 0.008)):
                 v += [(s * px, py, low(px) + (top(px) - low(px)) * k) for px, py in ring]
             n = len(ring)
             f = [(a, (a + 1) % n, n + (a + 1) % n, n + a) for a in range(n)]
@@ -927,10 +929,10 @@ def small_step(w=2.0, d=7.4, h=0.3):
 
 
 def stand():
-    """4.2 x 2.9 x 1.0: the two old books under the pencil case, dark red on olive, pages to the front."""
-    low = hardback(4.2, 2.88, 0.5, "#3d4a3c", spine=False, wear=1.4, seed=41, leaf=leaves("#927247", "#54391d"))
-    top = hardback(4.0, 2.78, 0.5, "#5a2a20", spine=False, wear=1.4, seed=42, leaf=leaves("#9a7a4d", "#573c1f"))
-    return low + at(top, 0.05, 0.02, 0.5, -0.5)
+    """5.3 x 3.3 x 1.0: the two old books under the pencil case (26.5 x 16.3 and 24.5 x 15.5 cm), dark red on olive, pages to the front."""
+    low = hardback(5.3, 3.26, 0.5, "#3d4a3c", spine=False, wear=1.4, seed=41, leaf=leaves("#927247", "#735632"))
+    top = hardback(4.9, 3.1, 0.5, "#5a2a20", spine=False, wear=1.4, seed=42, leaf=leaves("#9a7a4d", "#795b36"))
+    return at(low, 0, 0.05, 0) + at(top, 0.05, 0.06, 0.5, -0.5)  # Between the path and the wall.
 
 
 def loose(kind=0):

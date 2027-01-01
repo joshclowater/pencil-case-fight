@@ -207,9 +207,9 @@ def _canvas(color="#26515a", chalk=True):
     p.inputs["From Min"].default_value, p.inputs["From Max"].default_value = 0.52, 0.66
     m.link(rub.outputs["Pointiness"], p.inputs[0])
     paint = _mix(m, k("MULTIPLY", p.outputs[0], k("MULTIPLY", weave, 0.5)), paint, "#8fb0a4")
-    # Chalk: a few places in the middle, only on the high threads.
+    # Chalk: a few places along the front, only on the high threads.
     dust = None
-    for x, z, wx, wz, lean, much in ((-0.02, 0.50, 0.26, 0.022, 0.42, 2.0), (-0.36, 0.42, 0.14, 0.03, 0.25, 1.6), (-0.20, 0.33, 0.20, 0.10, 0.0, 0.5), (-0.48, 0.80, 0.10, 0.08, 0.3, 0.55), (0.62, 0.86, 0.18, 0.06, 0.1, 0.35), (-1.05, 0.12, 0.2, 0.06, 0.0, 0.4)):
+    for x, z, wx, wz, lean, much in ((0.92, 0.42, 0.26, 0.022, 0.42, 2.0), (0.58, 0.34, 0.14, 0.03, 0.25, 1.6), (0.74, 0.25, 0.20, 0.10, 0.0, 0.5), (-1.02, 0.92, 0.10, 0.08, 0.3, 0.55), (1.32, 0.95, 0.18, 0.06, 0.1, 0.35), (-1.55, 0.12, 0.2, 0.06, 0.0, 0.4), (-0.28, 0.20, 0.16, 0.05, 0.1, 0.45)):
         a = k("SUBTRACT", sep.outputs[0], x)
         b = k("SUBTRACT", k("SUBTRACT", sep.outputs[2], z), k("MULTIPLY", a, lean))
         q = k("ADD", k("POWER", k("ABSOLUTE", k("DIVIDE", a, wx), 0), 2.0), k("POWER", k("ABSOLUTE", k("DIVIDE", b, wz), 0), 2.0))
@@ -259,10 +259,10 @@ def _bead(a, b, r, mat, out=(0, -1, 0), high=0.6):
     return kit._finish(kit.to_mesh(o), mat, 0, 1)
 
 
-def _pouch(n=250):
+def _pouch(n=352):
     """The body as rings of points from the foot to the zip. Returns the rings, and the front and back edge of the zip."""
     from mathutils import noise
-    w, d, r = 1.40, 0.575, 0.21
+    w, d, r = 2.06, 0.66, 0.24
     corner = []  # A rectangle with round corners, once around, starting in the middle of the front.
     for cx, cy, a0 in ((w - r, r - d, -90), (w - r, d - r, 0), (r - w, d - r, 90), (r - w, r - d, 180)):
         corner += [(cx + r * math.cos(math.radians(a0 + 6 * i)), cy + r * math.sin(math.radians(a0 + 6 * i))) for i in range(16)]
@@ -270,25 +270,25 @@ def _pouch(n=250):
     s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(loop, axis=0).T))])
     q = np.linspace(0, s[-1], n, endpoint=False)
     base = np.stack([np.interp(q, s, loop[:, i]) for i in (0, 1)], 1)
-    rx = 1.335
+    rx = 1.99
 
     def zip_at(x, y):
         e = min(1, abs(x) / w)
         open_ = max(0.0, 1 - e ** 3.2)
         if y < 0:
-            return Vector((x / w * rx, -0.20 * open_ * min(1, -y / d), 1.03 - 0.03 * math.cos(x * 1.5) ** 2 - 0.14 * e ** 5))
-        return Vector((x / w * rx, 0.20 * open_ * min(1, y / d), 1.15 - 0.26 * e ** 2.8))
+            return Vector((x / w * rx, -0.23 * open_ * min(1, -y / d), 1.165 - 0.03 * math.cos(x * 1.5) ** 2 - 0.14 * e ** 7))
+        return Vector((x / w * rx, 0.23 * open_ * min(1, y / d), 1.285 - 0.26 * e ** 4))
     rings = []
     foot = [(0.0, 0.10), (0.0, 0.045), (0.015, 0.018), (0.05, 0.0)]
-    wall = [(z, 0.0) for z in np.linspace(0.10, 0.80, 16)]
+    wall = [(z, 0.0) for z in np.linspace(0.10, 0.92, 18)]
     for z, inset in foot + wall:
         ring = []
         for x, y in base:
             f = Vector((x, y))
-            out = Vector((x / w * (abs(x) / w) ** 8, y / d * (abs(y) / d) ** 3))
+            out = Vector((x / w * (abs(x) / w) ** 12, y / d * (abs(y) / d) ** 3))
             out = out.normalized() if out.length > 1e-4 else out
             p = f - out * inset
-            belly = 0.030 * math.sin(math.pi * min(1, z / 0.95)) - 0.02
+            belly = 0.030 * math.sin(math.pi * min(1, z / 1.07)) - 0.02
             soft = 0.040 * noise.noise((x * 1.3, y * 1.3 + 4, z * 1.7)) + 0.016 * noise.noise((x * 3.6 + 7, y * 3, z * 3.4))
             # The seam of the end panel runs up each corner: a pulled-in line with a plump roll beside it, and pleats from it.
             c = abs(x) - (w - 0.135)
@@ -302,8 +302,8 @@ def _pouch(n=250):
         t, ring = i / 12, []
         for (x, y), a in zip(base, top):
             b = zip_at(x, y)
-            slump = 0.05 * (abs(x) / w) ** 6
-            c = Vector((a.x * 0.985 - (0.03 if a.x > 0 else -0.03) * (abs(x) / w) ** 8, a.y * 0.97, 1.06 - slump) if y < 0 else (a.x * 0.985, a.y * 0.74, 1.0 - slump))
+            slump = 0.05 * (abs(x) / w) ** 9
+            c = Vector((a.x * 0.985 - (0.03 if a.x > 0 else -0.03) * (abs(x) / w) ** 12, a.y * 0.97, 1.195 - slump) if y < 0 else (a.x * 0.985, a.y * 0.74, 1.13 - slump))
             p = a * (1 - t) ** 2 + c * 2 * t * (1 - t) + b * t * t
             p.z -= 0.014 * math.exp(-((t - 0.70) / 0.05) ** 2)  # The seam below the zip.
             p += Vector((0, 0, 0.012 * noise.noise((x * 2.5, y * 3, 9)))) * math.sin(math.pi * t)
@@ -359,7 +359,8 @@ def _thread(color):
 
 
 def pencil_case():
-    """The treasure: a worn teal pouch 2.8 wide, 1.15 deep and 1.15 high, its zip open, three pencils looking out up to 1.65."""
+    """The treasure: a worn teal pouch 21 x 7 x 6.5 cm, so that a new pencil fits, and its zip stands open. Teeth every 2 mm,
+    patches of 4 to 6 cm, a coat button, and six coloured pencils, 0.8 cm thick and 13.6 to 17.5 long, whose points reach 10 cm above the table."""
     rings, front, back = _pouch()
     n, v = len(rings[0]), [tuple(p) for r in rings for p in r]
     f = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(rings) - 1) for i in range(n)]
@@ -379,7 +380,7 @@ def pencil_case():
     bpy.context.view_layer.update()
     from mathutils.bvhtree import BVHTree
     tree = BVHTree.FromPolygons(v, f)
-    surface = lambda x, z: (tree.ray_cast(Vector((x, -3, z)), Vector((0, 1, 0)))[0] or Vector((0, -0.57, 0))).y
+    surface = lambda x, z: (tree.ray_cast(Vector((x, -3, z)), Vector((0, 1, 0)))[0] or Vector((0, -0.66, 0))).y
     # Two rows of brass teeth on a dark tape.
     tape, tooth = Mat("Tape", "#22354a", "Matte", 0.9), _brass("#a08a68", 0.33)
     for ids, side in ((front, -1), (back, 1)):
@@ -408,23 +409,50 @@ def pencil_case():
     out += move([soft_box(-0.085, 0.07, -0.052, 0.052, 0.0, 0.03, b, 0.012, 2, "Slider"), soft_box(-0.05, 0.05, -0.02, 0.02, 0.028, 0.066, b, 0.012, 2, "Bridge")], (end.x - 0.05, end.y - 0.01, end.z + 0.025), roll=22)
     out += _pull(Vector((end.x + 0.0, end.y - 0.05, end.z + 0.075)), Vector((end.x + 0.33, end.y - 0.17, end.z - 0.42)), b)
     out += _loop(rings, surface)
-    out += _star(-0.83, 0.50, 0.315, 7, "#b4842c", "#5e3a18", surface)
-    out += _star(0.40, 0.72, 0.205, -5, "#aa5a68", "#6a2c38", surface)
-    out += _star(0.90, 0.43, 0.235, -7, "#a89f93", "#5f5650", surface)
-    # Pencils: they lean on the front edge of the zip.
-    for color, lead, x, y, z, up, twist in (("#a2534f", "#a03e46", 0.86, 0.02, 1.56, 34, 0), ("#9c5e1f", "#2e602d", 1.12, 0.06, 1.52, 33, 14), ("#1b6663", "#1b4c48", 1.37, 0.09, 1.44, 31, 32)):
-        long = 1.9
-        one = _coloured(color, long, lead)
-        move(one, (0, 0, -0.074))
+    out += _star(-1.45, 0.53, 0.315, 7, "#b4842c", "#5e3a18", surface)
+    out += _star(-0.76, 0.82, 0.205, -5, "#aa5a68", "#6a2c38", surface)
+    out += _star(0.20, 0.52, 0.235, -7, "#a89f93", "#5f5650", surface)
+    out += _star(0.84, 0.83, 0.195, 11, "#64879a", "#2c4454", surface)
+    out += _star(1.47, 0.49, 0.270, 4, "#a8623c", "#5c2c18", surface)
+    out += _button(-0.44, 0.40, surface)
+    # The pencils lean in the open zip. x, y: where each comes up through it; out: how much of it looks out. The rest is really in the pouch.
+    for color, lead, long, x, y, up, turn, out_, twist in PENCILS:
+        one = move(_coloured(color, cm(long), lead), (0, 0, -cm(0.4) * math.sqrt(0.75)))  # Around its own axis.
         move(one, tilt=twist)
-        way = Vector((math.cos(math.radians(up)), 0, math.sin(math.radians(up))))
-        out += move(one, Vector((x, y, z)) - way * long / 2, roll=-up)
+        a, b = math.radians(up), math.radians(turn)
+        way = Vector((math.cos(a) * math.cos(b), math.cos(a) * math.sin(b), math.sin(a)))
+        out += move(one, Vector((x, y, 1.20)) + way * (out_ - cm(long) / 2), roll=-up, turn=turn)
     return out
 
 
+PENCILS = (  # Paint, lead, length in cm, x, y, steepness, turn, how far out, twist. Worked out so that none goes
+    # through another or through the cloth. Some have been sharpened more often than others.
+    ("#a2534f", "#a03e46", 17.5, 0.149, -0.095, 28.7, -5.5, 1.27, 0),
+    ("#9c5e1f", "#a8571c", 17.5, 0.331, 0.096, 31.7, -1.2, 1.51, 14),
+    ("#1b6663", "#1b4c48", 17.2, 0.581, -0.131, 29.2, 1.5, 1.26, 32),
+    ("#3f6a92", "#2c4f7c", 16.4, 0.915, 0.109, 32.0, 0.3, 1.26, 8),
+    ("#b08a2c", "#b08420", 17.5, 1.071, -0.110, 25.2, -2.6, 1.00, 21),
+    ("#5d7c3c", "#3f662c", 13.6, -0.335, 0.087, 31.5, 4.8, 1.00, 40))
+
+
+def _button(x, z, surface):
+    """A wooden button from a coat, 1.5 cm wide, that a child has sewn on with red wool."""
+    m = Mat("Button", "#b08a5a", "Satin", 0.45)
+    m.paint(m.ramp(m.noise((1, 1, 6), 9, 5, 0.6), [(0.3, "#8a6238"), (0.55, "#b08a5a"), (0.8, "#c6a473")]))
+    y = surface(x, z)
+    out = [kit.lathe([(0, 0), (0.142, 0), (0.150, 0.010), (0.150, 0.026), (0.138, 0.036), (0.122, 0.034), (0.108, 0.025), (0, 0.025)], m, sides=48)]
+    holes = [(a * 0.034, b * 0.034) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    out += [move(kit.lathe([(0, 0), (0.014, 0), (0.014, 0.0265), (0, 0.0265)], Mat("Hole", "#3a2617", "Matte", 0.9), sides=16), (*h, 0)) for h in holes]
+    wool = _thread("#9a3a3a")
+    for i, (p, q) in enumerate(((holes[0], holes[2]), (holes[1], holes[3]), (holes[0], holes[2]))):
+        slip = (i == 2) * 0.012
+        out.append(_bead((p[0] + slip, p[1] - slip, 0.027 + 0.008 * (i > 0)), (q[0] + slip, q[1] - slip, 0.027 + 0.008 * (i > 0)), 0.0085, wool, (0, 0, 1), 1.1))
+    return move(out, (x, y - 0.004, z), tilt=90, roll=12)
+
+
 def _coloured(color, long, tip):
-    """A six-sided coloured pencil as thick as real.pencil. The painted edge has the arches that a sharpener cuts."""
-    d, n, flat = cm(1.05), 72, math.sqrt(0.75)
+    """A six-sided coloured pencil, 8 mm thick. The painted edge has the arches that a sharpener cuts."""
+    d, n, flat = cm(0.8), 72, math.sqrt(0.75)
     r, end, slope = d / 2, long / 2, 0.24
     turn = [i / n * math.tau for i in range(n)]
     six = [r * flat / math.cos((t % (math.pi / 3)) - math.pi / 6) for t in turn]
@@ -479,7 +507,7 @@ def _loop(rings, surface):
     t.thickness = 0.022
     o.modifiers.new("Round", "SUBSURF").levels = 2
     o.modifiers["Round"].render_levels = 2
-    return move([o], (-1.385, -0.12, 0.80), turn=24, tilt=38, roll=28)
+    return move([o], (-2.045, -0.13, 0.91), turn=24, tilt=38, roll=28)
 
 
 # ---- the sign ----------------------------------------------------------------------------------------------------------

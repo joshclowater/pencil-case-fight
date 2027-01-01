@@ -108,10 +108,10 @@ namespace PencilCase.Game.Views
         private void CarryCase(Vector3 at)
         {
             var bob = Mathf.Abs(Mathf.Sin(Time.time * 11f)) * 0.2f;
-            var held = at + new Vector3(2.1f, 1.05f + bob, -0.02f);
-            _case.Place(held - Vector3.up * 0.55f, Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 14f) * 7f - 8f), Vector3.one);
+            var held = at + new Vector3(2.75f, 0.5f + bob, -0.72f); // In front of the flat cat, as on the title screen.
+            _case.Place(held, Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 14f) * 4.5f - 5f), Vector3.one);
             _case.Order = ViewMap.Order(at.z) + 4;
-            StandIn.Flat(_caseShadow, new Vector3(held.x, _terrain.Floor(held.x, at.z), at.z), 1.7f, 0.8f);
+            StandIn.Flat(_caseShadow, new Vector3(held.x, _terrain.Floor(held.x, held.z), held.z), 2.5f, 1.05f);
             _caseShadow.sortingOrder = ViewMap.OnFloor(_terrain, _caseShadow.transform.position, ViewMap.ShadowOrder);
         }
 

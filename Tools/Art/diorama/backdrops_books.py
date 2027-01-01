@@ -1,4 +1,5 @@
-"""The far walls of the desk (zone 1) and the throne (zone 5): a sunny window and giant notebooks standing on oak.
+"""The far walls of the desk (zone 1) and the throne (zone 5): windows across the room, and a giant drawing pad standing on oak.
+spread() also makes the notebooks that level.py puts on the desk.
 
 Run drawings_walls.py first, then: blender -b --factory-startup -P backdrops_books.py -- Desk|Throne [--share 0.4] [--samples 16]
 [--folder somewhere]. Without these it renders the final pictures into Art/Diorama/Backdrops, in the light of light.py. The camera looks down by 30 degrees without
@@ -21,7 +22,8 @@ import things_boss
 from real import shade, veneer
 
 DRAWINGS = Path(__file__).resolve().parent / "drawings/walls"
-HIGH, LINE, PPU, WIDEST = 12.5, 3.5, 64, 4096
+HIGH, LINE, PPU, WIDEST = 12.5, 3.5, 100, 4096
+PITCH = 0.254  # Wire bindings of this size have a pair of loops every half inch.
 
 
 # ---- materials ---------------------------------------------------------------------------------------------------------
@@ -30,7 +32,7 @@ def picture(m, name):
     """A drawing as a colour, by the UV map."""
     i = m.node("ShaderNodeTexImage")
     i.image = bpy.data.images.load(str(DRAWINGS / (name + ".jpg")), check_existing=True)
-    i.extension = "EXTEND"
+    i.extension = "MIRROR"  # Where a page is a little larger than its drawing, the crayon goes on as crayon.
     return i.outputs["Color"]
 
 
@@ -47,28 +49,19 @@ def paper(name, drawing, tint="#f4f1e8"):
     return m
 
 
-def card(drawing, x0, x1, y, low, high, left=0.0, name="Card"):
-    """A blurred photograph of the room, standing far behind. It shines by itself, so its colours arrive as they are.
-    low and high are measured on the picture plane, like in the finished picture."""
+def shine(name, drawing, x0, x1, y, z0, z1, u=(0, 1), v=(0, 1), strength=1.0):
+    """A blurred photograph, standing far behind. It shines by itself. u and v: which part of it is seen."""
     m = kit.Mat(name, "#000000")
-    e = m.node("ShaderNodeEmission")
+    e = m.node("ShaderNodeEmission", Strength=strength)
     m.link(picture(m, drawing), e.inputs["Color"])
     m.link(e.outputs[0], next(n for n in m.t.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
-    c, s = math.cos(math.radians(30)), 0.5
-    z0, z1 = (low - y * s) / c, (high - y * s) / c
     o = kit.mesh(name, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], [(0, 1, 2, 3)], m, 0, smooth=False)
     uv = o.data.uv_layers.new(name="UV")
     for l in o.data.loops:
-        v = o.data.vertices[l.vertex_index].co
-        uv.data[l.index].uv = ((left + v.x - x0) / 8, (v.z - z0) * c / 12)
-    hide(o, shadow=False)
+        p = o.data.vertices[l.vertex_index].co
+        uv.data[l.index].uv = (u[0] if p.x < (x0 + x1) / 2 else u[1], v[0] if p.z < (z0 + z1) / 2 else v[1])
+    o.visible_shadow = False
     return o
-
-
-def hide(o, camera=True, shadow=True):
-    """Keeps a thing out of the bounced light; it only shows, or only throws a shadow."""
-    o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
-    o.visible_camera, o.visible_shadow = camera, shadow
 
 
 # ---- shapes ------------------------------------------------------------------------------------------------------------
@@ -116,7 +109,7 @@ def copies(o, places):
 def arch(half, deep, thick, mat, y=0.0, back=0.12):
     """One wire that comes out of a hole at -half, over the front, and into the one at +half."""
     p = [(-half, y + back, 0)] + [(-half * math.cos(i / 12 * math.pi), y - deep * math.sin(i / 12 * math.pi) ** 0.8, 0.0) for i in range(13)] + [(half, y + back, 0)]
-    return kit.wire(p, thick, mat, resolution=4)
+    return kit.wire(p, thick, mat, resolution=2)  # Coarse, for it is only a few pixels thin and there are ninety of them.
 
 
 def hole(w, h, mat):
@@ -128,39 +121,43 @@ def hole(w, h, mat):
 
 
 def spread(x0, x1, left, right, mats, seed):
-    """An open spiral notebook standing on the desk: covers, a few loose sheets, two drawn pages and the wire between them."""
+    """An open drawing pad standing on the desk, each page 50 by 58 cm: covers of 2.5 mm, a few loose sheets, two drawn pages and the wire
+    between them, in loops of 3 cm, as flip charts have it."""
     board, plain, steel, dark = mats
     mid, high = (x0 + x1) / 2, 11.8
-    lip, gap = 0.17, 0.3
+    lip, gap = 0.06, 0.2
     k = random.Random(seed)
     for a, b, l in ((x0, mid - 0.1, True), (mid + 0.1, x1, False)):
-        o = sheet(a, b, high, 0.2, board, 0.42, l, not l, wave=0.0, thick=0.14, seed=seed)
+        o = sheet(a, b, high, 0.2, board, 0.40, l, not l, wave=0.0, thick=0.05, seed=seed)
         w = o.modifiers.new("Edge", "BEVEL")
-        w.width, w.segments, w.limit_method = 0.035, 2, "ANGLE"
+        w.width, w.segments, w.limit_method = 0.012, 2, "ANGLE"
     for a, b, l, drawing in ((x0 + lip, mid - gap, True, left), (mid + gap, x1 - lip, False, right)):
         for i in range(4):  # Sheets that peep out from under the top one.
-            s = k.uniform(0.0, 0.05)
-            sheet(a + (s if l else 0), b - (0 if l else s), high - 0.1, 0.11 - i * 0.025, plain, 0.36, l, not l, low=0.035 + k.uniform(0, 0.035), wave=0.006, seed=seed + i)
-        o = (0.05 if l else 0.0, 0.05 if not l else 0.0)
-        sheet(a + o[0], b - o[1], high - 0.12, 0.0, paper("Page " + drawing, drawing), 0.36, l, not l, low=0.07, wave=0.012, curl=0.16, seed=seed + 9, u=(a, b))
-    kit.box(mid - 0.16, mid + 0.16, 0.2, 0.3, 0, high, dark, 0.02)
-    zs = [0.62 + i * 0.66 for i in range(17)]
-    copies(arch(0.5, 0.36, 0.036, steel, -0.02), [(mid, 0, z + d) for z in zs for d in (-0.075, 0.075)])
-    copies(hole(0.2, 0.32, dark), [(mid + s * 0.5, -0.045, z) for z in zs for s in (-1, 1)])
+            s = k.uniform(0.0, 0.02)
+            sheet(a + (s if l else 0), b - (0 if l else s), high - 0.1, 0.11 - i * 0.025, plain, 0.38, l, not l, low=0.035 + k.uniform(0, 0.035), wave=0.006, seed=seed + i)
+        o = (0.02 if l else 0.0, 0.02 if not l else 0.0)
+        # The drawing does not go by the edges of its page: the heroes of the opening scene stand on its hills, at places in the world (HeroesAt in IntroView.cs).
+        u = (x0 + 0.17, mid - 0.3) if l else (mid + 0.3, x1 - 0.17)
+        sheet(a + o[0], b - o[1], high - 0.12, 0.0, paper("Page " + drawing, drawing), 0.38, l, not l, low=0.07, wave=0.012, curl=0.16, seed=seed + 9, u=u)
+    kit.box(mid - 0.16, mid + 0.16, 0.23, 0.3, 0, high, kit.Mat("Gap", "#6b5138", "Matte"), 0.02)
+    zs = [0.3 + i * PITCH for i in range(45)]
+    copies(arch(0.31, 0.24, 0.013, steel, -0.02), [(mid, 0, z + d) for z in zs for d in (-0.03, 0.03)])
+    copies(hole(0.11, 0.11, dark), [(mid + s * 0.31, -0.045, z) for z in zs for s in (-1, 1)])
 
 
-def side_wire(x, side, high, steel, dark):
-    """The wire on the left (-1) or right (1) edge of the sketchbook: loops around the edge, seen from the front."""
-    zs = [0.45 + i * 0.62 for i in range(18)]
-    p = [(-side * 0.42, 0.16, 0.0), (-side * 0.42, -0.1, 0), (-side * 0.2, -0.3, 0.02), (side * 0.25, -0.36, 0.05), (side * 0.62, -0.2, 0.08), (side * 0.72, 0.12, 0.1), (side * 0.5, 0.42, 0.1), (0, 0.45, 0.08)]
-    copies(kit.wire(p, 0.04, steel, resolution=5), [(x, 0, z + d) for z in zs for d in (-0.08, 0.08)])
-    copies(hole(0.2, 0.34, dark), [(x - side * 0.42, -0.05, z) for z in zs])
+def side_wire(x, high, steel, dark):
+    """The wire on the left edge of the big pad: loops of 3 cm around the edge, seen from the front."""
+    zs = [0.3 + i * PITCH for i in range(int((high - 0.5) / PITCH))]
+    p = [(0.22, 0.16, 0.0), (0.22, -0.06, 0), (0.11, -0.16, 0.01), (-0.13, -0.19, 0.03), (-0.33, -0.11, 0.04), (-0.38, 0.06, 0.05), (-0.26, 0.24, 0.05), (0, 0.27, 0.04)]
+    copies(kit.wire(p, 0.014, steel, resolution=5), [(x, 0, z + d) for z in zs for d in (-0.03, 0.03)])
+    copies(hole(0.11, 0.13, dark), [(x + 0.22, -0.05, z) for z in zs])
 
 
 # ---- light and camera --------------------------------------------------------------------------------------------------
 
-def lights(start, wide):
+def lights(start, wide, back=0.0, up=0.0):
     """The light of the classroom: its row of windows, moved to where this picture begins in the world.
+    back, up: how deep in the level and how high above its zero this picture's own zero lies. Then the light on the table meets the light in front.
 
     All shades slide back along the sunlight into one plane in front of everything, or those on the right would stand in the room."""
     light.sun()
@@ -168,7 +165,7 @@ def lights(start, wide):
     row = (light.WINDOWS[0] - light.CELL,) + light.WINDOWS + (light.WINDOWS[-1] + light.CELL,)
     for x in row:
         if start - light.CELL < x < start + wide + light.CELL:
-            at = Vector((x - start - wide / 2, 1.5, 0))
+            at = Vector((x - start - wide / 2, 1.5 - back, -up))
             kit.move(light.frame(at), light.SUN * (46 - 60 - light.SUN.dot(at)))
 
 
@@ -221,7 +218,7 @@ def halo(a, unit):
 
 
 APERTURE = 0.55
-FAR = {"Desk": 7}  # What is really far away is soft before the game's lens adds its share. In pixels.
+FAR = {"Desk": 5}  # What is really far away is soft before the game's lens adds its share. In pixels.
 
 
 def blur(a, size):
@@ -234,41 +231,42 @@ def blur(a, size):
     return p
 
 
-def window(x0, x1, y, foot, panes=2):
-    """A white painted window in the wall at y, with a deep sill at the height foot, and the morning garden behind it."""
+def white_paint():
     white = kit.Mat("White", "#e9e4d8", "Satin", 0.45).mottle(0.03, 2)
-    white.bump(white.noise((1, 1, 0.15), 14, 4), 0.06, 0.01)
-    wall = kit.Mat("Wall", "#cdbb9d", "Matte", 0.95).mottle(0.04, 0.5)
-    wall.bump(wall.noise((1, 1, 1), 9, 6, 0.7), 0.12, 0.03)
-    top = 15.0
-    for a, b, c, d in ((-60, x0, -20, 40), (x1, 70, -20, 40), (x0, x1, -20, foot - 0.2), (x0, x1, top, 40)):
-        kit.box(a, b, y, y + 0.9, c, d, wall, 0)
-    for a, b in ((x0 - 0.45, x0 + 0.10), (x1 - 0.10, x1 + 0.45)):  # Casing, with a step in its profile.
-        kit.box(a, b, y - 0.22, y + 0.1, foot, top + 0.5, white, 0.05)
-        kit.box(a + 0.12, b - 0.12, y - 0.30, y, foot, top + 0.5, white, 0.06)
+    return white.bump(white.noise((1, 1, 0.15), 14, 4), 0.06, 0.01)
+
+
+def wall(y, openings, foot):
+    """The plaster around the windows. openings: where each one begins and ends, from left to right."""
+    m = kit.Mat("Wall", "#cdbb9d", "Matte", 0.95).mottle(0.04, 0.5)
+    m.bump(m.noise((1, 1, 1), 9, 6, 0.7), 0.12, 0.03)
+    edges = [-60] + [x for o in openings for x in o] + [70]
+    for a, b in zip(edges[::2], edges[1::2]):
+        kit.box(a, b, y, y + 0.9, -20, 40, m, 0)
+    for a, b in openings:
+        kit.box(a, b, y, y + 0.9, -20, foot - 0.2, m, 0)
+
+
+def window(x0, x1, y, foot, post=None, bright=2.7):
+    """A white painted window in the wall at y, with a sill at the height foot, and the morning garden behind it.
+
+    As big as in any classroom: casing 8 cm wide, frame 5, its lower rail 7, sill 3 thick. post: the middle of the upright where two
+    of its wings meet, or None where it would not be in sight. The top is far above the picture."""
+    white, top, back = white_paint(), 24.0, y + 0.95
+    for a, b in ((x0 - 1.5, x0 + 0.10), (x1 - 0.10, x1 + 1.5)):  # Casing, with two steps in its profile.
+        kit.box(a, b, y - 0.24, y + 0.1, foot, top, white, 0.05)
+        kit.box(a + 0.28, b - 0.28, y - 0.32, y, foot, top, white, 0.06)
+        kit.box(a + 0.50, b - 0.50, y - 0.36, y, foot, top, white, 0.04)
     for a, b in ((x0, x0 + 0.08), (x1 - 0.08, x1)):  # The sides of the opening.
-        kit.box(a, b, y, y + 1.2, foot, top, white, 0)
-    back = y + 0.75
-    wide = (x1 - x0) / panes
-    for i in range(panes):
-        a, b = x0 + wide * i + 0.02, x0 + wide * (i + 1) - 0.02
-        for c, d, e, f in ((a, a + 0.27, foot - 0.1, top), (b - 0.27, b, foot - 0.1, top), (a, b, foot - 0.1, foot + 0.42), (a, b, foot + 5.6, foot + 5.85)):
-            kit.box(c, d, back - 0.12, back + 0.12, e, f, white, 0.05)
-            kit.box(c + 0.09, d - 0.09, back - 0.17, back, e + (0.09 if d - c > 1 else -0.1), f - (0.09 if d - c > 1 else -0.1), white, 0.03)
-    kit.box(x0 - 0.95, x1 + 0.95, y - 1.05, y + 1.4, foot - 0.34, foot, white, 0.07, 4)
-    kit.box(x0 - 0.6, x1 + 0.6, y - 0.3, y + 0.1, foot - 0.75, foot - 0.3, white, 0.05)
-    m = kit.Mat("Garden", "#000000")
-    e = m.node("ShaderNodeEmission", Strength=2.7)
-    co = m.coords((1 / 8, 1, 1 / 12))
-    turn = m.node("ShaderNodeMapping")
-    turn.inputs["Rotation"].default_value = (math.radians(-90), 0, 0)
-    m.link(co, turn.inputs["Vector"])
-    t = m.node("ShaderNodeTexImage")
-    t.image = bpy.data.images.load(str(DRAWINGS / "garden.jpg"), check_existing=True)
-    m.link(turn.outputs[0], t.inputs[0])
-    m.link(t.outputs[0], e.inputs["Color"])
-    m.link(e.outputs[0], next(n for n in m.t.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
-    kit.box(x0 - 1, x1 + 1, y + 2.5, y + 2.6, -4, 16, m, 0, name="Garden").visible_shadow = False
+        kit.box(a, b, y, y + 1.5, foot, top, white, 0)
+    frames = [(x0 + 0.08, x0 + 1.08, foot, top), (x1 - 1.08, x1 - 0.08, foot, top), (x0 + 0.1, x1 - 0.1, foot, foot + 1.4)]
+    for i, (a, b, c, d) in enumerate(frames + ([(post - 0.55, post + 0.55, foot, top)] if post is not None else [])):
+        out = 0.25 + 0.02 * i  # Never in the same plane, or they turn black where they cross.
+        kit.box(a, b, back - out, back + 0.3, c, d, white, 0.06)
+        kit.box(a + 0.22, b - 0.22, back - out - 0.09, back, c, d - 0.22, white, 0.05)
+    kit.box(x0 - 1.8, x1 + 1.8, y - 0.8, y + 1.5, foot - 0.6, foot, white, 0.10, 4)
+    kit.box(x0 - 1.5, x1 + 1.5, y - 0.3, y + 0.1, foot - 1.5, foot - 0.5, white, 0.05)
+    shine("Garden", "garden", x0 - 1, x1 + 1, y + 2.5, foot - 1, top, (0, (x1 - x0 + 2) / 24), (0, (top - foot + 1) / 12), bright)
 
 
 def paper_mats():
@@ -279,39 +277,34 @@ def paper_mats():
 
 def desk():
     """66 units from world x = -20: the room far behind the desk. The notebooks stand on the desk itself, see level.py.
-    A sunny window where the game begins, a poster and a shelf on the wall, and another window where the desk ends."""
+    A sunny window where the game begins, plain wall, and another window where the desk ends. Of each window one sees bright garden
+    and a single post."""
     at = lambda x: x - 33.0
-    window(at(5.6), at(13.6), 1.1, 0.2)
-    room = kit.Mat("Room", "#cdbb9d", "Matte", 0.95).mottle(0.04, 0.5)
-    kit.box(at(14.0), at(70), 0.95, 1.1, -20, 40, room, 0)
-    card("shelf", at(35.0), at(41.0), 0.6, -2, 10, 2.5)
-    white = kit.Mat("White2", "#e9e4d8", "Satin", 0.45)
-    glow = kit.Mat("Bright", "#000000")
-    e = glow.node("ShaderNodeEmission", Strength=2.4)
-    e.inputs["Color"].default_value = (*kit.srgb("#e4efc0"), 1)
-    glow.link(e.outputs[0], next(n for n in glow.t.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
-    kit.box(at(57.5), at(64.5), 0.6, 0.9, 0.2, 14, glow, 0)
-    for i, (x0, x1, z0, z1) in enumerate(((57.0, 57.7, -0.2, 14), (64.3, 65.0, -0.2, 14), (60.8, 61.2, 0, 14), (57, 65, 5.8, 6.1), (56.6, 65.4, -0.3, 0.3))):
-        kit.box(at(x0), at(x1), 0.2 - 0.03 * i, 0.7, z0, z1, white, 0.05)  # Never in the same plane, or they turn black where they cross.
+    windows = (at(-2.5), at(21.5)), (at(49.0), at(73.0))
+    wall(1.1, windows, 0.2)
+    for (x0, x1), post in zip(windows, (at(9.5), at(61.0))):
+        window(x0, x1, 1.1, 0.2, post, 1.9)
     lights(-20, 66)
     return 66
 
 
 def throne():
-    """34 units from world x = 151. One giant sketchbook with a wire on either side; the window at the far left."""
+    """34 units from world x = 151. The left part of a giant drawing pad with its wire, and the corner of a window beside it."""
     at = lambda x: x - 17.0
-    x0, x1, high = at(4.0), at(31.4), 11.8
-    window(at(-3.9), at(2.8), 1.1, 1.6)
+    x0, x1, high = at(4.0), at(27.8), 16.8  # A0, as large as such pads get: 119 by 84 cm.
+    left, sill = at(0.55), 2.0  # The picture begins in the middle of its casing, which ends the wall of the art table neatly.
+    wall(1.5, ((left, left + 20),), sill)
+    window(left, left + 20, 1.5, sill)
     board = kit.Mat("Board", "#a3957f", "Matte").mottle(0.08, 5)
     grey, metal_, dark = kit.plain("Sheets", "#cfc5b2", "Matte", 0.05), steel(), kit.Mat("Dark", "#2a211d", "Matte")
-    sheet(x0 - 0.03, x1 + 0.03, high, 0.2, board, 0.12, True, True, wave=0, thick=0.14)
+    sheet(x0 - 0.03, x1 + 0.03, high, 0.2, board, 0.12, True, True, wave=0, thick=0.05)
     for i in range(4):
         sheet(x0 + 0.02 * i, x1 - 0.015 * i, high - 0.1, 0.11 - 0.025 * i, grey, 0.1, True, True, low=0.03 + 0.012 * i, wave=0.006, seed=i)
-    sheet(x0, x1, high - 0.12, 0.0, paper("Storm", "storm", "#e2d3b6"), 0.1, True, True, low=0.07, wave=0.02, curl=0.05, seed=4)
-    side_wire(x0, -1, high, metal_, dark)
-    side_wire(x1, 1, high, metal_, dark)
-    things_boss.planks(at(-3), at(37), -9, 1.1, 5)
-    lights(151, 34)
+    sheet(x0, x1, high - 0.12, 0.0, paper("Storm", "storm", "#e2d3b6"), 0.1, True, True, low=0.07, wave=0.02, curl=0.05, seed=4, u=(x0, x0 + 27.4))
+    side_wire(x0, high, metal_, dark)
+    for a in (151, 168):  # The same boards as in level.py, so that they meet those in front: they end at its WALL.
+        kit.move(things_boss.planks(a, a + 17, -0.5, 9.4 + 1.5, 11), (-168, -9.4, 0))
+    lights(151, 34, 9.4, 1.45)
     return 34
 
 

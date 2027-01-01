@@ -24,7 +24,7 @@ PITCH = math.radians(30)
 SIDE = math.radians(38)  # How far the two side views of wide things are turned.
 # The same numbers as in Diorama.cs and StageView.cs: how far the camera is from the middle of the path, and what it looks at.
 DISTANCE, MIDDLE, ABOVE = 18.0, 2.75, 2.2
-ASIDE = 6.0  # How far the camera is to the side when a thing is near the edge of the screen.
+ASIDE = 6.0  # How far the camera is beside the end of a thing that is near the edge of the screen.
 EXPOSURE = 1.05
 
 
@@ -189,7 +189,7 @@ def solid(name, objects, ppu=128, samples=64, origin=(0, 0, 0), sides=True, side
     shape: simpler objects that take the photographs in the game, for things with a million threads such as a rug.
     floor: how high the floor is where it stands. Then it is seen through the game's own camera; otherwise straight.
     ground: other things stand on it.
-    aside: how far from the middle of the screen it is seen. More for what stands at the edge while the screen does not move.
+    aside: how far beside its end it is seen from. More for what stands at the edge while the screen does not move.
     """
     LEVEL.mkdir(parents=True, exist_ok=True)
     only(objects)
@@ -218,8 +218,10 @@ def solid(name, objects, ppu=128, samples=64, origin=(0, 0, 0), sides=True, side
             bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=False)
             bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
         x = [v.co.x for v in bm.verts]
-        x = (min(x) + max(x)) / 2
-        eyes = [Eye(x + a, floor) for a in ((0, -aside, aside) if sides else (0,))]
+        x, half = (min(x) + max(x)) / 2, (max(x) - min(x)) / 2
+        # The first three take the pictures. The others only look, so that nothing is left out that shows from between or beyond them.
+        side = half + aside
+        eyes = [Eye(x + a, floor) for a in ((0, -side, side, -side / 2, side / 2, -side - 3, side + 3) if sides else (0,))]
     tree = BVHTree.FromBMesh(bm)
     away = lambda i, p: (p - eyes[i].at).normalized() if eyes else axes[i][2]
 

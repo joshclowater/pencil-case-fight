@@ -11,11 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "diorama"))
 import kit  # noqa: E402
 import real  # noqa: E402
 
-LONG, THIN = 2.48, 0.48  # Units of 5 cm, and how much slimmer it is than the other pencils on the desk. The same as the one in the photograph of the hand.
+LONG, THIN = 2.48, 0.78  # Units of 5 cm, and how much slimmer it is than the other pencils on the desk. The same as the one in the photograph of the hand.
 
 
 def stub(color="#eda21c", tip="#3a3036"):
-    out = real.pencil(color, LONG / THIN, tip)
+    out = real.pencil(color, LONG / THIN, tip, metal=1)
     r = real.size("pencil")[1] / 2 * 0.87
     out = kit.move(out, (-LONG / THIN / 2, 0, -r))
     for o in out: o.matrix_world = Matrix.Diagonal((THIN, THIN, THIN, 1)) @ o.matrix_world

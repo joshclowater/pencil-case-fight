@@ -12,6 +12,7 @@ namespace PencilCase.Game.Views
         private static readonly Color Shade = new Color(0.25f, 0.16f, 0.1f, 0.35f), Pencil = new Color(0.42f, 0.42f, 0.48f);
         private static readonly Color InkDark = new Color(0.42f, 0.24f, 0.62f), InkBright = new Color(0.68f, 0.45f, 0.92f);
         private static readonly Color[] Paper = { Color.white, new Color(0.80f, 0.88f, 0.98f), new Color(0.88f, 0.88f, 0.90f) };
+        private static readonly Color[] Note = { new Color(0.95f, 0.89f, 0.56f), new Color(0.86f, 0.78f, 0.45f) };
 
         private sealed class Toy
         {
@@ -47,7 +48,7 @@ namespace PencilCase.Game.Views
             if (_toys.TryGetValue(e.Id, out var t)) t.Done = true;
             var at = ViewMap.World(e.Pos);
             if (e.Type == SimEventType.HazardLanded) { _effects.Splat(at + Vector3.up * 0.2f, Color.white, 6); _effects.Dust(at, 0f, 4); _effects.Bits(at, Paper, 5, 3.5f); }
-            else { _effects.Bits(at, Paper, 9, 5f); _effects.Sparkles(at, 5, Color.white); }
+            else { _effects.Bits(at, t != null && t.Body.Kind == HazardKind.PaperPlane ? Note : Paper, 9, 5f); _effects.Sparkles(at, 5, Color.white); }
         }
 
         /// <summary>DeltaTime is 0 while the game is paused.</summary>
@@ -76,7 +77,7 @@ namespace PencilCase.Game.Views
                 // Hit somebody, or was swept away by an Ultimate. Whatever leaves the screen or fades just goes.
                 if (!t.Done && sim.Phase == GamePhase.Playing && Mathf.Abs(t.Last.x - cameraX) < sim.Tuning.HalfWidth && t.Body.Age < t.Body.Def.Life)
                 {
-                    if (t.Body.Kind == HazardKind.Marker || t.Body.Kind == HazardKind.InkWave) _effects.Splat(t.Last, InkBright, 6); else _effects.Bits(t.Last, Paper, 8, 4f);
+                    if (t.Body.Kind == HazardKind.Marker || t.Body.Kind == HazardKind.InkWave) _effects.Splat(t.Last, InkBright, 6); else _effects.Bits(t.Last, t.Body.Kind == HazardKind.PaperPlane ? Note : Paper, 8, 4f);
                 }
                 Drop(t);
                 _toys.Remove(id);
@@ -100,7 +101,7 @@ namespace PencilCase.Game.Views
             switch (h.Kind)
             {
                 case HazardKind.Chalk:
-                    t.Main = new Prop(root, "Chalk", _set, _set.Get(Extra.Chalk), 0, new Vector3(0.72f, 0.3f, 0.3f));
+                    t.Main = new Prop(root, "Chalk", _set, _set.Get(Extra.Chalk), 0, new Vector3(1.5f, 0.21f, 0.21f));
                     t.Ring = StandIn.Needed(_art.landingRing, "LandingRing") ? Draw.Sprite(root, "Ring", _art.playerRing, _art.cutout, 0, new Color(0.92f, 0.25f, 0.22f)) : Draw.Sprite(root, "Ring", _art.landingRing, _art.cutout, 0, Color.white);
                     t.Closing = Draw.Sprite(root, "Closing Ring", t.Ring.sprite, _art.cutout, 0, t.Ring.color);
                     break;
@@ -158,19 +159,19 @@ namespace PencilCase.Game.Views
             var ground = sim.Stage.Terrain;
             var floor = ground.Floor(at.x, at.z);
             var order = ViewMap.Order(at.z);
-            t.Main.Place(at + Vector3.up * Bob(age), Quaternion.Euler(Mathf.Sin(age * 0.07f) * 14f, 0f, Mathf.Cos(age * 0.11f) * 5f), Vector3.one * 0.7f); // Folded from a page of the notepad.
+            t.Main.Place(at + Vector3.up * Bob(age), Quaternion.Euler(Mathf.Sin(age * 0.07f) * 14f, 0f, Mathf.Cos(age * 0.11f) * 5f), Vector3.one); // Folded from a sticky note, 8 cm long.
             t.Main.Order = order;
             StandIn.Flat(t.Shadow, new Vector3(at.x, floor, at.z), 1.0f, 0.5f);
             t.Shadow.sortingOrder = ViewMap.OnFloor(ground, t.Shadow.transform.position, ViewMap.ShadowOrder);
             // The dashes stay where they were drawn while the plane flies on, like a pencil line in a comic.
-            const float gap = 0.42f;
+            const float gap = 0.42f, tail = 0.95f;
             var speed = Mathf.Max(0.1f, t.Body.Def.Speed) / 60f; var slip = Mathf.Repeat(at.x, gap);
             for (var i = 0; i < Dashes; i++)
             {
-                var behind = 0.7f + (i + 1) * gap - slip;
+                var behind = tail + (i + 1) * gap - slip;
                 t.Trail[i].transform.SetPositionAndRotation(at + new Vector3(behind, Bob(age - behind / speed), 0f), ViewMap.Upright);
                 Draw.Size(t.Trail[i], 0.24f, 0.05f);
-                Fade(t.Trail[i], Mathf.Clamp01(1f - (behind - 0.7f) / (gap * Dashes)));
+                Fade(t.Trail[i], Mathf.Clamp01(1f - (behind - tail) / (gap * Dashes)));
                 t.Trail[i].sortingOrder = order - 1;
             }
         }
