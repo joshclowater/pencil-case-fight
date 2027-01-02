@@ -61,6 +61,7 @@ namespace PencilCase.Game.Input
             return c;
         }
 
-        public void Forget() { _latched = Btn.None; }
+        /// <summary>Instead of Sample, while the devices cannot be trusted: nothing is pressed, held or pushed.</summary>
+        public void Forget() { _latched = _held = Btn.None; _stick = Vector2.zero; }
     }
 }
