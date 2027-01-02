@@ -221,6 +221,10 @@ namespace PencilCase.PlayTests
             yield return Tap(pad, GamepadButton.South); Sim.Begin(); yield return new WaitForSeconds(0.2f);
             Send(pad, Vector2.zero, GamepadButton.Start); yield return new WaitForSeconds(0.1f); Send(pad, Vector2.zero);
             yield return Until(() => sound.Count(Cue.Pause) == 1, 1, "pausing is heard");
+            yield return new WaitForSeconds(0.25f);
+            var hud = GameObject.Find("HUD").transform;
+            Assert.IsTrue(hud.Find("Pause Menu/Card").gameObject.activeSelf, "compact pause menu is shown");
+            Assert.IsFalse(hud.Find("Card").gameObject.activeSelf, "controls table is hidden by default");
             Pictures.Shot("3-paused"); Pictures.Shot("3-paused-macbook", 1512, 982);
             InputSystem.RemoveDevice(pad); yield return new WaitForSeconds(0.2f);
             Assert.AreEqual(PauseReason.AllControllersLost, Sim.Paused);
@@ -231,6 +235,51 @@ namespace PencilCase.PlayTests
             Assert.AreEqual(1, sound.Count(Cue.Pause), "still paused, so nothing to hear");
             Send(spare, Vector2.zero, GamepadButton.Start); yield return new WaitForSeconds(0.1f); Send(spare, Vector2.zero);
             yield return Until(() => sound.Count(Cue.Pause) == 2, 1, "carrying on is heard");
+        }
+
+        [UnityTest]
+        public IEnumerator PauseMenuOpensControlsResumesAndExitsToTitle()
+        {
+            var sound = UnityEngine.Object.FindFirstObjectByType<SoundView>();
+            var pad = Pad(); yield return null;
+            yield return Tap(pad, GamepadButton.South); Sim.Begin(); yield return new WaitForSeconds(1.2f);
+            var hud = GameObject.Find("HUD").transform;
+
+            yield return Tap(pad, GamepadButton.Start); yield return new WaitForSeconds(0.25f);
+            Assert.AreEqual(PauseReason.Player, Sim.Paused);
+            Assert.AreEqual(PauseItem.Resume, Sim.PauseSelection);
+            Assert.IsTrue(hud.Find("Pause Menu/Card").gameObject.activeSelf);
+            Assert.IsFalse(hud.Find("Card").gameObject.activeSelf);
+
+            yield return Push(pad, Vector2.down);
+            Assert.AreEqual(PauseItem.Controls, Sim.PauseSelection);
+            Assert.Greater(sound.Count(Cue.Swap), 0);
+            yield return Tap(pad, GamepadButton.South); yield return new WaitForSeconds(0.15f);
+            Assert.IsTrue(Sim.PauseControls);
+            Assert.IsFalse(hud.Find("Pause Menu/Card").gameObject.activeSelf);
+            Assert.IsTrue(hud.Find("Card").gameObject.activeSelf);
+            Pictures.Shot("3-paused-controls");
+
+            yield return Tap(pad, GamepadButton.East); yield return new WaitForSeconds(0.15f);
+            Assert.IsFalse(Sim.PauseControls);
+            Assert.IsTrue(hud.Find("Pause Menu/Card").gameObject.activeSelf);
+            Assert.IsFalse(hud.Find("Card").gameObject.activeSelf);
+
+            yield return Push(pad, Vector2.up);
+            Assert.AreEqual(PauseItem.Resume, Sim.PauseSelection);
+            yield return Tap(pad, GamepadButton.South); yield return new WaitForSeconds(0.15f);
+            Assert.AreEqual(PauseReason.None, Sim.Paused);
+            Assert.IsFalse(Sim.Slots[0].Body.Airborne, "resuming must not jump");
+
+            yield return Tap(pad, GamepadButton.Start); yield return new WaitForSeconds(0.25f);
+            yield return Push(pad, Vector2.down); yield return Push(pad, Vector2.down);
+            Assert.AreEqual(PauseItem.Exit, Sim.PauseSelection);
+            yield return new WaitForSeconds(0.15f); Pictures.Shot("3-paused-exit");
+            yield return Tap(pad, GamepadButton.South); yield return new WaitForSeconds(0.15f);
+            Assert.AreEqual(GamePhase.Title, Sim.Phase);
+            Assert.AreEqual(0, Sim.OccupiedCount);
+            yield return Tap(pad, GamepadButton.South);
+            Assert.AreEqual(GamePhase.Select, Sim.Phase, "can start again right after exiting");
         }
 
         [UnityTest]

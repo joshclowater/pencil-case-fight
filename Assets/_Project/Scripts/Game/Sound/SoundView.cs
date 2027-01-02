@@ -31,7 +31,9 @@ namespace PencilCase.Game.Sound
         private readonly List<int> _gone = new List<int>();
         private readonly float[] _meters = new float[GameSim.MaxPlayers];
         private GamePhase _phase;
-        private bool _paused, _help, _stamped;
+        private PauseReason _pauseReason;
+        private PauseItem _pauseItem;
+        private bool _paused, _pauseControls, _help, _stamped;
         private int _stamps, _papers;
         private int _tick, _lastHop = -HopGap;
         private FanDef[] _fans;
@@ -91,7 +93,13 @@ namespace PencilCase.Game.Sound
 
             var paused = sim.Paused != PauseReason.None;
             if (paused != _paused && (sim.Phase == GamePhase.Playing || sim.Phase == GamePhase.Intro)) _cues.Play(Cue.Pause, 0f, paused ? 1f : 1.3f);
-            _paused = paused;
+            if (sim.Paused == PauseReason.Player && _pauseReason == PauseReason.Player)
+            {
+                if (sim.PauseSelection != _pauseItem) _cues.Play(Cue.Swap);
+                if (sim.PauseControls != _pauseControls) _cues.Play(Cue.Page);
+            }
+            else if (_pauseReason == PauseReason.Player && sim.Phase == GamePhase.Title) _cues.Play(Cue.Page);
+            _paused = paused; _pauseReason = sim.Paused; _pauseItem = sim.PauseSelection; _pauseControls = sim.PauseControls;
             if (sim.Phase == GamePhase.Continue && _phase != GamePhase.Continue) _cues.Play(Cue.Oops);
             _phase = sim.Phase;
         }

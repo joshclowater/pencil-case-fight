@@ -266,5 +266,66 @@ namespace PencilCase.Sim.Tests
             var before = r.Sim.Team.Ticks; r.Tick(30);
             Assert.AreEqual(before, r.Sim.Team.Ticks);
         }
+
+        [Test]
+        public void PauseMenuNavigatesResumeControlsAndExit()
+        {
+            var r = Rig.Empty(2);
+            r.Press(Btn.Start); r.Tick();
+            Assert.AreEqual(PauseReason.Player, r.Sim.Paused);
+            Assert.AreEqual(PauseItem.Resume, r.Sim.PauseSelection);
+            Assert.IsFalse(r.Sim.PauseControls);
+
+            // Clamped at the top: pushing up from Resume never wraps onto Exit.
+            r.Tick(); r.Hold(Btn.None, 0, 1); r.Tick();
+            Assert.AreEqual(PauseItem.Resume, r.Sim.PauseSelection);
+
+            // Down moves to Controls, then Exit, clamped at the bottom.
+            r.Hold(Btn.None, 0, -1); r.Tick();
+            Assert.AreEqual(PauseItem.Controls, r.Sim.PauseSelection);
+            r.Hold(Btn.None, 0, -1); r.Tick();
+            Assert.AreEqual(PauseItem.Exit, r.Sim.PauseSelection);
+            r.Hold(Btn.None, 0, -1); r.Tick();
+            Assert.AreEqual(PauseItem.Exit, r.Sim.PauseSelection);
+
+            // Up back to Controls, A opens Controls, B closes it back to the pause menu on Controls.
+            r.Hold(Btn.None, 0, 1); r.Tick();
+            Assert.AreEqual(PauseItem.Controls, r.Sim.PauseSelection);
+            r.Press(Btn.Jump);
+            Assert.IsTrue(r.Sim.PauseControls);
+            Assert.AreEqual(PauseReason.Player, r.Sim.Paused);
+            r.Press(Btn.Guard, 0, 0, 1);
+            Assert.IsFalse(r.Sim.PauseControls);
+            Assert.AreEqual(PauseItem.Controls, r.Sim.PauseSelection);
+            Assert.AreEqual(1, r.Sim.PauseBy);
+
+            // Up to Resume, holding A resumes without jumping.
+            r.Tick(); r.Hold(Btn.None, 0, 1); r.Tick();
+            Assert.AreEqual(PauseItem.Resume, r.Sim.PauseSelection);
+            r.Press(Btn.Jump);
+            for (var i = 0; i < 10; i++) r.Hold(Btn.Jump);
+            Assert.AreEqual(PauseReason.None, r.Sim.Paused);
+            Assert.IsFalse(r.Body(0).Airborne, "confirming Resume must not jump");
+
+            // Pressing B on the pause menu also resumes without blocking.
+            r.Press(Btn.Start); r.Tick();
+            Assert.AreEqual(PauseReason.Player, r.Sim.Paused);
+            r.Press(Btn.Guard);
+            for (var i = 0; i < 10; i++) r.Hold(Btn.Guard);
+            Assert.AreEqual(PauseReason.None, r.Sim.Paused);
+            Assert.AreNotEqual(FighterState.Block, r.Body(0).State, "closing pause with B must not block");
+
+            // Selecting Exit returns to Title with all seats cleared so players can start again.
+            r.Press(Btn.Start); r.Tick();
+            r.Tick(); r.Hold(Btn.None, 0, -1); r.Tick();
+            r.Hold(Btn.None, 0, -1); r.Tick();
+            Assert.AreEqual(PauseItem.Exit, r.Sim.PauseSelection);
+            r.Press(Btn.Jump);
+            Assert.AreEqual(GamePhase.Title, r.Sim.Phase);
+            Assert.AreEqual(PauseReason.None, r.Sim.Paused);
+            Assert.AreEqual(0, r.Sim.OccupiedCount);
+            r.Sim.Join(0); r.Tick();
+            Assert.AreEqual(GamePhase.Select, r.Sim.Phase);
+        }
     }
 }

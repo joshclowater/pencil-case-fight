@@ -68,14 +68,19 @@ def controls_page():
     s.save(ART / "Hud/ControlsPage.png")
 
 
+def pause_page():
+    """A compact hand-drawn crayon card for the pause menu, matching StartCard, CaptainCard and the other HUD cards."""
+    paper("PausePage", 460, 360, (255, 246, 224), 9, 68, k=2.0, rim=10)
+
+
 def title(name, text, seed):
     front, back = words(text, 120, 25, seed, LOGO, 13)
     back.put(front.rgb, front.a).save(ART / f"Hud/{name}.png")
 
 
 if __name__ == "__main__":
-    jobs = [(title, "CardNobody", "WHERE DID EVERYONE GO?", 75), (title, "CardLost", "CONTROLLER LOST", 74), (title, "CardHelp", "HOW TO PLAY", 72), (title, "CardPaused", "PAUSED", 71), (title, "CardOops", "OOPS!", 73),
-            (controls_page,), (player_card,), (face,), (bars,), (button, "ButtonX", (72, 140, 220), (196, 218, 240), [[(46, 36), (84, 95)], [(84, 36), (46, 95)]]),
+    jobs = [(title, "CardNobody", "WHERE DID EVERYONE GO?", 75), (title, "CardLost", "CONTROLLER LOST", 74), (title, "CardHelp", "HOW TO PLAY", 72), (title, "CardPaused", "PAUSED", 71), (title, "CardOops", "OOPS!", 73), (title, "CardControls", "CONTROLS", 76),
+            (controls_page,), (pause_page,), (player_card,), (face,), (bars,), (button, "ButtonX", (72, 140, 220), (196, 218, 240), [[(46, 36), (84, 95)], [(84, 36), (46, 95)]]),
             (paper, "StartCard", 608, 118, (255, 224, 120), 8, 64), (paper, "CaptainCard", 588, 96, (255, 240, 200), 8, 65), (paper, "ZoneCard", 372, 62, (255, 236, 176), 7, 66), (paper, "LevelCard", 660, 76, (255, 236, 176), 8, 67)]
     with ProcessPoolExecutor(4) as pool:
         for job in [pool.submit(*j) for j in jobs]:

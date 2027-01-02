@@ -39,7 +39,7 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 - **Ultimate:** needs a full blue bar and an enemy on screen. Pressed before the bar is full, nothing happens except that the bar shakes.
 - **Joining:** before the run on the select screen, or at any moment during it.
 - **One of each:** two players can never be the same hero. Choosing and swapping skip the heroes that are taken, so with four players there is nobody to swap to. More about that in [docs/IDEAS.md](docs/IDEAS.md).
-- **Back to the title:** the last player holds Menu, Tab or Enter.
+- **Back to the title:** choose **Exit** from the pause menu, or the last player holds Menu, Tab or Enter.
 - **Meatballs:** hit one in the air and it flies back at whoever threw it. The big glowing ones even knock the king dizzy.
 - **Revive:** stand next to a teammate who is down.
 - **Big enemies:** they shrug off hits and swing right through them. Block or dodge first, then hit them while they are tired.
