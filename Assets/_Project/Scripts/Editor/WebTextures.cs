@@ -14,18 +14,22 @@ namespace PencilCase.EditorTools
     {
         private const string Art = "Assets/_Project/Art/";
         private const int Quality = 75, Step = 8;
+        /// <summary>Some phones and older computers cannot show anything bigger in a browser.</summary>
+        private const int Largest = 4096;
 
         public override uint GetVersion() => 4;
 
         /// <summary>For photographs. Returns whether anything changed. Bumps and the map of the sun are measurements and stay exact.</summary>
         public static bool Tighten(TextureImporter imp)
         {
-            if (imp.textureType == TextureImporterType.NormalMap || IsMap(imp.assetPath)) return false;
+            var map = IsMap(imp.assetPath);
+            if (imp.textureType == TextureImporterType.NormalMap || map && imp.maxTextureSize <= Largest) return false;
             var web = imp.GetPlatformTextureSettings("WebGL");
             if (web.overridden) return false;
             web.overridden = true;
-            web.maxTextureSize = imp.maxTextureSize;
-            web.format = imp.DoesSourceTextureHaveAlpha() ? TextureImporterFormat.DXT5Crunched : TextureImporterFormat.DXT1Crunched;
+            web.maxTextureSize = Mathf.Min(imp.maxTextureSize, Largest);
+            if (map) web.textureCompression = imp.textureCompression;
+            else web.format = imp.DoesSourceTextureHaveAlpha() ? TextureImporterFormat.DXT5Crunched : TextureImporterFormat.DXT1Crunched;
             web.compressionQuality = Quality;
             imp.SetPlatformTextureSettings(web);
             return true;
