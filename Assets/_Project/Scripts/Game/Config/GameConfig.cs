@@ -51,7 +51,7 @@ namespace PencilCase.Game.Config
         [Tooltip("The ring that fills while somebody holds the button to skip, and the plain key for the keyboard.")] public Sprite skipRing, skipKey;
         [Header("HUD")] public Sprite card, rounded, sketch, pad, barBack, barFill, barFrame, goArrow, notePage, bossFill, bossEmpty;
         public Sprite playerCard, playerCardEdge, playerFace, captainCard, zoneCard, levelCard;
-        public Sprite cardPaused, cardHelp, cardOops, cardLost, cardNobody, controlsPage;
+        public Sprite cardPaused, cardHelp, cardOops, cardLost, cardNobody, cardControls, controlsPage, pausePage;
         [Header("Scores")] [Tooltip("LEVEL 1 and so on, in the order of Content > Levels.")] public Sprite[] levelNames;
         public Sprite levelClear, ruler, scoreCard, scoreCardEdge, burst, ribbon;
 

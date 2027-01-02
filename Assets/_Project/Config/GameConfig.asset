@@ -7663,7 +7663,9 @@ MonoBehaviour:
     cardOops: {fileID: 21300000, guid: 690e5a288d6134b0b819f0c1b0e8b718, type: 3}
     cardLost: {fileID: 21300000, guid: eaf84d59931374671abd72b2b8e7df98, type: 3}
     cardNobody: {fileID: 21300000, guid: 4272ae113468a4bc5a611239c21a83af, type: 3}
+    cardControls: {fileID: 21300000, guid: 592eeed3fd7384d2d834d807056de9ec, type: 3}
     controlsPage: {fileID: 21300000, guid: 03781c9d83991421c808bb9ef141c457, type: 3}
+    pausePage: {fileID: 21300000, guid: d6885c030fc194f77b778fea5578b5e1, type: 3}
     levelNames:
     - {fileID: 21300000, guid: 2c1349d7b9a6347a08b488d102127d0c, type: 3}
     - {fileID: 21300000, guid: 5bce63cf434534b2b91fee26598ad03e, type: 3}

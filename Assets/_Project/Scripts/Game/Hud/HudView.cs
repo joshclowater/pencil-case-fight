@@ -34,6 +34,7 @@ namespace PencilCase.Game.Hud
         private Text _debug;
         private PickerView _picker;
         private MapView _map;
+        private PauseMenuView _pause;
         private RectTransform _go;
         private GameObject _card, _table;
         private RectTransform _boss, _captain, _notch;
@@ -118,6 +119,7 @@ namespace PencilCase.Game.Hud
             BuildTitle();
             _map = new MapView(_root, config, _font); // Under the hero screen, which slides away over it.
             _picker = new PickerView(_root, config, _font);
+            _pause = new PauseMenuView(_root, config, _font);
             BuildCard();
             _results = new ResultsView(_root, config, _font);
             _debug = Txt(_root, "Debug", "", 20, new Vector2(16, 16), new Vector2(0, 0), new Vector2(1400, 260), TextAnchor.LowerLeft, Ink);
@@ -142,7 +144,8 @@ namespace PencilCase.Game.Hud
             RenderBossBars(sim);
             RenderZone(sim);
             RenderSkip(sim);
-            RenderCard(sim);
+            _pause.Render(sim, input);
+            RenderCard(sim, input);
             _results.Render(sim);
             RenderDebug(sim);
         }
@@ -547,7 +550,7 @@ namespace PencilCase.Game.Hud
             _card.transform.localScale = Vector3.one * Mathf.Min(1f, _root.rect.height / (sprite.rect.height + 90f));
         }
 
-        private void RenderCard(GameSim sim)
+        private void RenderCard(GameSim sim, InputHub input)
         {
             switch (sim.Phase)
             {
@@ -561,11 +564,22 @@ namespace PencilCase.Game.Hud
             }
             switch (sim.Paused)
             {
-                case PauseReason.Player: Notice(_art.cardPaused, "", "Tap Menu, Tab or Enter to keep playing", true); return;
+                case PauseReason.Player:
+                    if (sim.PauseControls) Notice(_art.cardControls != null ? _art.cardControls : _art.cardHelp, "", ControlsBackHint(sim, input), true);
+                    else _card.SetActive(false);
+                    return;
                 case PauseReason.NobodyHere: Notice(_art.cardNobody, "The scribbles are waiting politely.", "Press A, Space or . to jump back in!"); return;
                 case PauseReason.AllControllersLost: Notice(_art.cardLost, "Your spot, character and score are safe.", "Reconnect it, or press A on another pad"); return;
             }
             _card.SetActive(false);
+        }
+
+        private static string ControlsBackHint(GameSim sim, InputHub input)
+        {
+            var scheme = PauseMenuView.ActiveScheme(sim, input);
+            if (scheme == InputHub.LeftScheme) return "Press H to go back";
+            if (scheme == InputHub.RightScheme) return "Press M to go back";
+            return "Press B to go back";
         }
 
         private void RenderDebug(GameSim sim)
