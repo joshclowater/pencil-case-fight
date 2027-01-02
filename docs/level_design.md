@@ -68,6 +68,15 @@ The first version of level 2 had things that were shrunk to the size of the hero
 - No step or ledge is higher than 1.3 units (6.5 cm). The game refuses anything higher than a jump, and checks slopes too.
 - Look for the height first, then for the thing: books, boxes and folders lie flat or lean, and that gives most heights and ramps.
 
+## Make every level feel like its own stage
+
+Changing the art and props is not enough if every level runs the same structure underneath. When designing or revising a level, vary the shape and rhythm—not just the theme:
+
+1. **Vary the opening.** Do not open every level with the same static warm-up lock. Mix classic locks with open-scroll running skirmishes or obstacle dashes so a level can start moving right away.
+2. **Earn every camera lock (4 to 5 max).** Fewer, distinct fights beat seven identical wave-locks. Give at least one encounter a non-standard objective (smash a barricade to open the way, survive a moving belt, or bat projectiles back at unreachable ranged foes).
+3. **Move and twist the mid-boss.** Do not always drop a `CaptainSlam`/`CaptainSweep` mini-boss into Zone 3 in front of a back shelf. Vary *where* it shows up (e.g. a slippery Zone 4 ambush) and *how* players beat it (e.g. luring it onto an environmental hazard to stun it).
+4. **Never reuse a boss arena floorplan.** Each boss room should have its own silhouette, elevation layout, and primary win loop—not the same two flanking stacks and two front bounce pads with swapped art. See [level_variety_overhaul.md](level_variety_overhaul.md) for the Levels 1–3 overhaul plan.
+
 ## Check it
 
 1. **Measure.** This prints every thing in centimetres, to compare with `SIZES`. Leave out `--level 2` for level 1, or write `--level 3`:
