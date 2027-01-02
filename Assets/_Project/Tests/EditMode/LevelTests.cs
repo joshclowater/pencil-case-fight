@@ -32,7 +32,7 @@ namespace PencilCase.Sim.Tests
         {
             void Bad(Action<GameContent> edit, string why) { var c = DefaultContent.Create(); edit(c); StringAssert.Contains(why, c.Validate() ?? "nothing"); }
             Bad(c => c.Levels[0].Stage.Blocks[0].Top0 = c.Levels[0].Stage.Blocks[0].Top1 = 9f, "too high");
-            Bad(c => c.Levels[0].Stage.Ground[9].Y = 3f, "too high");
+            Bad(c => Array.Find(c.Levels[0].Stage.Ground, g => g.Kind == GroundKind.Backpack).Y = 3f, "too high");
             Bad(c => c.Levels[0].Stage.Ground[3].ZMax = 1f, "no room");
             Bad(c => { foreach (var g in c.Levels[0].Stage.Ground) g.X = Math.Min(g.X, 163f); }, "reach past");
             Bad(c => c.Hazards = new HazardDef[0], "is not defined");
@@ -241,6 +241,29 @@ namespace PencilCase.Sim.Tests
             for (var t = 0; t < 75; t++) r.Press(Btn.None, 1);
             Assert.AreEqual(1, r.Count(SimEventType.Bounced));
             Assert.AreEqual(1.4f, f.Pos.Y, 0.001f);
+        }
+
+        [Test]
+        public void GlueBottleInTheCubbyIsOutOfBounds()
+        {
+            var c = DefaultContent.Create();
+            var ground = new Terrain(c.Levels[0].Stage, c.Tuning.Depth);
+            // The lunchbox still runs all the way back to 6.2, then the back edge steps forward before the glue bottle (X 61.0..62.2, Z 5.84..6.56).
+            Assert.AreEqual(6.2f, ground.ZMax(59.5f), 0.001f);
+            for (var x = 61.0f; x <= 62.2f; x += 0.1f)
+                Assert.LessOrEqual(ground.ZMax(x), 5.25f, $"too close to glue bottle at X {x:0.0}");
+
+            var r = new Rig(1, false, 1, x => x.Levels[0].Stage = c.Levels[0].Stage); var f = r.Body(); f.Invuln = 9999;
+            typeof(StageDirector).GetProperty("CameraX").SetValue(r.Sim.Stage, 61.6f);
+            f.Pos = f.PrevPos = new Vec3(61.6f, 0f, 3.0f); f.Ground = 0f;
+            for (var t = 0; t < 120; t++) r.Press(Btn.None, 0, 1);
+            Assert.AreEqual(5.2f, f.Pos.Z, 0.01f, "hero walked into the glue bottle");
+
+            // Walking right off the back edge of the lunchbox slides in front of the glue bottle instead of into it.
+            f.Pos = f.PrevPos = new Vec3(59.0f, 1.4f, 6.2f); f.Ground = 1.4f;
+            for (var t = 0; t < 90; t++) r.Press(Btn.None, 1, 1);
+            Assert.Greater(f.Pos.X, 61.5f);
+            Assert.LessOrEqual(f.Pos.Z, 5.25f);
         }
 
         [Test]

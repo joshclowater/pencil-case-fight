@@ -3,87 +3,121 @@
     {
       "kind": "ChalkTray",
       "x": -20,
-      "y": 3
+      "y": 3,
+      "zMin": 1.1,
+      "zMax": 4.3
     },
     {
       "kind": "Yardstick",
       "x": 26,
-      "y": 3
+      "y": 3,
+      "zMin": 1.1,
+      "zMax": 4.3
     },
     {
       "kind": "CubbyBench",
       "x": 33,
-      "y": 1.4
+      "y": 1.4,
+      "zMin": 0,
+      "zMax": 5.6
     },
     {
       "kind": "CubbyBench",
       "x": 50,
-      "y": 1.4
+      "y": 1.4,
+      "zMin": 0,
+      "zMax": 5.6
     },
     {
       "kind": "CubbyBench",
       "x": 52,
-      "y": 1.4
+      "y": 1.4,
+      "zMin": 1,
+      "zMax": 4.6
     },
     {
       "kind": "CubbyBench",
       "x": 57,
-      "y": 1.4
+      "y": 1.4,
+      "zMin": 1,
+      "zMax": 4.6
     },
     {
       "kind": "CubbyBench",
       "x": 58.5,
-      "y": 1.4
+      "y": 1.4,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "Crate",
       "x": 58.5,
-      "y": 2.4
+      "y": 2.4,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "Crate",
       "x": 62,
-      "y": 2.4
+      "y": 2.4,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "Locker",
       "x": 62,
-      "y": 3.4
+      "y": 3.4,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "Binder",
       "x": 98,
-      "y": 3.4
+      "y": 3.4,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "Linoleum",
       "x": 107,
-      "y": 0
+      "y": 0,
+      "zMin": 0,
+      "zMax": 6
     },
     {
       "kind": "Linoleum",
       "x": 136,
-      "y": 0
+      "y": 0,
+      "zMin": 0,
+      "zMax": 6
     },
     {
       "kind": "BenchStep",
       "x": 136,
-      "y": 1
+      "y": 1,
+      "zMin": 0,
+      "zMax": 6
     },
     {
       "kind": "BenchStep",
       "x": 139,
-      "y": 1
+      "y": 1,
+      "zMin": 0,
+      "zMax": 6
     },
     {
       "kind": "TrophyBench",
       "x": 139,
-      "y": 2
+      "y": 2,
+      "zMin": 0,
+      "zMax": 6
     },
     {
       "kind": "TrophyBench",
       "x": 180,
-      "y": 2
+      "y": 2,
+      "zMin": 0,
+      "zMax": 6
     }
   ],
   "blocks": [

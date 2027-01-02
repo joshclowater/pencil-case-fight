@@ -47,8 +47,9 @@ namespace PencilCase.Sim
             {
                 At(GroundKind.Desk, -20f, 2.0f), At(GroundKind.Notebook, 18f, 2.0f), At(GroundKind.Textbook, 23f, 3.2f),
                 At(GroundKind.Ruler, 39f, 3.2f), At(GroundKind.Rug, 46f, 0f, 0f, 6.2f),
-                // Squeezed between the craft bins.
-                At(GroundKind.Rug, 62f, 0f, 0f, 6.2f), At(GroundKind.Rug, 65f, 0f, 1.2f, 4.8f), At(GroundKind.Rug, 74f, 0f, 1.2f, 4.8f),
+                // Past the lunchboxes the path steps in front of the glue bottle, then squeezes between the craft bins.
+                At(GroundKind.Rug, 59.5f, 0f, 0f, 6.2f), At(GroundKind.Rug, 60.5f, 0f, 0f, 5.2f),
+                At(GroundKind.Rug, 62f, 0f, 0f, 5.2f), At(GroundKind.Rug, 65f, 0f, 1.2f, 4.8f), At(GroundKind.Rug, 74f, 0f, 1.2f, 4.8f),
                 // Two points at one X are a step: up the backpack and a stool to the window sill.
                 At(GroundKind.Rug, 77f, 0f), At(GroundKind.Backpack, 77f, 1.3f), At(GroundKind.Backpack, 81f, 1.3f), At(GroundKind.Backpack, 81f, 2.6f),
                 At(GroundKind.Backpack, 85f, 2.6f), At(GroundKind.Sill, 85f, 4.0f), At(GroundKind.Easel, 113f, 4.0f),

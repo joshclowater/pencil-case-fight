@@ -1672,10 +1672,20 @@ MonoBehaviour:
           ZMin: 0
           ZMax: 6.2
           Kind: 4
-        - X: 62
+        - X: 59.5
           Y: 0
           ZMin: 0
           ZMax: 6.2
+          Kind: 4
+        - X: 60.5
+          Y: 0
+          ZMin: 0
+          ZMax: 5.2
+          Kind: 4
+        - X: 62
+          Y: 0
+          ZMin: 0
+          ZMax: 5.2
           Kind: 4
         - X: 65
           Y: 0

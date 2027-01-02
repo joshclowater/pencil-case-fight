@@ -112,6 +112,41 @@ namespace PencilCase.PlayTests
             Assert.Greater(tried, 5);
         }
 
+        /// <summary>Decorative set props have no collision, so every one of them must stand outside the playable belt.</summary>
+        [UnityTest]
+        public IEnumerator SetPropsStayOutsideThePlayableBelt([Values(0, 1)] int level)
+        {
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Game");
+            yield return null;
+            var runner = UnityEngine.Object.FindFirstObjectByType<GameRunner>(); var sim = runner.Sim;
+            sim.Join(0, 0); sim.Begin();
+            if (level > 0) { runner.GoTo(level); sim = runner.Sim; }
+            yield return new WaitForSeconds(0.5f);
+            runner.enabled = false;
+            var ground = sim.Stage.Terrain;
+            var config = typeof(GameRunner).GetField("config", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(runner) as PencilCase.Game.Config.GameConfig;
+            Assert.IsNotNull(config);
+            var checkedAny = 0;
+            foreach (var p in config.art.diorama.Level(level).parts)
+            {
+                if (p.order != PencilCase.Game.Config.PartOrder.Set) continue;
+                checkedAny++;
+                var x = p.foot.x != 0f || p.foot.z != 0f ? p.foot.x : (p.x0 + p.x1) * 0.5f;
+                if (p.z > ground.Middle(x)) Assert.Greater(p.z, ground.ZMax(x) + 0.1f, $"{p.name} at X {x:0.0} stands inside the back of the belt");
+                else Assert.Less(p.z, ground.ZMin(x) - 0.1f, $"{p.name} at X {x:0.0} stands inside the front of the belt");
+            }
+            Assert.Greater(checkedAny, 10);
+            if (level == 0)
+            {
+                var belt = UnityEngine.Object.FindFirstObjectByType<BeltView>();
+                sim.Fighters.RemoveAll(f => !f.IsHero);
+                Stand(sim, sim.Slots[0].Body, 61.6f, ground.ZMax(61.6f), 1);
+                belt.LookAt = 61.6f;
+                for (var k = 0; k < 12; k++) { belt.Render(sim, 1f, true); yield return null; }
+                Pictures.Shot("glue-bottle");
+            }
+        }
+
         /// <summary>Everything of level 2 that flies, slides, rolls or spreads, caught on its way past, a magnet before and during its gust, what breaks, and the treasure.</summary>
         [UnityTest]
         public IEnumerator EverythingThatMovesInTheHallway()
