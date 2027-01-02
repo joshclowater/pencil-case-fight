@@ -157,7 +157,7 @@ namespace PencilCase.Game.Hud
             _age = 0f; _stamped = false; Stamps = Papers = 0;
             var names = _config.art.levelNames; var heading = names[Mathf.Min(sim.LevelIndex, names.Length - 1)];
             _top.GetComponent<Image>().sprite = heading; _top.sizeDelta = Size(heading, TopWide);
-            _shout.text = sim.Level.Won; _next.text = sim.IsLastLevel ? "to play again!" : "for level " + (sim.LevelIndex + 2) + "!";
+            _shout.text = sim.Level.Won; _next.text = "for the map!";
             for (var i = 0; i < _cards.Length; i++)
             {
                 var c = _cards[i]; var used = i < sim.Results.Count;

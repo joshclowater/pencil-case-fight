@@ -39,7 +39,7 @@ namespace PencilCase.Game.Hud
         private readonly Font _font;
         private readonly RectTransform _screen, _canvas, _board, _heading, _start, _startLine;
         private readonly Image _shade;
-        private readonly Text _keys;
+        private readonly Text _keys, _toStart;
         private readonly Panel[] _panels = new Panel[GameSim.MaxPlayers];
         private float _in, _startIn;
 
@@ -62,7 +62,7 @@ namespace PencilCase.Game.Hud
             _startLine = HudView.Rect(_start, "Line", Vector2.zero, Middle, size);
             Txt(_startLine, "Press", "Press", 50, new Vector2(-150, 0), Middle, new Vector2(160, 60), TextAnchor.MiddleRight, HudView.Ink);
             HudView.Img(_startLine, "A", _art.buttonA, Color.white, new Vector2(-28, 0), Middle, new Vector2(66, 66));
-            Txt(_startLine, "To start", "to start!", 50, new Vector2(132, 0), Middle, new Vector2(230, 60), TextAnchor.MiddleLeft, HudView.Ink);
+            _toStart = Txt(_startLine, "To start", "to start!", 50, new Vector2(132, 0), Middle, new Vector2(230, 60), TextAnchor.MiddleLeft, HudView.Ink);
             _keys = Txt(_start, "Keys", "", 24, new Vector2(0, -28), Middle, new Vector2(500, 26), TextAnchor.MiddleCenter, new Color(0.45f, 0.38f, 0.32f));
             _screen.gameObject.SetActive(false);
         }
@@ -187,6 +187,7 @@ namespace PencilCase.Game.Hud
             _start.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 5f) * 0.03f);
             _start.gameObject.SetActive(_startIn > 0f); // It would show under the board on tall screens.
             if (!go) return;
+            HudView.Write(_toStart, sim.MapNext ? "for the map!" : "to start!", 50);
             _keys.text = Keys(input);
             var alone = _keys.text == ""; // The second line is only for keyboards.
             _startLine.anchoredPosition = new Vector2(-18, alone ? 0f : 13f);
@@ -196,7 +197,7 @@ namespace PencilCase.Game.Hud
         /// <summary>1 is all the way off the screen, 0 in place.</summary>
         private static float Away(float shown) { var k = 1f - shown; return k * k; }
 
-        private static string Keys(InputHub input)
+        internal static string Keys(InputHub input)
         {
             bool left = false, right = false;
             for (var i = 0; i < GameSim.MaxPlayers; i++) { left |= input.Scheme(i) == InputHub.LeftScheme; right |= input.Scheme(i) == InputHub.RightScheme; }
@@ -256,7 +257,7 @@ namespace PencilCase.Game.Hud
 
             var left = scheme == InputHub.LeftScheme; var right = scheme == InputHub.RightScheme;
             Show(p.Choose, 20, left ? "Space" : right ? "." : null, "Select", !s.Ready && !s.Away);
-            Show(p.Undo, 230, left ? "H" : right ? "M" : null, s.Ready ? "Change" : "Leave", !s.Away);
+            Show(p.Undo, 230, left ? "H" : right ? "M" : null, s.Ready ? "Change" : sim.MapNext ? "Map" : "Leave", !s.Away);
         }
 
         /// <summary>One star is below the baseline, two are on it, three above. Every hero has strong and weak sides, never a best one.</summary>

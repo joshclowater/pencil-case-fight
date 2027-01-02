@@ -143,7 +143,7 @@ The grunts are waiting at the first fight, with a friend: its first wave is thre
 | **Joining during the cutscene** | Works as always, with the first hero nobody has chosen. That hero stays instead of running off, and gets its ring in part 8. |
 | **Pause** | Works, and stops picture and sound together. |
 | **Fewer than four players** | Heroes nobody plays nod too, then run off to the left while the camera pulls back. Anyone who joins later drops in as today. |
-| **"Play again" after the scores** | Back to choosing heroes, and then straight into the level. |
+| **Playing level 1 again from the map** | Straight into the level, without the cutscene. |
 | **Training room** | No cutscene. |
 
 **Flashing light:** exactly one flash, fading over about half a second, with no flicker. Part of the audience is small children, so this is a fixed rule and not a matter of taste.

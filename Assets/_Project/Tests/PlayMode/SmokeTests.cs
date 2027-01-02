@@ -23,6 +23,7 @@ namespace PencilCase.PlayTests
     public class SmokeTests
     {
         private readonly List<InputDevice> _devices = new List<InputDevice>();
+        private readonly List<InputDevice> _real = new List<InputDevice>();
         private GameRunner _runner;
         private GameSim Sim => _runner.Sim;
         /// <summary>In front of the name of every picture, so that the levels do not overwrite each other's.</summary>
@@ -34,6 +35,8 @@ namespace PencilCase.PlayTests
             // The test runner window may not have focus; virtual pads must work anyway.
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            // Whoever types on this computer meanwhile must not join the test.
+            foreach (var d in InputSystem.devices) if (d.native && d.enabled) { InputSystem.DisableDevice(d); _real.Add(d); }
             yield return SceneManager.LoadSceneAsync("Game", LoadSceneMode.Single);
             yield return null;
             _runner = UnityEngine.Object.FindFirstObjectByType<GameRunner>(); _prefix = "";
@@ -45,6 +48,8 @@ namespace PencilCase.PlayTests
         {
             foreach (var d in _devices) if (d.added) InputSystem.RemoveDevice(d);
             _devices.Clear();
+            foreach (var d in _real) if (d.added) InputSystem.EnableDevice(d);
+            _real.Clear();
             AudioListener.volume = 0f; // A recording that failed halfway must not leave the sound on.
             yield return null;
         }
@@ -393,8 +398,7 @@ namespace PencilCase.PlayTests
             var heroes = new[] { Sim.Slots[0].HeroIndex, Sim.Slots[1].HeroIndex };
             foreach (var p in pads) Send(p, Vector2.zero);
             yield return null; yield return null;
-            yield return Tap(pads[1], GamepadButton.South);
-            Assert.AreEqual(1, Sim.LevelIndex, "a button leads on to level 2"); Assert.AreEqual(GamePhase.Playing, Sim.Phase);
+            yield return OverTheMap(pads[1], 1);
             CollectionAssert.AreEqual(heroes, new[] { Sim.Slots[0].HeroIndex, Sim.Slots[1].HeroIndex });
             yield return new WaitForSeconds(1.6f);
             Assert.AreEqual(2, Sim.OccupiedCount); Assert.IsTrue(Sim.Slots[0].Standing && Sim.Slots[1].Standing);
@@ -422,8 +426,7 @@ namespace PencilCase.PlayTests
             CollectionAssert.IsSupersetOf(tunes, new[] { Tune.Stage, Tune.Boss, Tune.Victory });
             foreach (var p in pads) Send(p, Vector2.zero);
             yield return null; yield return null;
-            yield return Tap(pads[0], GamepadButton.South);
-            Assert.AreEqual(2, Sim.LevelIndex, "and on to level 3"); Assert.AreEqual(GamePhase.Playing, Sim.Phase);
+            yield return OverTheMap(pads[0], 2);
             yield return new WaitForSeconds(1.6f); Pictures.Shot("level3-0-start");
         }
 
@@ -445,8 +448,19 @@ namespace PencilCase.PlayTests
             foreach (var cue in new[] { Cue.Hiss, Cue.Squish, Cue.Cloche }) Assert.Greater(sound.Count(cue), 0, cue + " was never heard");
             foreach (var p in pads) Send(p, Vector2.zero);
             yield return null; yield return null;
-            yield return Tap(pads[0], GamepadButton.South);
-            Assert.AreEqual(0, Sim.LevelIndex, "after the last level it begins again"); Assert.AreEqual(GamePhase.Select, Sim.Phase, "with choosing heroes");
+            yield return OverTheMap(pads[0], 0); // F3 skipped the first two, so they are still to be won.
+        }
+
+        /// <summary>Any button after the scores, and A on the map once it has told its news. The map already looks at the next level.</summary>
+        private IEnumerator OverTheMap(Gamepad pad, int next)
+        {
+            yield return Tap(pad, GamepadButton.South);
+            Assert.AreEqual(GamePhase.Map, Sim.Phase); Assert.AreEqual(next, Sim.MapLevel);
+            yield return Until(() => Sim.CanPick, 8, "the map is ready");
+            yield return Tap(pad, GamepadButton.South);
+            Assert.IsTrue(Sim.MapPicked);
+            yield return Until(() => Sim.Phase == GamePhase.Playing, 4, "the level begins");
+            Assert.AreEqual(next, Sim.LevelIndex);
         }
 
         private IEnumerator PlayToTheEnd(Gamepad[] pads, HashSet<Tune> tunes, SoundView sound)

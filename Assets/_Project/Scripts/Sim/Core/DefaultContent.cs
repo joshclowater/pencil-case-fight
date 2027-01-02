@@ -21,9 +21,9 @@ namespace PencilCase.Sim
             Hazards = Hazards(),
             Levels = new[]
             {
-                new LevelDef { Name = "The Great Desk Escape", Won = "PENCIL CASE SAVED!", Stage = DeskStage(), Arenas = DeskArenas() },
-                new LevelDef { Name = "Hall Pass Havoc", Won = "HALL PASS SAVED!", Stage = HallStage(), Arenas = HallArenas() },
-                new LevelDef { Name = "Food Fight Frenzy", Won = "GOLDEN SPORK SAVED!", Dance = true, Stage = CafeteriaStage(), Arenas = CafeteriaArenas() }
+                new LevelDef { Name = "The Great Desk Escape", Place = "The Classroom", Goal = "Get the pencil case back!", MapX = -590f, MapY = 165f, Won = "PENCIL CASE SAVED!", Stage = DeskStage(), Arenas = DeskArenas() },
+                new LevelDef { Name = "Hall Pass Havoc", Place = "The Hallway", Goal = "Get the golden hall pass back!", MapX = -65f, MapY = 178f, Won = "HALL PASS SAVED!", Stage = HallStage(), Arenas = HallArenas() },
+                new LevelDef { Name = "Food Fight Frenzy", Place = "The Cafeteria", Goal = "Get the golden spork back!", MapX = 460f, MapY = 165f, Won = "GOLDEN SPORK SAVED!", Dance = true, Stage = CafeteriaStage(), Arenas = CafeteriaArenas() }
             }
         };
 
