@@ -466,6 +466,83 @@ def Tumble(n, rng):
     return squash(mix(n, *parts, (rolling, 0, 1)), 1.8)
 
 
+# ---- The cafeteria ----
+
+def bubble(low, high, seconds):
+    """One blip of something wet: a round note that closes upwards."""
+    m = at(seconds)
+    return sine(glide(low, high, m, 1.3), RATE) * hump(m, 0.35)
+
+
+@sound(0.35, top=6500, fade_out=0.06)
+def Bat(n, rng):
+    # A baseball bat that meets a meatball. First the wood, high and dry, then the weight of what it hit, and then it is gone.
+    wood = knock(n, (880, 0.018, 1), (1490, 0.013, 1), (2350, 0.008, 0.8), (410, 0.022, 0.5))
+    snap = hiss(at(0.03), rng, 1200, 5000) * decay(at(0.03), RATE, 0.003, 0.0004)
+    meat = thump(n, 330, 92, 0.038, 2.8) + 0.7 * hiss(n, rng, 220, 900) * decay(n, RATE, 0.016)
+    m = at(0.30)
+    away = glide(760, 2300, m, 0.75)
+    whistle = (sine(away, RATE) + 0.5 * breeze(away, rng, 0.3)) * path(m, (0, 0), (0.05, 0.9), (0.12, 1), (0.30, 0))
+    return squash(mix(n, (wood, 0, 1.5), (snap, 0, 3.2), (meat, at(0.004), 1), (whistle, at(0.05), 0.5)), 2.2)
+
+
+@sound(1.1, top=5500, fade_out=0.3)
+def Hiss(n, rng):
+    # Steam, heard again every few seconds, so it breathes in softly and has no edge. It darkens as the pressure drops.
+    air = breeze(path(n, (0, 1500), (0.14, 2900), (1.1, 1300)), rng, 0.75)
+    curl = 1 + 0.35 * hiss(n, rng, 3, 14)
+    return np.tanh(1.1 * air * curl) * path(n, (0, 0), (0.07, 0.55), (0.16, 1), (0.4, 0.62), (0.75, 0.22), (1.1, 0)) ** 1.15
+
+
+@sound(0.55, top=3800, fade_out=0.08)
+def Jiggle(n, rng):
+    # Boing is a steel spring. This one is jello: it starts with a wet slap, and the whole lump swings slowly and wide, with
+    # its mouth opening and closing as it does.
+    turn = sine(glide(11.5, 8, n), RATE)
+    f = path(n, (0, 128), (0.06, 236), (0.55, 196)) * (1 + 0.26 * turn * path(n, (0, 0.4), (0.08, 1), (0.55, 0.25)))
+    lump = np.tanh(1.3 * sing(f, (780 + 430 * turn, 260, 1), (1700 + 500 * turn, 300, 0.4), (230, 150, 0.38)))
+    slap = hiss(n, rng, 260, 1300) * decay(n, RATE, 0.013, 0.002) + thump(n, 250, 105, 0.022, 2)
+    parts = [(lump * decay(n, RATE, 0.15, 0.012), 0, 1), (slap, 0, 0.9)]
+    parts += [(bubble(f0, f0 * 1.8, 0.06), at(t), g) for t, f0, g in ((0.02, 420, 0.8), (0.13, 520, 0.6), (0.235, 470, 0.4))]
+    return squash(mix(n, *parts), 1.6)
+
+
+@sound(1.0, top=7000, fade_out=0.15)
+def Sizzle(n, rng):
+    # A ladle of grease lands, and then it fries. Every crackle is a tiny bubble that bursts, so no two are alike.
+    flop = thump(n, 215, 64, 0.06, 3) + 1.2 * breeze(glide(1100, 300, n, 0.5), rng, 0.8) * decay(n, RATE, 0.045, 0.002)
+    fry = hiss(n, rng, 2000, 5200) * (0.6 + 0.9 * np.maximum(0, hiss(n, rng, 18, 90)))
+    parts = [(flop, 0, 1), (fry * path(n, (0, 0), (0.07, 0.3), (0.2, 1), (0.5, 0.7), (1.0, 0)), 0, 0.85)]
+    for t in np.sort(0.06 + 0.86 * rng.random(70) ** 1.25):
+        m = at(0.012)
+        spit = hiss(m, rng, 1300, 5200) * decay(m, RATE, rng.uniform(0.0008, 0.0025), 0.0003)
+        parts.append((spit, at(t), rng.uniform(0.8, 3.2) * (1.1 - t)))
+    return squash(mix(n, *parts), 1.9)
+
+
+@sound(1.2, top=9000, fade_out=0.25)
+def Cloche(n, rng):
+    # "Ta-ting": the rim jumps off the plate, and then the dome rings. Each tone is two that are a hair apart, and the slow
+    # beat between them is the shimmer.
+    def dome(seconds, ring, f):
+        m = at(seconds)
+        tones = ((1, 1, 1), (1.53, 0.5, 0.3), (2.32, 0.85, 0.8), (3.85, 0.6, 0.65), (5.6, 0.35, 0.35))
+        return sum(g * (sine(f * k, RATE, m) + 0.7 * sine(f * k * 1.0045 + 2, RATE, m)) * decay(m, RATE, ring * r, 0.0008) for k, r, g in tones)
+    clink = hiss(at(0.02), rng, 2500, 7000) * decay(at(0.02), RATE, 0.002, 0.0004)
+    parts = [(dome(0.10, 0.018, 1046), 0, 0.6), (clink, 0, 0.8), (thump(at(0.1), 300, 170, 0.014), 0, 0.5),
+             (dome(1.1, 0.20, 1318), at(0.095), 0.8), (clink, at(0.095), 1)]
+    return mix(n, *parts)
+
+
+@sound(0.35, top=3200, fade_out=0.08)
+def Squish(n, rng):
+    # Splat is dry chalk with crumbs in it. This is a meatball: round, low, all sauce, and it lets go of the floor again.
+    wet = breeze(path(n, (0, 900), (0.06, 330), (0.16, 620), (0.35, 260)), rng, 0.6)
+    flop = thump(n, 235, 88, 0.030, 2.6) + 1.3 * wet * path(n, (0, 0), (0.004, 1), (0.07, 0.35), (0.13, 0.5), (0.3, 0))
+    parts = [(flop, 0, 1)] + [(bubble(f, f * 1.7, d), at(t), g) for t, f, d, g in ((0.045, 240, 0.06, 0.55), (0.10, 300, 0.07, 0.45), (0.175, 380, 0.05, 0.22))]
+    return squash(mix(n, *parts), 1.8)
+
+
 # ---- Moments ----
 
 def tune(n, notes, **kind):

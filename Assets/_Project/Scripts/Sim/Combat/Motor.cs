@@ -15,7 +15,7 @@ namespace PencilCase.Sim
         {
             f.PrevPos = f.Pos;
             if (f.Freeze > 0) return;
-            f.Bumped = false;
+            f.Bumped = f.BumpedAhead = false;
             var t = sim.Tuning;
             var wasAir = f.Airborne;
             if (wasAir && f.State != FighterState.Ultimate && !f.Flying)
@@ -45,7 +45,7 @@ namespace PencilCase.Sim
             if (dx != 0f)
             {
                 if (Open(f, f.Pos.X + dx, f.Pos.Z, sim) && Open(f, f.Pos.X + dx + Math.Sign(dx) * SkinX, f.Pos.Z, sim) &&
-                    !Hits(f, f.Pos.X + dx, Math.Sign(dx) * f.Girth, f.Pos.Z, sim)) f.Pos.X += dx; else f.Bumped = true;
+                    !Hits(f, f.Pos.X + dx, Math.Sign(dx) * f.Girth, f.Pos.Z, sim)) f.Pos.X += dx; else f.Bumped = f.BumpedAhead = true;
             }
             if (dz != 0f)
             {
@@ -106,21 +106,60 @@ namespace PencilCase.Sim
         /// </summary>
         private static void Blow(Fighter f, GameSim sim)
         {
-            if (sim.Stage.Fans.Length == 0 || f.Armored || f.Hurtling || f.State == FighterState.Block || f.State == FighterState.Dodge || f.State == FighterState.Launched || f.State == FighterState.Dead) return;
+            if (sim.Stage.Fans.Length == 0) return;
             foreach (var fan in sim.Stage.Fans)
             {
-                if (!sim.Stage.Blowing(fan) || !fan.Blows(f.Pos.X, f.Pos.Z) || f.Pos.Y > sim.Stage.Terrain.Base(f.Pos.X) + FanDef.Tall) continue;
+                if (fan.Kind == FanKind.Conveyor) Ride(f, fan, sim);
+                else if (fan.Kind == FanKind.Steam) Steam(f, fan, sim);
+            }
+            if (f.Armored || f.Hurtling || f.State == FighterState.Block || f.State == FighterState.Dodge || f.State == FighterState.Launched || f.State == FighterState.Dead) return;
+            foreach (var fan in sim.Stage.Fans)
+            {
+                if (fan.Underfoot || !sim.Stage.Blowing(fan) || !fan.Blows(f.Pos.X, f.Pos.Z) || f.Pos.Y > sim.Stage.Terrain.Base(f.Pos.X) + FanDef.Tall) continue;
                 var push = sim.Tuning.FanPush * fan.Force * Dt;
                 Carry(f, fan.WayX * push, fan.WayZ * push, sim);
             }
         }
 
+        /// <summary>
+        /// A conveyor belt carries everybody whose feet are on it, whatever they are doing. Not whoever is in the air or on top of
+        /// something, and nobody who is still walking on from outside. An enemy that attacks digs its heels in, so that it strikes
+        /// where the warning on the floor says.
+        /// </summary>
+        private static void Ride(Fighter f, FanDef belt, GameSim sim)
+        {
+            if (!f.IsHero && f.State == FighterState.Attack || f.Entering || !OnFloor(f, sim) || !belt.Blows(f.Pos.X, f.Pos.Z)) return;
+            if (f.BumpedAhead && f.Vel.X > 0f) return; // Leans against whatever is in the way. Slipping back from it all the time, an enemy would never hop over.
+            Carry(f, -sim.Tuning.BeltSpeed * belt.Force * Dt, 0f, sim);
+        }
+
+        /// <summary>A puff of steam lifts a hero who jumps into it, and moves whoever walks over it gently aside. A dive goes straight through.</summary>
+        private static void Steam(Fighter f, FanDef vent, GameSim sim)
+        {
+            if (!sim.Stage.Blowing(vent) || !vent.Blows(f.Pos.X, f.Pos.Z)) return;
+            var t = sim.Tuning;
+            if (OnFloor(f, sim))
+            {
+                if (f.Armored || f.Hurtling || f.State == FighterState.Block || f.State == FighterState.Dodge || f.State == FighterState.Dead) return;
+                float dx = f.Pos.X - vent.X, dz = f.Pos.Z - vent.Z; var far = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (far < 0.05f) { dx = -1f; dz = 0f; far = 1f; }
+                Carry(f, dx / far * t.SteamPush * Dt, dz / far * t.SteamPush * Dt, sim);
+                return;
+            }
+            if (!f.IsHero || !f.Airborne || f.Pos.Y > sim.Stage.Terrain.Base(f.Pos.X) + FanDef.SteamTall) return;
+            if (f.State != FighterState.Free && (f.State != FighterState.Attack || f.Move.Id == MoveId.Dive)) return;
+            if (f.Vel.Y < t.SteamRise) f.Vel.Y = Math.Min(t.SteamRise, f.Vel.Y + (t.Gravity + t.SteamLift) * vent.Force * Dt);
+        }
+
+        /// <summary>Feet on the floor itself, and not in the air or on top of something that stands there.</summary>
+        private static bool OnFloor(Fighter f, GameSim sim) => !f.Airborne && f.Pos.Y <= sim.Stage.Terrain.Base(f.Pos.X) + 0.05f;
+
         /// <summary>Moved by something else. Being blown against a wall is not walking into it, or charging enemies would knock themselves out.</summary>
         private static void Carry(Fighter f, float dx, float dz, GameSim sim)
         {
-            var bumped = f.Bumped;
+            bool bumped = f.Bumped, ahead = f.BumpedAhead;
             Slide(f, dx, dz, sim);
-            f.Bumped = bumped;
+            f.Bumped = bumped; f.BumpedAhead = ahead;
         }
 
         /// <summary>

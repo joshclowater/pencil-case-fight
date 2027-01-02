@@ -13,7 +13,7 @@ namespace PencilCase.Sim.Tests
         private static Rig On(params BlockDef[] blocks) => Rig.Empty(1, c => c.Levels[0].Stage = EnemyTests.Field(blocks));
 
         [Test]
-        public void TheLevelHasNoHolesAndNoStepTooHigh([Values(0, 1)] int level)
+        public void TheLevelHasNoHolesAndNoStepTooHigh([Values(0, 1, 2)] int level)
         {
             var c = DefaultContent.Create();
             Assert.IsNull(c.Validate());
@@ -83,7 +83,7 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
-        public void TheRampsInTheLevelCanBeWalkedUp([Values(0, 1)] int level)
+        public void TheRampsInTheLevelCanBeWalkedUp([Values(0, 1, 2)] int level)
         {
             var c = DefaultContent.Create(); var ramps = 0;
             foreach (var b in c.Levels[level].Stage.Blocks)
@@ -96,7 +96,7 @@ namespace PencilCase.Sim.Tests
                 for (var t = 0; t < 75 && (up > 0 ? f.Pos.X < b.X1 : f.Pos.X > b.X0); t++) r.Press(Btn.None, up);
                 Assert.AreEqual(Math.Max(b.Top0, b.Top1), f.Pos.Y, 0.01f, $"ramp at {b.X0}");
             }
-            Assert.AreEqual(3, ramps);
+            Assert.AreEqual(level == 2 ? 1 : 3, ramps);
         }
 
         [Test]
@@ -108,7 +108,7 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
-        public void EnemiesHopOverWhateverIsInTheirWay([Values(EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Captain, EnemyKind.Boss, EnemyKind.Swooper, EnemyKind.MagnetImp, EnemyKind.LockerTroll, EnemyKind.HallMonitor)] EnemyKind kind)
+        public void EnemiesHopOverWhateverIsInTheirWay([Values(EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Captain, EnemyKind.Boss, EnemyKind.Swooper, EnemyKind.MagnetImp, EnemyKind.LockerTroll, EnemyKind.HallMonitor, EnemyKind.TaterTot, EnemyKind.BaronBrainfreeze, EnemyKind.KingMegaMelt)] EnemyKind kind)
         {
             var r = On(Box(-1f, 0.5f, 0f, 5.5f, 1.4f)); r.Body().Invuln = 99999;
             var e = r.AddEnemy(kind, 6.5f); e.Cooldown = 0;
@@ -179,7 +179,7 @@ namespace PencilCase.Sim.Tests
         /// <summary>Wherever a hero stands still, on a wide ledge or a narrow pot, every enemy finds a way to hit it.</summary>
         [Test]
         public void NoLedgeIsASafePlaceToStand(
-            [Values(EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Dasher, EnemyKind.Captain, EnemyKind.Boss, EnemyKind.Swooper, EnemyKind.MagnetImp, EnemyKind.LockerTroll, EnemyKind.HallMonitor)] EnemyKind kind,
+            [Values(EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Dasher, EnemyKind.Captain, EnemyKind.Boss, EnemyKind.Swooper, EnemyKind.MagnetImp, EnemyKind.LockerTroll, EnemyKind.HallMonitor, EnemyKind.TaterTot, EnemyKind.BaronBrainfreeze, EnemyKind.KingMegaMelt)] EnemyKind kind,
             [Values(0.95f, 1.4f)] float height, [Values(false, true)] bool narrow, [Values(false, true)] bool heroUp, [Values(0f, 0.5f, 1f)] float across)
         {
             float x0 = narrow ? -0.6f : -4f, x1 = narrow ? 0.7f : 4f, z0 = narrow ? 1.6f : 4f, z1 = narrow ? 2.8f : 5.5f;
@@ -207,7 +207,7 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
-        public void EnemiesOnLedgesStandCloseEnoughForAnUppercut([Values(0, 1)] int level)
+        public void EnemiesOnLedgesStandCloseEnoughForAnUppercut([Values(0, 1, 2)] int level)
         {
             var c = DefaultContent.Create(); var checkedAny = false;
             foreach (var a in c.Levels[level].Arenas) foreach (var w in a.Waves) foreach (var g in w.Groups)
@@ -334,17 +334,17 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
-        public void AFanIsInSightDuringItsFightAndBlowsAcrossIt([Values(0, 1)] int level)
+        public void AFanIsInSightDuringItsFightAndBlowsAcrossIt([Values(0, 1, 2)] int level)
         {
             var c = DefaultContent.Create(); var t = c.Tuning; var stage = c.Levels[level].Stage;
-            // The first magnet of the hallway is there to be met before the fight.
-            var fans = Array.FindAll(stage.Fans, f => level == 0 || f.X > 75f); Assert.AreEqual(level == 0 ? 1 : 2, fans.Length);
+            // The first magnet of the hallway and the first steam vent of the cafeteria are there to be met before the fight. The belt is a whole zone.
+            var fans = Array.FindAll(stage.Fans, f => f.Kind != FanKind.Conveyor && (level == 0 || f.X > (level == 1 ? 75f : 80f))); Assert.AreEqual(level == 0 ? 1 : 2, fans.Length);
             var arena = Array.Find(c.Levels[level].Arenas, a => Array.TrueForAll(fans, f => Math.Abs(a.LockX - f.X) <= t.HalfWidth)); // That far back the picture is wider still, so all of it fits.
             Assert.IsNotNull(arena, "no fight is close enough to see it");
             var ground = new Terrain(stage, t.Depth); int windy = 0, all = 0;
             for (var x = arena.LockX - t.HalfWidth; x < arena.LockX + t.HalfWidth; x += 0.1f)
             for (var z = ground.ZMin(x); z < ground.ZMax(x); z += 0.1f) { all++; if (Array.Exists(fans, f => f.Blows(x, z))) windy++; }
-            Assert.That(windy / (float)all, Is.InRange(0.12f, 0.42f), "enough to matter, with plenty of room beside it");
+            Assert.That(windy / (float)all, Is.InRange(level == 2 ? 0.06f : 0.12f, 0.42f), "enough to matter, with plenty of room beside it");
         }
 
         [Test]

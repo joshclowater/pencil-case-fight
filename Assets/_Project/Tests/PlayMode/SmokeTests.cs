@@ -374,6 +374,29 @@ namespace PencilCase.PlayTests
             foreach (var p in pads) Send(p, Vector2.zero);
             yield return null; yield return null;
             yield return Tap(pads[0], GamepadButton.South);
+            Assert.AreEqual(2, Sim.LevelIndex, "and on to level 3"); Assert.AreEqual(GamePhase.Playing, Sim.Phase);
+            yield return new WaitForSeconds(1.6f); Pictures.Shot("level3-0-start");
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TwoPlayersCanFightThroughLevelThree()
+        {
+            var tunes = new HashSet<Tune>(); var sound = UnityEngine.Object.FindFirstObjectByType<SoundView>();
+            var k = Keys(); var pads = new[] { Pad(), Pad() }; yield return null;
+            foreach (var p in pads) yield return Tap(p, GamepadButton.South);
+            Sim.Begin(); yield return null;
+            yield return Tap(k, Key.F3); yield return Tap(k, Key.F3);
+            Assert.AreEqual(2, Sim.LevelIndex, "F3 twice"); Assert.AreEqual(2, Sim.OccupiedCount);
+            _prefix = "level3-"; _runner.Speed = 5f;
+            yield return PlayToTheEnd(pads, tunes, sound);
+            _runner.Speed = 1f;
+            yield return new WaitForSeconds(3.2f);
+            Pictures.Shot("level3-9-results");
+            CollectionAssert.IsSupersetOf(tunes, new[] { Tune.Stage, Tune.Boss, Tune.Victory });
+            foreach (var cue in new[] { Cue.Hiss, Cue.Squish, Cue.Cloche }) Assert.Greater(sound.Count(cue), 0, cue + " was never heard");
+            foreach (var p in pads) Send(p, Vector2.zero);
+            yield return null; yield return null;
+            yield return Tap(pads[0], GamepadButton.South);
             Assert.AreEqual(0, Sim.LevelIndex, "after the last level it begins again"); Assert.AreEqual(GamePhase.Select, Sim.Phase, "with choosing heroes");
         }
 

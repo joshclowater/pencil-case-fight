@@ -118,7 +118,7 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
-        public void NobodyPopsInFromOffScreen([Values(0, 1)] int level)
+        public void NobodyPopsInFromOffScreen([Values(0, 1, 2)] int level)
         {
             for (uint seed = 1; seed <= 3; seed++)
             {
@@ -159,6 +159,8 @@ namespace PencilCase.Sim.Tests
         [TestCase(EnemyKind.Boss, 1, 1.3f, true, TestName = "AChargeWarningGoesDownAndThenEndsAtTheCrash")]
         [TestCase(EnemyKind.HallMonitor, 0, 1.3f, TestName = "AClipboardChargeWarningGoesDownFromTheBooks")]
         [TestCase(EnemyKind.HallMonitor, 0, 0f, true, TestName = "AClipboardChargeWarningEndsAtWhatItWillCrashInto")]
+        [TestCase(EnemyKind.KingMegaMelt, 1, 1.3f, TestName = "ABunChargeWarningGoesDownFromTheTrays")]
+        [TestCase(EnemyKind.KingMegaMelt, 1, 0f, true, TestName = "ABunChargeWarningEndsAtWhatItWillCrashInto")]
         [TestCase(EnemyKind.MagnetImp, 0, 0f, TestName = "AnImpWarnsOfItsButtAndNotOfItsPull")]
         public void Warning(EnemyKind kind, int move, float height, bool wall = false)
         {

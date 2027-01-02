@@ -87,6 +87,27 @@ namespace PencilCase.Sim
             HitHero(v, h, away, t);
         }
 
+        /// <summary>
+        /// A meatball that came back. It is as big as anything a hero can do: no swing and no stubbornness holds against it, and the
+        /// biggest one even leaves a boss dizzy.
+        /// </summary>
+        public static void ByReturned(Hazard z, Fighter v, int away, GameSim sim)
+        {
+            var h = z.Def.Back; var t = sim.Tuning; var by = sim.Slots[z.By.Slot].Occupied ? z.By : null;
+            if (by != null) sim.CountHit(by);
+            sim.Emit(SimEventType.Hit, v, by, h.Damage);
+            sim.Hurt(v, by, h.Damage);
+            if (v.Armored)
+            {
+                if (v.Alive && z.Def.BackStun > 0) EnemyBrain.Stun(v, z.Def.BackStun, sim);
+                return;
+            }
+            if (v.Freeze == 0 && v.FreezeCooldown == 0) { v.Freeze = h.Hitstop; v.FreezeCooldown = t.VictimFreezeCooldown; }
+            v.Facing = -away;
+            if (v.State == FighterState.Dead) { v.Vel = new Vec3(away * Math.Max(5f, h.KnockX), 6f, 0); return; }
+            HitEnemy(v, h, away, 1f, sim);
+        }
+
         private static void Apply(in Pending p, GameSim sim)
         {
             Fighter a = p.From, v = p.To; var h = p.Hit; var t = sim.Tuning;

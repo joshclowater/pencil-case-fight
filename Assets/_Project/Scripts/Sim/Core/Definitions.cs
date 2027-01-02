@@ -10,17 +10,20 @@ namespace PencilCase.Sim
         None, Jab1, Jab2, Hook, Finisher, Launcher, Sweep, DashAttack, Air1, Air2, Air3, Dive,
         GruntSwing = 13, BruteSmash, BossSlam, BossCharge,
         HopperLeap, TosserThrow, DasherDash, CaptainSlam, CaptainSweep, BossInkSlam,
-        SwooperSwoop, ImpTug, WhistleSlam, WhistleBlast, SlipToss
+        SwooperSwoop, ImpTug, WhistleSlam, WhistleBlast, SlipToss,
+        SlingerFling, MeatballToss, MegaToss
     }
 
     /// <summary>Saved by number in GameConfig, so add new ones at the end.</summary>
-    public enum EnemyKind { Grunt, Brute, Boss, Dummy, Hopper, Tosser, Dasher, Captain, Swooper, MagnetImp, LockerTroll, HallMonitor }
+    public enum EnemyKind { Grunt, Brute, Boss, Dummy, Hopper, Tosser, Dasher, Captain, Swooper, MagnetImp, LockerTroll, HallMonitor,
+        TaterTot, SpaghettiSlinger, BaronBrainfreeze, KingMegaMelt }
 
     /// <summary>A captain is the big one halfway through a level. A boss waits at the end of it, and gets angry when it is half beaten.</summary>
     public enum EnemyRank { Minion, Captain, Boss }
 
     /// <summary>Things that fly, roll or spread across the stage and hurt heroes. Saved by number, so add new ones at the end.</summary>
-    public enum HazardKind { None, Chalk, PaperPlane, Marker, InkWave, FeltEraser, TennisBall, Apple, WhistleWave, DetentionSlip }
+    public enum HazardKind { None, Chalk, PaperPlane, Marker, InkWave, FeltEraser, TennisBall, Apple, WhistleWave, DetentionSlip,
+        Meatball, MegaMeatball, SizzleWave }
 
     /// <summary>How a hazard gets around: lobbed at a spot on the floor, straight along the path, or spreading as a ring.</summary>
     public enum HazardMotion { Lob, Straight, Ring }
@@ -92,6 +95,8 @@ namespace PencilCase.Sim
     public class EnemyDef
     {
         public EnemyKind Kind;
+        /// <summary>Whose way of fighting it has. The food of the cafeteria gets around like the paper of the classroom.</summary>
+        public EnemyKind Like => Kind == EnemyKind.TaterTot ? EnemyKind.Hopper : Kind == EnemyKind.SpaghettiSlinger ? EnemyKind.Tosser : Kind;
         public EnemyRank Rank;
         public float MaxHp = 40f, Speed = 2.5f;
         public Vec3 BodyHalf;
@@ -136,6 +141,11 @@ namespace PencilCase.Sim
         /// <summary>A hero's attack knocks it out of the air.</summary>
         public bool CanBeBatted;
         public HitDef Hit;
+        /// <summary>With any damage in here it is not knocked out of the air but flies back, and this is what it does to the enemy it hits.</summary>
+        public HitDef Back = new HitDef();
+        /// <summary>How long it leaves a captain or a boss dizzy when it comes back. 0 only hurts.</summary>
+        public int BackStun;
+        public bool FliesBack => CanBeBatted && Back != null && Back.Damage > 0f;
     }
 
     [Serializable]
@@ -188,13 +198,15 @@ namespace PencilCase.Sim
     }
 
     /// <summary>Saved by number, so add new ones at the end.</summary>
-    public enum GroundKind { Desk, Notebook, Textbook, Ruler, Rug, Backpack, Sill, Easel, ArtTable, BookStair, Sketchbook, ChalkTray, Yardstick, CubbyBench, Crate, Locker, Binder, Linoleum, BenchStep, TrophyBench }
+    public enum GroundKind { Desk, Notebook, Textbook, Ruler, Rug, Backpack, Sill, Easel, ArtTable, BookStair, Sketchbook, ChalkTray, Yardstick, CubbyBench, Crate, Locker, Binder, Linoleum, BenchStep, TrophyBench,
+        LunchBench, CheckeredTray, CafeteriaTable, MilkCrate, SteelCounter, TrayChute, Conveyor, TrayStair, MeatCounter }
 
     [Serializable] public class ZoneDef { public string Name; public float FromX; }
 
     /// <summary>What a block looks like. Saved by number, so add new ones at the end.</summary>
     public enum BlockKind { Eraser, Pencil, CrayonBox, Lunchbox, RulerRamp, ToyBlock, PlantPot, Paperclip, BookBridge, Palette, SketchbookTerrace, Dictionary,
-        ChalkStick, ChalkBox, PinBox, ClipboardRamp, NotebookPile, FlashCards, PlannerRamp, LockerShelf, FountainBasin, PaperCup, MilkCarton, Yearbooks }
+        ChalkStick, ChalkBox, PinBox, ClipboardRamp, NotebookPile, FlashCards, PlannerRamp, LockerShelf, FountainBasin, PaperCup, MilkCarton, Yearbooks,
+        JuiceBox, FoilSandwich, CrackerPack, NapkinRamp, TrayDeck, Ketchup, Mustard, SneezeGuard, PastelTrays, DishRack, SnackTray, CounterTrays }
 
     /// <summary>
     /// Something solid standing on the floor: heroes walk around it, jump over it or stand on it. Low ones are simply
@@ -212,23 +224,29 @@ namespace PencilCase.Sim
         /// <summary>A heart is hidden inside.</summary>
         public bool Heart;
         /// <summary>The boss runs into these, and when it gets angry a heart drops on top of one.</summary>
-        public bool IsBossStack => Kind == BlockKind.Dictionary || Kind == BlockKind.Yearbooks;
+        public bool IsBossStack => Kind == BlockKind.Dictionary || Kind == BlockKind.Yearbooks || Kind == BlockKind.CounterTrays;
     }
 
-    /// <summary>Glue slows walking down, Paint and Water are slippery. None of them hurts. Saved by number.</summary>
-    public enum SurfaceKind { Glue, Paint, Water }
+    /// <summary>Glue slows walking down, Paint, Water and Milk are slippery. None of them hurts. Saved by number.</summary>
+    public enum SurfaceKind { Glue, Paint, Water, Milk }
     [Serializable] public class SurfaceDef { public SurfaceKind Kind; public float X, Z, HalfX, HalfZ; }
 
-    /// <summary>A springy eraser that throws heroes into the air. Late ones only pop up once the boss gets angry.</summary>
-    [Serializable] public class PadDef { public float X, Z, Half = 0.75f, Speed = 12.5f; public bool Late; }
+    /// <summary>What a pad looks like. Saved by number.</summary>
+    public enum PadKind { Eraser, RedJello, LimeJello }
+    /// <summary>A springy eraser or a cube of jello that throws heroes into the air. Late ones only pop up once the boss gets angry.</summary>
+    [Serializable] public class PadDef { public PadKind Kind; public float X, Z, Half = 0.75f, Speed = 12.5f; public bool Late; }
 
-    /// <summary>Saved by number. The push of both is the same: see FanDef.</summary>
-    public enum FanKind { DeskFan, Magnet }
+    /// <summary>Saved by number. See FanDef.</summary>
+    public enum FanKind { DeskFan, Magnet, Steam, Conveyor }
 
     /// <summary>
     /// Something that stands at X and Z, behind the path, and moves heroes and enemies alike in gusts, but only those in front
     /// of it: its wind is a beam that gets a little wider on the way and ends after Reach. It never hurts. A desk fan blows at an
     /// angle across the path. A magnet looks straight out of the wall, and pushes away or, with a Force below 0, pulls in.
+    ///
+    /// Two more lie in the path itself. A steam vent puffs in the same rhythm: it lifts heroes who jump into it, and nudges
+    /// whoever walks over it aside. Mouth is how wide it is. A conveyor belt begins at X, is as long as Reach and never rests:
+    /// it carries everybody who stands on it to the left.
     /// </summary>
     [Serializable]
     public class FanDef
@@ -237,6 +255,8 @@ namespace PencilCase.Sim
         public const float Turn = 52f;
         /// <summary>Whoever jumps higher than this is above the wind.</summary>
         public const float Tall = 2.6f;
+        /// <summary>How high above the floor steam still lifts.</summary>
+        public const float SteamTall = 4f;
 
         public FanKind Kind;
         public float X, Z, Reach = 9f;
@@ -253,8 +273,13 @@ namespace PencilCase.Sim
 
         public float HalfWidthAt(float along) => Mouth + (Spread - Mouth) * along / Reach;
 
+        /// <summary>It lies in the path instead of standing behind it.</summary>
+        public bool Underfoot => Kind == FanKind.Steam || Kind == FanKind.Conveyor;
+
         public bool Blows(float x, float z)
         {
+            if (Kind == FanKind.Conveyor) return x >= X && x <= X + Reach;
+            if (Kind == FanKind.Steam) return (x - X) * (x - X) + (z - Z) * (z - Z) <= Mouth * Mouth;
             float wayX = WayX, wayZ = WayZ, dx = x - X, dz = z - Z, along = dx * wayX + dz * wayZ;
             return along >= 0f && along <= Reach && Math.Abs(dx * wayZ - dz * wayX) <= HalfWidthAt(along);
         }
@@ -279,6 +304,8 @@ namespace PencilCase.Sim
         public string Name = "";
         /// <summary>What the scores say once the boss is beaten and the treasure is back.</summary>
         public string Won = "";
+        /// <summary>The heroes dance when it is won.</summary>
+        public bool Dance;
         public StageDef Stage = new StageDef();
         public ArenaDef[] Arenas = new ArenaDef[0];
     }
@@ -369,6 +396,17 @@ namespace PencilCase.Sim
         public float FanPush = 4f;
         /// <summary>A gust blows for the first half of this.</summary>
         public int FanCycle = 150;
+        /// <summary>How fast a conveyor belt runs. Much slower than running, so that it is a moving walkway and not a wall.</summary>
+        public float BeltSpeed = 1.6f;
+        /// <summary>How hard steam lifts a hero in the air, beyond holding him up, and how fast he rises at most.</summary>
+        public float SteamLift = 30f, SteamRise = 7f;
+        /// <summary>How fast steam moves those who walk over it away from its middle.</summary>
+        public float SteamPush = 2.2f;
+        /// <summary>A meatball that is hit flies back this many times as fast as it came, and faster still along a conveyor belt.</summary>
+        public float BackSpeed = 1.6f, BackOnBelt = 1.3f;
+        /// <summary>What hitting one is worth for the blue bar, and how long both stand still at that moment.</summary>
+        public float BackMeter = 6f;
+        public int BackFreeze = 4;
         /// <summary>The boss gets angry at this share of its health.</summary>
         public float BossRageAt = 0.5f;
         public int BossRoarTicks = 70;
@@ -518,7 +556,8 @@ namespace PencilCase.Sim
             foreach (var f in stage.Fans)
             {
                 if (f.Reach <= 0f || f.Mouth <= 0f || f.Spread <= 0f || f.Force == 0f) return "The fan at X " + f.X + " has no wind.";
-                if (f.Z <= terrain.ZMax(f.X)) return "The fan at X " + f.X + " stands in the way. It belongs behind the path.";
+                if (!f.Underfoot && f.Z <= terrain.ZMax(f.X)) return "The fan at X " + f.X + " stands in the way. It belongs behind the path.";
+                if (f.Kind == FanKind.Steam && (f.Z < terrain.ZMin(f.X) || f.Z > terrain.ZMax(f.X))) return "The steam at X " + f.X + " is not on the path.";
             }
             return null;
         }

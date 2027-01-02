@@ -22,11 +22,12 @@ namespace PencilCase.Sim
             Levels = new[]
             {
                 new LevelDef { Name = "The Great Desk Escape", Won = "PENCIL CASE SAVED!", Stage = DeskStage(), Arenas = DeskArenas() },
-                new LevelDef { Name = "Hall Pass Havoc", Won = "HALL PASS SAVED!", Stage = HallStage(), Arenas = HallArenas() }
+                new LevelDef { Name = "Hall Pass Havoc", Won = "HALL PASS SAVED!", Stage = HallStage(), Arenas = HallArenas() },
+                new LevelDef { Name = "Food Fight Frenzy", Won = "GOLDEN SPORK SAVED!", Dance = true, Stage = CafeteriaStage(), Arenas = CafeteriaArenas() }
             }
         };
 
-        // ---- Level 1: The Great Desk Escape. Level 2 is in DefaultHallway.cs. ----
+        // ---- Level 1: The Great Desk Escape. Level 2 is in DefaultHallway.cs and level 3 in DefaultCafeteria.cs. ----
 
         /// <summary>
         /// A classroom, from left to right: down off the desk, through the cubby under it, up onto the window sill, down
@@ -260,6 +261,43 @@ namespace PencilCase.Sim
                         Hits = new[] { Tall(EnemyHit(50, 56, 2.4f, 0.9f, 14, 6f, true)) } },
                     new MoveDef { Id = MoveId.SlipToss, Duration = 78, Throws = HazardKind.DetentionSlip, ThrowOnly = true, ThrowCount = 2,
                         Hits = new[] { EnemyHit(44, 46, 0.6f, 0.3f, 6, 2f, false) } }
+                } },
+
+            // ---- From level 3 on ----
+            // A hopper that is quicker on its feet: it winds up for less time and tumbles in a flatter arc.
+            new EnemyDef { Kind = EnemyKind.TaterTot, MaxHp = 45, Speed = 3.9f, BodyHalf = new Vec3(0.42f, 0.8f, 0.32f), AttackRange = 4.6f,
+                CooldownMin = 60, CooldownMax = 115,
+                Moves = new[] { new MoveDef { Id = MoveId.HopperLeap, Duration = 98, CommitFrom = 12, LeapY = 9f,
+                    Hits = new[] { Around(24, 80, 0.6f, 0.6f, 0.45f, 9, 4f) } } } },
+            // Lobs meatballs, and every one of them can be sent right back.
+            new EnemyDef { Kind = EnemyKind.SpaghettiSlinger, MaxHp = 50, Speed = 2.4f, BodyHalf = new Vec3(0.45f, 0.85f, 0.3f), AttackRange = 8f,
+                CooldownMin = 110, CooldownMax = 170,
+                Moves = new[] { new MoveDef { Id = MoveId.SlingerFling, Duration = 66, Throws = HazardKind.Meatball, ThrowOnly = true,
+                    Hits = new[] { EnemyHit(38, 40, 0.6f, 0.3f, 8, 2f, false) } } } },
+            new EnemyDef { Kind = EnemyKind.BaronBrainfreeze, MaxHp = 360, Speed = 2.3f, BodyHalf = new Vec3(0.8f, 1.3f, 0.45f), Armored = true,
+                AttackRange = 2.5f, CooldownMin = 30, CooldownMax = 50, TiredTicks = 70, Rank = EnemyRank.Captain,
+                Rhythm = new[] { MoveId.CaptainSlam, MoveId.CaptainSweep },
+                Moves = new[]
+                {
+                    new MoveDef { Id = MoveId.CaptainSlam, Duration = 72, Hits = new[] { Tall(EnemyHit(52, 58, 3.0f, 0.75f, 20, 6f, true)) } },
+                    new MoveDef { Id = MoveId.CaptainSweep, Duration = 62, Hits = new[] { Low(EnemyHit(42, 49, 3.3f, 1.5f, 14, 5f, false)) } }
+                } },
+            new EnemyDef { Kind = EnemyKind.KingMegaMelt, MaxHp = 900, Speed = 2.7f, BodyHalf = new Vec3(1.05f, 1.5f, 0.5f), Armored = true,
+                AttackRange = 2.7f, CooldownMin = 20, CooldownMax = 40, TiredTicks = 60, BonkTicks = 180, Rank = EnemyRank.Boss,
+                Rhythm = new[] { MoveId.BossSlam, MoveId.BossCharge, MoveId.MeatballToss }, AngryRhythm = new[] { MoveId.BossInkSlam, MoveId.BossCharge, MoveId.MegaToss },
+                Moves = new[]
+                {
+                    new MoveDef { Id = MoveId.BossSlam, Duration = 72, Hits = new[] { Tall(EnemyHit(54, 60, 3.3f, 1.15f, 22, 6f, true)) } },
+                    new MoveDef { Id = MoveId.BossCharge, Duration = 104, LungeSpeed = 13.5f, LungeFrom = 58, LungeTo = 94,
+                        Hits = new[] { EnemyHit(58, 94, 1.4f, 0.5f, 20, 7f, true) } },
+                    // One after the other, so that both can be hit back.
+                    new MoveDef { Id = MoveId.MeatballToss, Duration = 92, Throws = HazardKind.Meatball, ThrowOnly = true, ThrowCount = 2, ThrowGap = 32,
+                        Hits = new[] { EnemyHit(40, 42, 0.6f, 0.3f, 8, 2f, false) } },
+                    // The plain slam with grease in it: a ring of it sizzles over the counter.
+                    new MoveDef { Id = MoveId.BossInkSlam, Duration = 76, Throws = HazardKind.SizzleWave,
+                        Hits = new[] { Tall(EnemyHit(56, 62, 3.3f, 1.15f, 22, 6f, true)) } },
+                    new MoveDef { Id = MoveId.MegaToss, Duration = 96, Throws = HazardKind.MegaMeatball, ThrowOnly = true,
+                        Hits = new[] { EnemyHit(56, 58, 0.6f, 0.3f, 16, 4f, false) } }
                 } }
         };
 
@@ -280,8 +318,17 @@ namespace PencilCase.Sim
             Straight(HazardKind.TennisBall, 0.55f, 0.45f, 0.55f, 6.5f, 300, 0.45f, 8, 4f),
             Straight(HazardKind.Apple, 0.4f, 0.5f, 0.6f, 5f, 330, 0.5f, 10, 5f),
             new HazardDef { Kind = HazardKind.WhistleWave, Motion = HazardMotion.Ring, Half = new Vec3(0.4f, 0.8f, 0f), Speed = 6.5f, Life = 95, Hit = Splash(12, 3f) },
-            Straight(HazardKind.DetentionSlip, 0.45f, 0.2f, 0.35f, 6f, 260, 0.8f, 6, 2.5f, true)
+            Straight(HazardKind.DetentionSlip, 0.45f, 0.2f, 0.35f, 6f, 260, 0.8f, 6, 2.5f, true),
+            // In the air for a little longer than chalk, and much easier to hit: as wide as half a hero.
+            new HazardDef { Kind = HazardKind.Meatball, Motion = HazardMotion.Lob, Half = new Vec3(0.7f, 0.7f, 0.7f), Life = 62, CanBeBatted = true, Hit = Splash(8, 2.5f),
+                Back = Smack(28, 7f, 7f) },
+            new HazardDef { Kind = HazardKind.MegaMeatball, Motion = HazardMotion.Lob, Half = new Vec3(1.3f, 1.3f, 1.5f), Life = 84, CanBeBatted = true, Hit = Splash(16, 4f),
+                Back = Smack(65, 9f, 9f), BackStun = 180 },
+            new HazardDef { Kind = HazardKind.SizzleWave, Motion = HazardMotion.Ring, Half = new Vec3(0.4f, 0.8f, 0f), Speed = 6.5f, Life = 95, Hit = Splash(12, 3f) }
         };
+
+        /// <summary>What something does that was hit back.</summary>
+        private static HitDef Smack(float dmg, float knock, float launch) => new HitDef { From = 0, To = 1, Damage = dmg, KnockX = knock, LaunchY = launch, Hitstop = 7, Hitstun = 24 };
 
         private static HazardDef Straight(HazardKind kind, float halfX, float halfY, float halfZ, float speed, int life, float height, float dmg, float knock, bool paper = false) =>
             new HazardDef { Kind = kind, Motion = HazardMotion.Straight, Half = new Vec3(halfX, halfY, halfZ), Speed = speed, Life = life, Height = height, CanBeBatted = paper, Hit = Splash(dmg, knock) };

@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e24da33eb16cb4238a0006708067d003, type: 3}
+  m_Name: TaterTot
+  m_EditorClassIdentifier: PencilCase.Game::PencilCase.Game.Config.PuppetRig
+  texture: {fileID: 2800000, guid: a529e30a43d00452e86004d73b855a16, type: 3}
+  blink: {fileID: 2800000, guid: 81bbc1335cc4240dc8c099ec176596d9, type: 3}
+  artFacesLeft: 1
+  artHeight: 1.75
+  lift: 0
+  shift: 0
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  style: 1
+  bones: []
+  limbs: []
+  parts:
+  - name: Hand
+    texture: {fileID: 2800000, guid: ea54ce7286c4e47e7a9be5c3a428ab5b, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Hand
+      role: 11
+      parent: -1
+      pivot: {x: 486, y: 345}
+      area:
+      - {x: 470, y: 275}
+      - {x: 680, y: 275}
+      - {x: 680, y: 515}
+      - {x: 470, y: 515}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Arm
+    texture: {fileID: 2800000, guid: e127dde57564841a4b2f845c4852eda3, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Arm
+      role: 12
+      parent: -1
+      pivot: {x: 192, y: 312}
+      area:
+      - {x: 10, y: 245}
+      - {x: 230, y: 245}
+      - {x: 230, y: 455}
+      - {x: 10, y: 455}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Leg A
+    texture: {fileID: 2800000, guid: 3fa7b3597d0944a6a87af1c95c173243, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Leg A
+      role: 0
+      parent: -1
+      pivot: {x: 239, y: 517}
+      area:
+      - {x: 115, y: 445}
+      - {x: 280, y: 445}
+      - {x: 280, y: 680}
+      - {x: 115, y: 680}
+      soft: 1
+      phase: 0
+      gain: 1
+  - name: Leg B
+    texture: {fileID: 2800000, guid: 4c150db8881dd4765b53b9a6f882171e, type: 3}
+    striking: {fileID: 0}
+    behind: 1
+    weapon: 0
+    off: 0
+    line: []
+    hub: {x: 0, y: 0}
+    bones:
+    - name: Leg B
+      role: 0
+      parent: -1
+      pivot: {x: 447, y: 517}
+      area:
+      - {x: 380, y: 445}
+      - {x: 535, y: 445}
+      - {x: 535, y: 680}
+      - {x: 380, y: 680}
+      soft: 1
+      phase: 0.5
+      gain: 1
+  attackStyle: 0
+  swing: {fileID: 0}
+  swingInFront: 0
+  swingAhead: 0.25
+  thrust: {fileID: 0}
+  sparks: []
+  headStrike: 24
+  limbStrike: 45
+  tailStrike: 40
+  legSwing: 30

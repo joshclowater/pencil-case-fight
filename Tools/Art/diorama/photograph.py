@@ -3,7 +3,7 @@
 
     python3 Tools/Art/diorama/photograph.py                 everything
     python3 Tools/Art/diorama/photograph.py Desk Block03    only parts whose names start like this, or "SunMap"
-    python3 Tools/Art/diorama/photograph.py --level 2       the same for level 2, with or without names
+    python3 Tools/Art/diorama/photograph.py --level 2       the same for level 2 or 3, with or without names
 
 Blender's graphics code sometimes crashes while it starts up, or hands back a picture that is nearly black. Neither is worth
 anybody's attention: whatever is missing or looks wrong is simply taken again, up to four times. Two Blenders share the work,

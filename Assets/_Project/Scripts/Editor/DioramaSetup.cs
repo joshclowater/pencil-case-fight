@@ -76,7 +76,8 @@ namespace PencilCase.EditorTools
                 bool bumps = imp.textureType == TextureImporterType.NormalMap || Path.GetFileNameWithoutExtension(path).EndsWith("Normal"), wall = path.Contains("/Backdrops/") || path.Contains("/Level"), clear = path.EndsWith(".png");
                 var type = bumps ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 const TextureWrapMode wrap = TextureWrapMode.Clamp;
-                var size = wall ? 4096 : bumps ? 1024 : 2048;
+                imp.GetSourceTextureWidthAndHeight(out var wide, out var high);
+                var size = wall ? Mathf.Max(wide, high) > 4096 ? 8192 : 4096 : bumps ? 1024 : 2048; // A long thing has the pictures of both its sides next to its own.
                 // Pictures with smaller copies are only compressed when their sides are powers of two. Photographs are shown at the size they were taken.
                 var fit = wall ? TextureImporterNPOTScale.None : TextureImporterNPOTScale.ToNearest;
                 imp.textureType = type; imp.wrapMode = wrap; imp.anisoLevel = 1; imp.maxTextureSize = size; imp.mipmapEnabled = !wall; imp.npotScale = fit;
@@ -123,12 +124,14 @@ namespace PencilCase.EditorTools
         /// Where the photographs of each level are, and its far walls, one per zone, with where they begin and how far away they stand. Then what
         /// was stolen, how big it is, and where the boss runs past with it.
         /// </summary>
-        private static readonly (string folder, string rules, string[] walls, float[] from, float[] away, string treasure, Vector2 size, float cameo)[] Levels =
+        private static readonly (string folder, string rules, string[] walls, float[] from, float[] away, float[] floor, string treasure, Vector2 size, float cameo)[] Levels =
         {
             // Behind the desk is the whole room. Everywhere else a shelf or a wall stands right behind the path.
-            ("Level", "level.json", new[] { "Desk", "Cubby", "Sill", "ArtTable", "Throne" }, new float[0], new[] { 8f, 0f, 0f, 0f, 0f }, "PencilCase", new Vector2(4.2f, 1.28f), 121f),
+            ("Level", "level.json", new[] { "Desk", "Cubby", "Sill", "ArtTable", "Throne" }, new float[0], new[] { 8f, 0f, 0f, 0f, 0f }, new float[0], "PencilCase", new Vector2(4.2f, 1.28f), 121f),
             // The first wall is seen through the door of the classroom. It runs on until the corner of the hallway hides the next one. The one behind the water fountain begins early, behind the last locker.
-            ("Level2", "level2.json", new[] { "Tray", "Hooks", "Lockers", "Fountain", "Trophy" }, new[] { -20f, 31.5f, 62f, 96f, 139f }, new[] { 6f, 0f, 0f, 0f, 0f }, "HallPass", new Vector2(2.3f, 1.3f), 109.5f)
+            ("Level2", "level2.json", new[] { "Tray", "Hooks", "Lockers", "Fountain", "Trophy" }, new[] { -20f, 31.5f, 62f, 96f, 139f }, new[] { 6f, 0f, 0f, 0f, 0f }, new float[0], "HallPass", new Vector2(2.3f, 1.3f), 109.5f),
+            // The first two are one long room, so they stand on the same floor although the path climbs in front of them. The last one hangs a little lower, or the players' cards would hide what is written on it. The one of the dish return is hidden behind real tiles.
+            ("Level3", "level3.json", new[] { "Bench", "Table", "Serving", "Belt", "Counter" }, new[] { -20f, 30f, 68f, 108f, 144f }, new[] { 8f, 8f, 3f, 4f, 9f }, new[] { 1.2f, 1.2f, 3.4f, 0.8f, 0.9f }, "Spork", new Vector2(3.2f, 0.8f), 111.5f)
         };
 
         /// <summary>Fills only empty slots, so models and pictures you have swapped in yourself are kept.</summary>
@@ -151,6 +154,7 @@ namespace PencilCase.EditorTools
                 for (var i = 0; i < walls.Length; i++) if (l.backdrops[i] == null) l.backdrops[i] = Load<Texture2D>("Backdrops/" + walls[i] + ".jpg", notes);
                 if (l.wallFrom == null || l.wallFrom.Length == 0) l.wallFrom = (float[])Levels[n].from.Clone();
                 if (l.wallAway == null || l.wallAway.Length == 0) l.wallAway = (float[])Levels[n].away.Clone();
+                if (l.wallFloor == null || l.wallFloor.Length == 0) l.wallFloor = (float[])Levels[n].floor.Clone();
                 if (string.IsNullOrEmpty(l.treasure)) { l.treasure = Levels[n].treasure; l.treasureSize = Levels[n].size; l.cameoAt = Levels[n].cameo; }
                 ReadLevel(l, Levels[n].folder, notes);
             }

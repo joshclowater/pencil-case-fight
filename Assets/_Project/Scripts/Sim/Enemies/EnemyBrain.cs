@@ -136,6 +136,15 @@ namespace PencilCase.Sim
             sim.Emit(SimEventType.Bonked, f, null, 0);
         }
 
+        /// <summary>Knocked silly by something big. Not in the middle of a roar, and it does not start over while it is dizzy already.</summary>
+        public static void Stun(Fighter f, int ticks, GameSim sim)
+        {
+            if (f.State == FighterState.Roar || f.State == FighterState.Tired && f.Dizzy) return;
+            Rest(f, ticks, true);
+            f.Vel = new Vec3(0f, f.Vel.Y, 0f);
+            sim.Emit(SimEventType.Bonked, f, null, 0);
+        }
+
         private static void Begin(Fighter f, MoveDef move, float dx, GameSim sim)
         {
             if (Side(dx) != 0) f.Facing = Side(dx); // Always swings at the hero, even one dancing around it.
@@ -183,11 +192,11 @@ namespace PencilCase.Sim
 
             if (f.Armored) { BossThink(f, target, dx, dz, settled, t, sim); return; }
             if (f.Def.Hover > 0f) { SwooperThink(f, target, dx, dz, f.Cooldown <= 0 && Attackers(sim) < Cap(sim), sim); return; }
-            if (f.Def.Kind == EnemyKind.Tosser) { TosserThink(f, dx, settled, sim); return; }
+            if (f.Def.Like == EnemyKind.Tosser) { TosserThink(f, dx, settled, sim); return; }
 
             var mayAttack = f.Cooldown <= 0 && Attackers(sim) < Cap(sim);
             if (f.BrainTicks % 90 == 1) f.WanderZ = sim.Random.Range(-1.2f, 1.2f);
-            switch (f.Def.Kind)
+            switch (f.Def.Like)
             {
                 case EnemyKind.Hopper: HopperThink(f, target, dx, dz, mayAttack && settled, sim); return;
                 case EnemyKind.Dasher: DasherThink(f, target, dx, dz, mayAttack, settled && near, sim); return;

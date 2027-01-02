@@ -104,7 +104,7 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test, Parallelizable(ParallelScope.Children)]
-        public void AFullRunCanBeFinished([Values(0, 1)] int level, [Values(1, 2, 3, 4)] int players)
+        public void AFullRunCanBeFinished([Values(0, 1, 2)] int level, [Values(1, 2, 3, 4)] int players)
         {
             for (uint seed = 1; seed <= 5; seed++)
             {
@@ -119,7 +119,7 @@ namespace PencilCase.Sim.Tests
 
         /// <summary>The soft-lock hunter: players join, leave, lose controllers and pause at random.</summary>
         [Test, Parallelizable(ParallelScope.Children)]
-        public void ChaosNeverLocksUpTheGame([Values(0, 1)] int level, [Values(1u, 2u, 3u, 4u)] uint batch)
+        public void ChaosNeverLocksUpTheGame([Values(0, 1, 2)] int level, [Values(1u, 2u, 3u, 4u)] uint batch)
         {
             for (var n = 0u; n < (level == 0 ? 8 : 6); n++)
             {

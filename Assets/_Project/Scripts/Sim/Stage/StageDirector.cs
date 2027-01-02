@@ -27,8 +27,8 @@ namespace PencilCase.Sim
         /// <summary>True once the second half of the boss fight has begun.</summary>
         public bool BossAngry { get; private set; }
         public bool PadIsUp(PadDef pad) => !pad.Late || BossAngry;
-        /// <summary>It blows for the first half of its cycle and then rests.</summary>
-        public bool Blowing(FanDef fan) => CycleOf(fan) < _sim.Tuning.FanCycle / 2;
+        /// <summary>It blows for the first half of its cycle and then rests. A conveyor belt never does.</summary>
+        public bool Blowing(FanDef fan) => fan.Kind == FanKind.Conveyor || CycleOf(fan) < _sim.Tuning.FanCycle / 2;
         /// <summary>Ticks until its next gust begins, or 0 during one. For warning players.</summary>
         public int UntilGust(FanDef fan) => Blowing(fan) ? 0 : Math.Max(1, _sim.Tuning.FanCycle) - CycleOf(fan);
         private int CycleOf(FanDef fan) { var all = Math.Max(1, _sim.Tuning.FanCycle); return ((_clock - fan.Late) % all + all) % all; }
@@ -284,7 +284,7 @@ namespace PencilCase.Sim
         }
 
         private static readonly EnemyKind[] Sparring = { EnemyKind.Grunt, EnemyKind.Brute, EnemyKind.Hopper, EnemyKind.Tosser, EnemyKind.Dasher, EnemyKind.Captain,
-            EnemyKind.Swooper, EnemyKind.MagnetImp, EnemyKind.LockerTroll };
+            EnemyKind.Swooper, EnemyKind.MagnetImp, EnemyKind.LockerTroll, EnemyKind.TaterTot, EnemyKind.SpaghettiSlinger, EnemyKind.BaronBrainfreeze };
         private int _partner;
 
         /// <summary>Three punchbags and one real enemy, for judging feel without playing the stage.</summary>

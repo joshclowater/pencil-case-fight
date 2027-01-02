@@ -41,10 +41,10 @@ namespace PencilCase.Game.Views
 
         private sealed class PadArt { public PadDef Def; public Prop Body; public SpriteRenderer Shade; public Vector3 Foot; public float Rise, Boing; }
 
-        /// <summary>A desk fan has blades and blows scraps of paper. A magnet has arcs on the floor and a few on itself.</summary>
+        /// <summary>A desk fan has blades and blows scraps of paper. A magnet has arcs on the floor and a few on itself. Steam is nothing but puffs, and a conveyor belt is a row of tiles.</summary>
         private sealed class FanArt
         {
-            public FanDef Def; public Prop Body, Blades; public Vector3 Foot;
+            public FanDef Def; public Prop Body, Blades; public Prop[] Tiles; public Vector3 Foot;
             public SpriteRenderer[] Bits; public Sheet[] Arcs; public float Blow, Turn, Wind;
         }
 
@@ -62,6 +62,9 @@ namespace PencilCase.Game.Views
         /// <summary>Mostly milk, and scraps of the blue and white carton.</summary>
         private static readonly Stuffing Milk = new Stuffing("BrokenMilk", Color.white, new Color(0.97f, 0.97f, 0.93f), new Color(0.24f, 0.46f, 0.80f), Color.white);
 
+        private static readonly Stuffing Crackers = new Stuffing("BrokenCrackers", new Color(0.93f, 0.66f, 0.28f), new Color(0.98f, 0.80f, 0.45f), new Color(0.85f, 0.24f, 0.18f), new Color(0.88f, 0.57f, 0.22f));
+        private static readonly Stuffing Snack = new Stuffing("BrokenSnack", new Color(1f, 0.79f, 0.27f), new Color(0.55f, 0.72f, 0.36f), new Color(0.93f, 0.74f, 0.47f), new Color(0.66f, 0.83f, 0.74f), new Color(0.50f, 0.25f, 0.45f));
+
         private static Stuffing Inside(BlockKind kind)
         {
             switch (kind)
@@ -69,6 +72,8 @@ namespace PencilCase.Game.Views
                 case BlockKind.ChalkBox: return Chalks;
                 case BlockKind.FlashCards: return Cards;
                 case BlockKind.MilkCarton: return Milk;
+                case BlockKind.CrackerPack: return Crackers;
+                case BlockKind.SnackTray: return Snack;
                 default: return Crayon;
             }
         }
@@ -77,8 +82,13 @@ namespace PencilCase.Game.Views
         private static readonly Vector3 FanHub = new Vector3(0f, 2.98f, -0.17f);
         /// <summary>How many rings a magnet has on their way at once, and how many fainter ones follow each, so that even a still picture shows which way they go.</summary>
         private const int MagnetRings = 6, Echoes = 3;
-        /// <summary>A magnet warns this many ticks before its gust.</summary>
+        /// <summary>A magnet and a steam vent warn this many ticks before their gust.</summary>
         private const float MagnetWarns = 40f;
+        private const int SteamPuffs = 16;
+        /// <summary>How long one piece of the belt is, in units. The same as in cafe_belt.py.</summary>
+        private const float BeltTile = 6f;
+        /// <summary>The lid is off for this long before the treasure jumps out.</summary>
+        private const float LidFirst = 0.22f;
 
         private ArtSet _art;
         private DioramaSet _set;
@@ -93,7 +103,7 @@ namespace PencilCase.Game.Views
         private readonly List<BlockArt> _blocks = new List<BlockArt>();
         private readonly List<PadArt> _pads = new List<PadArt>();
         private readonly List<FanArt> _fans = new List<FanArt>();
-        private Prop _treasure;
+        private Prop _treasure, _lid;
         private SpriteRenderer _treasureShade;
         private Vector3 _stand;
         private float _treasureFall, _shelf;
@@ -125,7 +135,13 @@ namespace PencilCase.Game.Views
             foreach (var b in _blocks) if (Near(b.Foot.x, b.Width, cameraX)) RenderBlock(b, sim, dt);
             for (var i = 0; i < _pads.Count; i++) if (Near(_pads[i].Foot.x, 2f, cameraX)) RenderPad(_pads[i], i, sim, dt);
             foreach (var f in _fans)
-                if (Near(f.Foot.x, 10f, cameraX)) { if (f.Def.Kind == FanKind.Magnet) RenderMagnet(f, sim, dt); else RenderFan(f, sim, dt); }
+                switch (f.Def.Kind)
+                {
+                    case FanKind.Conveyor: if (Near(f.Foot.x, f.Def.Reach + BeltTile, cameraX)) RenderConveyor(f, sim, cameraX, dt); break;
+                    case FanKind.Steam: if (Near(f.Foot.x, 4f, cameraX)) RenderSteam(f, sim, dt); break;
+                    case FanKind.Magnet: if (Near(f.Foot.x, 10f, cameraX)) RenderMagnet(f, sim, dt); break;
+                    default: if (Near(f.Foot.x, 10f, cameraX)) RenderFan(f, sim, dt); break;
+                }
             if (Near(_stand.x, 4f, cameraX)) RenderTreasure(dt);
         }
 
@@ -176,11 +192,18 @@ namespace PencilCase.Game.Views
             foreach (var b in _shown.Blocks) _blocks.Add(MakeBlock(b));
             foreach (var p in sim.Stage.Pads)
             {
-                var foot = new Vector3(p.X, _shown.Base(p.X), p.Z); var part = Part("Spring", p.X - 1f, p.X + 1f);
-                var body = Loose(part, "Spring", ViewMap.BlockOrder(p.Z + p.Half)); body.Floor = foot.y;
+                var foot = new Vector3(p.X, _shown.Base(p.X), p.Z); var name = p.Kind == PadKind.RedJello ? "JelloRed" : p.Kind == PadKind.LimeJello ? "JelloLime" : "Spring"; var part = Part(name, p.X - 1f, p.X + 1f);
+                var body = Loose(part, name, ViewMap.BlockOrder(p.Z + p.Half)); body.Floor = foot.y;
                 _pads.Add(new PadArt { Def = p, Body = body, Shade = Shadow(part, foot, 1.7f, 1.2f), Foot = foot, Rise = sim.Stage.PadIsUp(p) ? 1f : 0f });
             }
-            foreach (var f in sim.Stage.Fans) _fans.Add(f.Kind == FanKind.Magnet ? MakeMagnet(f, Part("Magnet", f.X - f.Spread, f.X + f.Spread)) : MakeFan(f, Part("Fan", f.X - f.Reach, f.X + 1.5f)));
+            foreach (var f in sim.Stage.Fans)
+                switch (f.Kind)
+                {
+                    case FanKind.Magnet: _fans.Add(MakeMagnet(f, Part("Magnet", f.X - f.Spread, f.X + f.Spread))); break;
+                    case FanKind.Steam: _fans.Add(MakeSteam(f, Part("Steam", f.X - 2f, f.X + 2f))); break;
+                    case FanKind.Conveyor: _fans.Add(MakeConveyor(f, Part("Conveyor", f.X - BeltTile, f.X + f.Reach + BeltTile))); break;
+                    default: _fans.Add(MakeFan(f, Part("Fan", f.X - f.Reach, f.X + 1.5f))); break;
+                }
             BuildTreasure(sim.Level);
         }
 
@@ -211,7 +234,7 @@ namespace PencilCase.Game.Views
             var zones = def.Zones == null || def.Zones.Length == 0 ? OneZone : def.Zones; var last = def.Ground[def.Ground.Length - 1].X;
             float From(int i) => i >= zones.Length ? last : _look.wallFrom != null && i < _look.wallFrom.Length ? _look.wallFrom[i] : zones[i].FromX;
             // Each stands on the floor of its zone, which may still be climbing or falling where it begins.
-            float Floor(int i) => _shown.Base((From(i) + From(i + 1)) * 0.5f);
+            float Floor(int i) => _look.wallFloor != null && i < _look.wallFloor.Length ? _look.wallFloor[i] : _shown.Base((From(i) + From(i + 1)) * 0.5f);
             // From the lens: a wall on a lower floor is farther away.
             float Depth(int i) => (_look.wallAway != null && i < _look.wallAway.Length ? _look.wallAway[i] : 0f) - Floor(i) * ViewMap.DepthOnScreen;
             for (var i = 0; i < zones.Length; i++)
@@ -306,13 +329,35 @@ namespace PencilCase.Game.Views
             return f;
         }
 
+        /// <summary>The grate is in the photograph of the floor. Only the steam is added.</summary>
+        private FanArt MakeSteam(FanDef def, Transform part)
+        {
+            var f = new FanArt { Def = def, Foot = new Vector3(def.X, _shown.Base(def.X), def.Z), Bits = new SpriteRenderer[SteamPuffs] }; var picture = StandIn.Needed(_art.steamPuff, "SteamPuff") ? _art.puff : _art.steamPuff;
+            for (var i = 0; i < f.Bits.Length; i++) { f.Bits[i] = Draw.Sprite(part, "Steam", picture, _art.cutout, 0, Color.clear); f.Bits[i].sharedMaterial = Effects.Behind(_art.cutout); }
+            return f;
+        }
+
+        /// <summary>Copies of one photographed piece of the belt, which fit each other. Their ends go under the chute and the stairs.</summary>
+        private FanArt MakeConveyor(FanDef def, Transform part)
+        {
+            var low = _shown.Base(def.X + def.Reach * 0.5f); var f = new FanArt { Def = def, Foot = new Vector3(def.X + def.Reach * 0.5f, low, 0f), Tiles = new Prop[Mathf.CeilToInt(def.Reach / BeltTile) + 2] };
+            var tile = _set.Find(_level, "BeltTile") ?? new LevelPart { name = "BeltTile", size = new Vector3(BeltTile * 0.98f, 0.02f, 6f) };
+            var floor = new LevelPart { name = tile.name, order = PartOrder.Ground, model = tile.model, photo = tile.photo, size = tile.size, foot = new Vector3(tile.foot.x, low, tile.foot.z) };
+            for (var i = 0; i < f.Tiles.Length; i++) { f.Tiles[i] = new Prop(part, _set, floor, ViewMap.GroundOrder + 1); f.Tiles[i].Slides(); }
+            f.Foot.z = tile.model != null ? tile.foot.z : 3f;
+            return f;
+        }
+
         /// <summary>The treasure lies on its stand behind the last arena.</summary>
         private void BuildTreasure(LevelDef level)
         {
             var x = level.Arenas[level.Arenas.Length - 1].LockX;
             _stand = new Vector3(x, _shown.Base(x), 7.7f);
-            var stand = _look.Find("Stand"); _shelf = stand != null ? stand.foot.y + 1f : _stand.y;
+            var stand = _look.Find("Stand"); var lid = _look.Find("Lid");
+            _shelf = stand != null ? stand.foot.y + (lid != null ? 0.35f : 1f) : _stand.y; // On a cushion, or flat on a plate under its lid.
             var part = Part("Treasure", x - 3f, x + 3f); var size = _look.treasureSize;
+            _lid = lid != null ? Loose(part, "Lid", ViewMap.Order(_stand.z) + 8) : null;
+            if (_lid != null) _lid.Floor = _stand.y;
             _treasure = Loose(part, _look.treasure, 0, new Vector3(size.x, size.y, 0.3f)); _treasure.Floor = _stand.y;
             _treasureShade = Shadow(part, _stand, 1f, 1f); _treasureShade.sortingOrder = ViewMap.ShadowOrder; _treasureShade.enabled = false;
             RenderTreasure(0f);
@@ -377,7 +422,8 @@ namespace PencilCase.Game.Views
             if (p.Rise <= 0f) return;
             p.Boing = Mathf.MoveTowards(p.Boing, 0f, dt / 0.6f);
             var t = p.Rise - 1f; var pop = 1f + 2.7f * t * t * t + 1.7f * t * t; // Shoots past its size and settles.
-            var squash = 1f - 0.5f * p.Boing * p.Boing * Mathf.Cos((1f - p.Boing) * 16f) + 0.03f * Mathf.Sin(Time.time * 3f + i * 1.7f);
+            var soft = p.Def.Kind == PadKind.Eraser ? 1f : 1.25f; // Jello gives more, and never quite stands still.
+            var squash = 1f - 0.5f * soft * p.Boing * p.Boing * Mathf.Cos((1f - p.Boing) * 16f) + 0.03f * soft * Mathf.Sin(Time.time * 3f + i * 1.7f);
             var size = p.Def.Half / 0.75f * Mathf.Max(0.01f, pop); var wide = size * (1f + (1f - squash) * 0.25f);
             p.Body.Place(p.Foot, Quaternion.identity, new Vector3(wide, size * squash, wide));
         }
@@ -405,6 +451,36 @@ namespace PencilCase.Game.Views
                 r.sortingOrder = ViewMap.Order(z);
                 var c = r.color; c.a = f.Blow * Mathf.Clamp01(Mathf.Min(along, 1f - along) * 6f) * (streak ? 0.7f : 1f); r.color = c;
             }
+        }
+
+        /// <summary>Thin wisps first, as a warning. Then thick clouds shoot up, as high as they lift and as wide as the grate.</summary>
+        private void RenderSteam(FanArt f, GameSim sim, float dt)
+        {
+            var on = sim.Stage.Blowing(f.Def);
+            f.Blow = Mathf.MoveTowards(f.Blow, on ? 1f : 0f, dt * (on ? 7f : 2.2f)); // It hangs in the air a little longer than it pushes.
+            var warn = on ? 0f : Mathf.Clamp01(1f - sim.Stage.UntilGust(f.Def) / MagnetWarns);
+            f.Wind += dt * Mathf.Lerp(0.45f, 1.5f, f.Blow); var show = Mathf.Max(f.Blow, warn * 0.45f); var high = Mathf.Lerp(1.1f, FanDef.SteamTall, f.Blow);
+            for (var i = 0; i < f.Bits.Length; i++)
+            {
+                var r = f.Bits[i]; r.enabled = show > 0.01f && (f.Blow > 0.05f || i % 3 == 0);
+                if (!r.enabled) continue;
+                var t = Mathf.Repeat(i * 0.618f + f.Wind, 1f); var side = Luck(i, 12.9f) * 2f - 1f; var deep = Luck(i, 78.2f) * 2f - 1f;
+                var at = f.Foot + new Vector3(side * f.Def.Mouth * (0.55f + 0.35f * t) + Mathf.Sin(t * 7f + i) * 0.16f * t, t * high, deep * f.Def.Mouth * 0.5f);
+                var big = Mathf.Lerp(0.55f, 1.9f, t) * Mathf.Lerp(0.6f, 1f, f.Blow);
+                r.transform.SetPositionAndRotation(at, ViewMap.Upright * Quaternion.Euler(0f, 0f, i * 67f + t * 70f * Mathf.Sign(side)));
+                Draw.Size(r, big, big); r.sortingOrder = ViewMap.Order(at.z) + 6;
+                r.color = new Color(1f, 1f, 1f, show * 0.62f * Mathf.Clamp01(t * 8f) * Mathf.Clamp01((1f - t) * 2.2f));
+            }
+        }
+
+        /// <summary>From 0 to 1, always the same for the same number, and with no pattern in it.</summary>
+        private static float Luck(int i, float salt) => Mathf.Repeat(Mathf.Sin(i * salt + salt) * 4375.5f, 1f);
+
+        /// <summary>The pieces run to the left as fast as the rules carry people, and begin again on the right.</summary>
+        private void RenderConveyor(FanArt f, GameSim sim, float cameraX, float dt)
+        {
+            f.Turn = Mathf.Repeat(f.Turn + dt * sim.Tuning.BeltSpeed * f.Def.Force, BeltTile);
+            for (var i = 0; i < f.Tiles.Length; i++) f.Tiles[i].Place(new Vector3(f.Def.X + (i - 0.5f) * BeltTile - f.Turn, f.Foot.y, f.Foot.z));
         }
 
         /// <summary>
@@ -451,24 +527,35 @@ namespace PencilCase.Game.Views
             }
         }
 
+        /// <summary>The silver lid sits still until the boss is beaten. Then it pops off and flies up out of the picture, tumbling.</summary>
+        private void RenderLid(float time)
+        {
+            var t = Mathf.Max(0f, time); var foot = new Vector3(_stand.x, _shelf - 0.25f, _stand.z); // Its rim is in the plate, and the treasure on the napkin above that.
+            _lid.Visible = t < 1.6f;
+            _lid.Place(foot + new Vector3(4.6f * t, 16f * t - 7.5f * t * t, 0.4f * t), Quaternion.Euler(0f, 0f, -230f * t), Vector3.one);
+        }
+
         /// <summary>What was stolen waits on its stand. Once the boss is beaten it tumbles down to the heroes.</summary>
         private void RenderTreasure(float dt)
         {
             const float fall = 0.7f, bounce = 0.35f;
             var size = _look.treasureSize; var middle = size.y * 0.5f;
-            var before = _treasureFall;
+            var wait = _lid != null ? LidFirst : 0f; var before = _treasureFall - wait;
             if (_treasureFall > 0f) _treasureFall += dt;
-            var t = Mathf.Clamp01(_treasureFall / fall); var hop = Mathf.Clamp01((_treasureFall - fall) / bounce);
+            var time = _treasureFall - wait; var falls = _treasureFall > 0f && time > 0f;
+            if (_lid != null) RenderLid(_treasureFall);
+            _treasure.Visible = _lid == null || falls;
+            var t = Mathf.Clamp01(time / fall); var hop = Mathf.Clamp01((time - fall) / bounce);
             var foot = Vector3.Lerp(new Vector3(_stand.x, _shelf, _stand.z), new Vector3(_stand.x, _stand.y, 2.2f), t);
             foot.y += 7f * t * (1f - t) + 1.2f * hop * (1f - hop);
             // It may be so long that it may only turn while it is high up, or its ends would go through its stand and the floor.
-            var turn = Quaternion.Euler(0f, 0f, _treasureFall > 0f ? Mathf.SmoothStep(360f, 0f, (t - 0.3f) / 0.55f) - 6f * Mathf.Sin(hop * Mathf.PI) : Mathf.Sin(Time.time * 1.7f) * 0.8f);
+            var turn = Quaternion.Euler(0f, 0f, falls ? Mathf.SmoothStep(360f, 0f, (t - 0.3f) / 0.55f) - 6f * Mathf.Sin(hop * Mathf.PI) : Mathf.Sin(Time.time * 1.7f) * 0.8f);
             _treasure.Place(foot + Vector3.up * middle - turn * Vector3.up * middle, turn, Vector3.one);
             _treasure.Order = ViewMap.Order(foot.z) + 4;
-            _treasureShade.enabled = _treasureFall > 0f;
+            _treasureShade.enabled = falls;
             if (!_treasureShade.enabled) return;
             StandIn.Flat(_treasureShade, new Vector3(foot.x, _stand.y, foot.z), size.x * (0.6f + 0.4f * t), size.x * 0.4f * (0.6f + 0.4f * t));
-            if (before >= fall || _treasureFall < fall) return;
+            if (before >= fall || time < fall) return;
             _effects.Dust(foot, 0f, 6); _effects.Sparkles(foot + ViewMap.Up * 0.8f, 14, new Color(1f, 0.9f, 0.45f)); _effects.Bits(foot + ViewMap.Up, Crayons, 14, 5f);
         }
     }

@@ -204,6 +204,14 @@ namespace PencilCase.Game.Hud
             _bossGlow.color = new Color(1f, 0.85f, 0.35f, _bossAngry ? 0.22f + 0.22f * Mathf.Sin(Time.unscaledTime * 6f) : 0f);
         }
 
+        /// <summary>A long name is written a little smaller, so that it stays on one line.</summary>
+        private static void Write(Text text, string words, int size)
+        {
+            text.text = words; text.fontSize = size;
+            var over = text.preferredWidth / Mathf.Max(1f, text.rectTransform.rect.width * 0.92f); // With a little room at both ends.
+            if (over > 1f) text.fontSize = Mathf.FloorToInt(size / over);
+        }
+
         private NameCard MakeNameCard(string label, Sprite card, Vector2 size, int letters, float stay)
         {
             var root = Rect(_root, label, new Vector2(-size.x - 60f, -172), new Vector2(0, 1), size);
@@ -226,7 +234,7 @@ namespace PencilCase.Game.Hud
                 _levelCard.Text.text = "Level " + (sim.LevelIndex + 1) + (string.IsNullOrEmpty(sim.Level.Name) ? "" : ": " + sim.Level.Name);
                 _levelCard.Age = -0.6f; // The logo or the scores have to go first.
             }
-            if (begins || name != _zoneName) { _zoneName = name; _zoneCard.Text.text = name ?? ""; _zoneCard.Age = 0f; }
+            if (begins || name != _zoneName) { _zoneName = name; Write(_zoneCard.Text, name ?? "", 37); _zoneCard.Age = 0f; }
             else if (sim.Paused == PauseReason.None) { if (_levelCard.Left) _zoneCard.Age += Time.unscaledDeltaTime; else _levelCard.Age += Time.unscaledDeltaTime; }
             _levelCard.Render(on); _zoneCard.Render(on);
         }

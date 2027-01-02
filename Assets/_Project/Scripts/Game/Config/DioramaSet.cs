@@ -32,7 +32,7 @@ namespace PencilCase.Game.Config
     }
 
     /// <summary>The few things that turn and tumble, and so are lit while the game runs. Saved by number, so add new ones at the end.</summary>
-    public enum Extra { Chalk, Marker, DeskFanBlades, MagicPencil, TennisBall, Apple }
+    public enum Extra { Chalk, Marker, DeskFanBlades, MagicPencil, TennisBall, Apple, Meatball }
 
     /// <summary>What one level looks like: its photographed parts, its far walls, where the sun gets in and what the villain stole.</summary>
     [Serializable]
@@ -44,7 +44,8 @@ namespace PencilCase.Game.Config
         [Tooltip("One far wall per zone, in the order of the Zones of this level.")] public Texture2D[] backdrops = new Texture2D[0];
         [Tooltip("Where the picture of each wall begins, if not where its zone does. Two pictures should meet where something hides it.")] public float[] wallFrom = new float[0];
         [Tooltip("How far each wall really is behind the path, one per zone. The lens does the rest: what is close stays sharp, and what is far away is soft and slides past more slowly. 0 is a wall right behind the path.")] public float[] wallAway = new float[0];
-        [Tooltip("The loose part that the boss stole. It waits on the part called Stand behind the last fight.")] public string treasure = "";
+        [Tooltip("How high the floor is that each wall stands on, if it is not the one of its zone. Two walls that are one long room need the same.")] public float[] wallFloor = new float[0];
+        [Tooltip("The loose part that the boss stole. It waits on the part called Stand behind the last fight, under the one called Lid if there is one.")] public string treasure = "";
         [Tooltip("How wide and how high the treasure is.")] public Vector2 treasureSize;
         [Tooltip("When the camera gets here, the boss runs off with the treasure once more. Pick a flat stretch before the last fight.")] public float cameoAt;
 

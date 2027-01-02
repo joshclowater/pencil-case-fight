@@ -6,7 +6,7 @@ Shader "PencilCase/Photo"
     {
         [MainTexture] _BaseMap ("Photograph", 2D) = "white" {}
         [MainColor] _BaseColor ("Tint and fade", Color) = (1,1,1,1)
-        [Enum(Floor,0,Solid,1,Card,2)] _Kind ("Kind", Float) = 0
+        [Enum(Floor,0,Solid,1,Card,2,Moving Floor,3)] _Kind ("Kind", Float) = 0
         _FloorY ("Height of the floor it stands on", Float) = 0
         [Enum(UnityEngine.Rendering.CompareFunction)] _Test ("Depth test", Float) = 4
     }
@@ -26,7 +26,7 @@ Shader "PencilCase/Photo"
         struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
         struct Flat { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
         Flat flatVert (Attributes v) { Flat o; o.positionCS = TransformObjectToHClip(v.positionOS); o.uv = v.uv; return o; }
-        half Alpha (float2 uv) { return _Kind > 1.5 ? SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a : 1.0; }
+        half Alpha (float2 uv) { return _Kind > 1.5 && _Kind < 2.5 ? SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a : 1.0; }
         ENDHLSL
 
         // Depth first, so a faded thing shows what is behind it and not its own back.
@@ -64,8 +64,14 @@ Shader "PencilCase/Photo"
             half4 frag (Varyings i) : SV_Target
             {
                 half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
-                if (_Kind < 1.5) c.a = 1.0;
+                if (_Kind < 1.5 || _Kind > 2.5) c.a = 1.0;
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                if (_Kind > 2.5)
+                {
+                    // It was photographed in full sun and slides through the light of the room, so all the shade on it is added here.
+                    c.rgb *= lerp(_ShadeTint.rgb, half3(1, 1, 1), sun.shadowAttenuation * SunOnFloor(i.positionWS.xz).r);
+                    return c * _BaseColor;
+                }
                 half sunny = _Kind < 0.5 ? SunOnFloor(i.positionWS.xz).r : _Kind < 1.5 ? saturate(dot(normalize(i.normalWS), sun.direction) * 3.0) * SunInAir(i.positionWS, _FloorY, sun.direction) : 0.0;
                 c.rgb *= lerp(half3(1, 1, 1), _ShadeTint.rgb, (1.0 - sun.shadowAttenuation) * sunny);
                 return c * _BaseColor;

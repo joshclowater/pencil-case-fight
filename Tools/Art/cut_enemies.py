@@ -2,21 +2,28 @@
 """Cuts the enemy drawings into layers, the way cut_parts.py does for the heroes.
 
     python3 Tools/Art/cut_enemies.py                  cuts Art/Enemies/*.png into Art/Characters
+    python3 Tools/Art/cut_enemies.py Brute TaterTot   only does these
     python3 Tools/Art/cut_enemies.py --clean FOLDER   first takes the paper away from the scans found in FOLDER, named Grunt.jpg and so on
+
+The tater tot and the spaghetti slinger have no scan. They are drawn here, piece by piece, so nothing has to be cut apart.
 
 Needs Python 3 with numpy and Pillow. All coordinates are pixels from the top left of the cleaned drawing.
 """
 from pathlib import Path
+import math
 import sys
 import numpy as np
 from PIL import Image
+import cut_parts
+from crayon import blur, tooth, spread as even
 from cut_parts import ART, load, save, inside, over, ink, crayon, cut, distance, tidy, curve, noise
 
-KINDS = ("Grunt", "Brute", "Boss", "Hopper", "Tosser", "Dasher", "Captain", "Wizard", "Swooper", "MagnetImp", "LockerTroll", "HallMonitor")
+KINDS = ("Grunt", "Brute", "Boss", "Hopper", "Tosser", "Dasher", "Captain", "Wizard", "Swooper", "MagnetImp", "LockerTroll", "HallMonitor",
+         "BaronBrainfreeze", "KingMegaMelt")
 # How high each cleaned drawing gets, then places that have to go too although ink closes them off, as shares of the
 # scan: the gap between legs and board, and the hopper's two motion lines.
 HEIGHT = {"Grunt": 680, "Brute": 800, "Boss": 900, "Hopper": 680, "Tosser": 800, "Dasher": 780, "Captain": 840, "Wizard": 900,
-          "Swooper": 560, "MagnetImp": 680, "LockerTroll": 880, "HallMonitor": 900}
+          "Swooper": 560, "MagnetImp": 680, "LockerTroll": 880, "HallMonitor": 900, "BaronBrainfreeze": 900, "KingMegaMelt": 900}
 HOLES = {"Dasher": [(0.507, 0.713), (0.41, 0.707), (0.605, 0.707)]}
 DROP = {"Hopper": [(0.43, 0.81), (0.6, 0.81), (0.6, 0.93), (0.43, 0.93)]}
 
@@ -157,14 +164,14 @@ def oval(x, y, rx, ry):
     return np.stack([x + np.cos(t) * rx, y + np.sin(t) * ry], 1)
 
 
-def shut(kind, b, skin, eyes, brows, tone, width):
+def shut(kind, b, skin, eyes, brows, tone, width, pen=ink):
     """The same body with its eyes closed: each eye is coloured over, and a squeezed line takes its place."""
     b = b.copy(); brow = np.zeros(b.shape[:2], np.float32)
     for area in brows:
         brow = np.maximum(brow, inside(b.shape, area))
     for x, y, rx, ry in eyes:
         over(b, np.broadcast_to(np.asarray(skin, np.float32), b.shape[:2] + (3,)), inside(b.shape, oval(x, y, rx + 6, ry + 6)) * (1 - brow))
-        ink(b, [(x - rx, y + ry * 0.05), (x - rx * 0.4, y + ry * 0.5), (x + rx * 0.4, y + ry * 0.5), (x + rx, y + ry * 0.05)], width, tone)
+        pen(b, [(x - rx, y + ry * 0.05), (x - rx * 0.4, y + ry * 0.5), (x + rx * 0.4, y + ry * 0.5), (x + rx, y + ry * 0.05)], width, tone)
     save(kind + "Blink", b)
 
 
@@ -552,9 +559,362 @@ def doodle():
     shut("Doodle", b, (0.985, 0.975, 0.95), [(142, 215, 17, 20), (250, 215, 17, 20)], [], 0.28, 9)
 
 
+# ---- From level 3 on. Each one has its own grain, so it comes out the same whichever others are made along with it. ----
+
+def joined(s, *areas):
+    """One mask for several areas."""
+    return np.maximum.reduce([inside(s, a) for a in areas])
+
+
+def taken(art, mask):
+    p = art.copy(); p[..., 3] *= mask
+    return tidy(p)
+
+
+def baron_brainfreeze():
+    """Cut like the captain: his hand belongs to the scoop, and the end of the arm is round so that the hand can turn on it."""
+    cut_parts.rng = np.random.default_rng(301)
+    art = load("Enemies/BaronBrainfreeze.png"); tone = (68, 67, 65); s = art.shape; d = Drawing(s[1], s[0], 301); sleeve_color = tint(art, 665, 515, 725, 555) * 255
+    hat = [[(270, 56), (300, 56), (312, 64), (314, 14), (336, 12), (362, 38), (374, 0), (392, 0), (404, 40), (414, 84), (400, 150), (340, 150), (318, 132), (300, 116), (268, 70)], oval(398, 144, 75, 64),
+           [(408, 110), (414, 84), (440, 48), (476, 26), (492, 36), (488, 50), (462, 58), (436, 88), (436, 110)]]
+    scoop = [(600, 100), (790, 100), (790, 365), (845, 375), (845, 570), (764, 570), (762, 522), (757, 498), (757, 470), (740, 474), (716, 470), (704, 458), (690, 430), (696, 398), (722, 388), (700, 306), (600, 300)]
+    arm_area = [(641, 499), (676, 490), (700, 470), (704, 456), (716, 468), (740, 472), (758, 468), (756, 500), (750, 524), (736, 552), (700, 575), (655, 588), (646, 580), (645, 520)]
+    hand = [(0, 515), (168, 515), (158, 530), (143, 548), (140, 575), (140, 590), (134, 606), (122, 618), (128, 720), (0, 720)]
+    feet = [(170, 900), (170, 806), (225, 800), (244, 786), (260, 793), (300, 801), (330, 806), (335, 900)], [(465, 900), (470, 805), (500, 801), (540, 792), (556, 785), (575, 800), (630, 806), (630, 900)]
+    b = art.copy(); gone = joined(s, *hat); b[..., 3] *= 1 - gone
+    for area in (scoop, arm_area, hand) + feet:
+        erase(b, area)
+    erase(b, [(300, 60), (500, 60), (500, 166), (470, 156), (440, 146), (400, 142), (360, 146), (330, 156), (300, 166)])
+    # Sauce where the cherry sat.
+    top = curve([(280, 188), (320, 172), (360, 161), (400, 157), (440, 160), (480, 171), (520, 193)], 5)
+    under = np.zeros_like(art); m = inside(s, np.vstack([top, [(520, 216), (440, 212), (360, 212), (280, 216)]]))
+    d.rub(under, m, (134, 86, 62), 2); d.rub(under, m, (112, 70, 50), 0.35, -36, 30, 2.6); d.flecks(under, m, -38, 0.05); over(under, b[..., :3], b[..., 3]); b = under
+    d.line(b, top, 22, tone, only=around(s, hat, 3))
+    d.line(b, [(612, 486), (628, 506), (640, 530), (644, 556), (643, 580), (640, 600)], 21, tone, only=around(s, [arm_area], 3))
+    d.line(b, [(172, 508), (158, 534), (151, 560), (150, 588), (155, 612)], 21, tone, only=around(s, [hand], 3))
+    d.line(b, [(215, 766), (250, 779), (290, 789), (330, 796), (370, 799), (430, 799), (470, 796), (510, 789), (550, 778), (585, 766)], 21, tone, only=around(s, feet, 3))
+    b = tidy(b); save("BaronBrainfreezeBody", heal(b))
+    shut("BaronBrainfreeze", b, borrow(b, 80, 0), [(320, 473, 23, 23), (480, 472, 23, 23)],
+         [[(264, 394), (292, 394), (366, 440), (360, 460), (345, 460), (266, 420)], [(430, 440), (520, 390), (532, 404), (526, 420), (440, 460)]], tone, 13, d.line)
+    save("BaronBrainfreezeHat", taken(art, gone))
+
+    held = cut(art, scoop); d.line(held, [(703, 446), (710, 464), (728, 474), (746, 472), (760, 462)], 20, tone)
+    save("BaronBrainfreezeScoop", held)
+    def sleeve(points, lines):
+        part = np.zeros_like(art); m = inside(s, points); d.rub(part, m, sleeve_color, 2); d.rub(part, m, sleeve_color * 1.08, 0.4, -52, 34, 2.4); d.flecks(part, m, -52, 0.05, (190, 198, 202))
+        for l in lines:
+            d.line(part, l, 21, tone)
+        return part
+    # Short at the shoulder, or it would peep out on the other side when the arm goes round.
+    arm = sleeve([(594, 511), (660, 506), (716, 462), (722, 436), (748, 436), (756, 480), (720, 542), (660, 570), (594, 572)],
+                 [[(598, 511), (620, 509), (656, 506), (690, 490)], [(598, 574), (620, 573), (656, 572), (690, 566)], [(712, 470), (713, 440), (728, 424), (746, 430), (752, 452), (756, 490)]])
+    piece = cut(art, arm_area); over(arm, piece[..., :3], piece[..., 3]); save("BaronBrainfreezeArm", arm)
+    arm = sleeve([(128, 540), (170, 534), (220, 532), (220, 590), (170, 590), (128, 594)], [[(124, 532), (170, 524), (222, 524)], [(124, 600), (170, 596), (222, 596)]])
+    piece = cut(art, hand); over(arm, piece[..., :3], piece[..., 3]); save("BaronBrainfreezeHand", arm)
+    for name, area, x0, x1 in (("LegA", [(170, 900), (170, 810), (335, 810), (335, 900)], 242, 332), ("LegB", [(465, 900), (465, 810), (630, 810), (630, 900)], 468, 556)):
+        save("BaronBrainfreeze" + name, grow_up(cut(art, area), 811, x0, x1, 80, 9))
+
+
+def king_mega_melt():
+    """Boots, arms and the olive come off. The stick of the olive leaves a hole in the bun."""
+    cut_parts.rng = np.random.default_rng(302)
+    art = load("Enemies/KingMegaMelt.png"); tone = (58, 57, 55); s = art.shape; d = Drawing(s[1], s[0], 302)
+    olive = [oval(465, 92, 64, 51), [(464, 60), (466, 34), (474, 0), (498, 0), (496, 34), (488, 62)], [(448, 130), (472, 130), (467, 165), (461, 201), (437, 197), (444, 160)]]
+    left = [(0, 440), (130, 440), (139, 462), (141, 474), (145, 490), (153, 504), (163, 516), (152, 528), (142, 541), (135, 553), (126, 580), (126, 700), (0, 700)]
+    right = [(893, 440), (756, 440), (749, 462), (746, 476), (742, 494), (731, 512), (742, 526), (752, 540), (758, 554), (766, 580), (766, 700), (893, 700)]
+    feet = [(200, 900), (200, 800), (262, 779), (282, 782), (320, 787), (358, 791), (362, 900)], [(532, 900), (536, 791), (580, 787), (610, 782), (626, 778), (690, 800), (690, 900)]
+    b = art.copy(); gone = joined(s, *olive); wide = np.clip(soften(gone.copy(), 2) * 4, 0, 1)
+    b[..., 3] *= 1 - wide * (np.arange(s[0])[:, None] < 168)
+    for area in (left, right) + feet:
+        erase(b, area)
+    bun = np.zeros_like(art); stick = np.clip(soften(inside(s, [(436, 160), (474, 160), (468, 208), (430, 206)]), 2), 0, 1)
+    d.rub(bun, stick, (232, 172, 92), 2); d.rub(bun, stick, (222, 158, 76), 0.6, -30, 34, 2.6); d.flecks(bun, stick, -30, 0.08); over(b, bun[..., :3], bun[..., 3])
+    erase(b, [(425, 120), (480, 120), (480, 153), (425, 153)])
+    d.line(b, [(392, 159), (430, 160), (470, 161), (510, 163)], 17, tone, only=around(s, [[(428, 140), (478, 140), (478, 175), (428, 175)]], 4))
+    d.line(b, [(428, 197), (446, 200), (462, 205)], [7, 12, 8], (92, 58, 40))
+    d.line(b, [(150, 440), (148, 466), (153, 488), (165, 505), (182, 514)], 15, tone, only=around(s, [left], 3)); d.line(b, [(171, 516), (158, 532), (147, 548), (140, 562)], 16, tone, only=around(s, [left], 3))
+    d.line(b, [(738, 440), (738, 470), (734, 492), (721, 506), (704, 514)], 15, tone, only=around(s, [right], 3)); d.line(b, [(721, 512), (735, 527), (745, 542), (752, 558)], 16, tone, only=around(s, [right], 3))
+    for l in ([(230, 765), (280, 776), (320, 782), (360, 785), (400, 787)], [(500, 788), (545, 785), (590, 781), (625, 775), (670, 764)]):
+        d.line(b, l, 19, tone, only=around(s, feet, 3))
+    b = tidy(b); save("KingMegaMeltBody", heal(b))
+    shut("KingMegaMelt", b, borrow(b, 88, 16), [(348, 343, 25, 26), (537, 342, 25, 26)],
+         [[(284, 284), (306, 250), (408, 290), (400, 330), (386, 330)], [(480, 318), (482, 290), (580, 246), (602, 284), (500, 330)]], tone, 14, d.line)
+    top = taken(art, gone); d.line(top, [(441, 197), (450, 199), (459, 200)], 8, tone); save("KingMegaMeltOlive", top)
+    # The cut keeps clear of the body's own outline.
+    for name, area, x, way in (("KingMegaMeltHand", left, 128, 1), ("KingMegaMeltArm", right, 765, -1)):
+        arm = np.zeros_like(art)
+        def at(points): return [(x + way * u, y) for u, y in points]
+        m = inside(s, at([(0, 488), (30, 478), (86, 478), (86, 536), (30, 538), (0, 546)]))
+        d.rub(arm, m, (150, 95, 62), 2); d.rub(arm, m, (134, 82, 52), 0.4, -50 * way, 34, 2.6); d.flecks(arm, m, -50 * way, 0.07, (206, 164, 136))
+        d.line(arm, at([(-4, 479), (30, 473), (88, 474)]), 18, tone); d.line(arm, at([(-4, 550), (30, 543), (88, 542)]), 18, tone)
+        piece = cut(art, [(u - 7 * way * (y < 560), y) for u, y in area]); over(arm, piece[..., :3], piece[..., 3]); save(name, arm)
+    for name, area, x0, x1 in (("LegA", [(200, 900), (200, 804), (362, 804), (362, 900)], 268, 360), ("LegB", [(530, 900), (530, 804), (690, 804), (690, 900)], 536, 626)):
+        save("KingMegaMelt" + name, grow_up(cut(art, area), 805, x0, x1, 80, 20))
+
+
+# ---- Drawing from nothing ----
+
+class Drawing:
+    """Wax on a see-through picture. Strokes lie in one direction, and the crayon only sticks to the tops of the paper's bumps. Colours go to 255."""
+    def __init__(self, w, h, seed):
+        self.rng = np.random.default_rng(seed); self.shape = (h, w); self.turn = 0
+        self.teeth = [tooth(self.shape, self.rng, n) for n in (0.9, 0.9, 1.1, 1.1)]
+        self.blots = [even(blur(self.rng.normal(size=self.shape), 9)) for _ in range(3)]
+        self.ys, self.xs = np.mgrid[0:h, 0:w].astype(np.float32)
+
+    def sheet(self):
+        return np.zeros(self.shape + (4,), np.float32)
+
+    def tooth(self):
+        self.turn += 1
+        return self.teeth[self.turn % 4]
+
+    def streaks(self, angle, long=40.0, thin=2.6):
+        """Noise drawn out along the strokes, evenly spread from 0 to 1."""
+        h, w = self.shape; a = math.radians(angle); fy = np.fft.fftfreq(h)[:, None]; fx = np.fft.rfftfreq(w)[None]
+        u = fx * math.cos(a) + fy * math.sin(a); v = -fx * math.sin(a) + fy * math.cos(a)
+        def drawn(long, thin):
+            n = np.fft.irfft2(np.fft.rfft2(self.rng.normal(size=self.shape)) * np.exp(-2 * math.pi ** 2 * ((u * long) ** 2 + (v * thin) ** 2)), self.shape)
+            return n / n.std()
+        return even(drawn(long, thin) + 0.8 * drawn(long * 1.3, thin * 2.6))
+
+    def rub(self, base, mask, color, press, angle=-38, long=40.0, thin=2.6, hard=2.6):
+        """Colours in. Press is how much of the paper gets covered, here or at each place: nothing at 0, all of it at 1."""
+        rough = even(self.streaks(angle, long, thin) * 0.86 + self.tooth() * 0.24)
+        tone = 1 + 0.12 * (self.streaks(angle, long * 1.2, thin * 1.4) - 0.5) + 0.05 * (self.tooth() - 0.5)
+        over(base, np.clip(np.asarray(color, np.float32) / 255 * tone[..., None], 0, 1).astype(np.float32),
+             (np.clip((press * (1 + 1 / hard) - rough) * hard, 0, 1) * mask).astype(np.float32))
+
+    def flecks(self, base, mask, angle=-38, much=0.13, color=(255, 252, 240)):
+        """Where the wax skipped, the paper shows: thin, and along the strokes."""
+        press = much * (0.35 + 1.3 * self.blots[0]); rough = 1 - even(self.streaks(angle, 20, 1.5) * 0.75 + self.tooth() * 0.35)
+        over(base, np.broadcast_to(np.asarray(color, np.float32) / 255, base[..., :3].shape), (np.clip((press - rough) * 9, 0, 0.85) * mask).astype(np.float32))
+
+    def near(self, points, widths, pad=8):
+        """A box around a line, and how far outside of the line every pixel in it lies. The line may get wider and thinner on its way."""
+        p = np.asarray(points, np.float32); w = np.atleast_1d(np.asarray(widths, np.float32)); r = np.interp(np.linspace(0, 1, len(p)), np.linspace(0, 1, len(w)), w) / 2
+        m = r.max() + pad; lo = np.maximum(p.min(0) - m, 0).astype(int); hi = np.maximum((p.max(0) + m + 1).astype(int), lo)
+        box = np.s_[lo[1]:hi[1], lo[0]:hi[0]]; xx, yy = self.xs[box], self.ys[box]; best = np.full(xx.shape, 1e9, np.float32)
+        for a, b, ra, rb in zip(p[:-1], p[1:], r[:-1], r[1:]):
+            d = b - a; t = np.clip(((xx - a[0]) * d[0] + (yy - a[1]) * d[1]) / max(1e-6, float(d @ d)), 0, 1)
+            best = np.minimum(best, np.hypot(xx - a[0] - d[0] * t, yy - a[1] - d[1] * t) - ra - (rb - ra) * t)
+        return box, best
+
+    def steady(self, points, size, reach=34):
+        """The same line by a hand that is not perfectly steady."""
+        p = np.asarray(points, float); along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); knots = np.arange(0, along[-1] + 2 * reach, reach)
+        return p + np.stack([np.interp(along, knots, self.rng.normal(0, size, len(knots))) for _ in (0, 1)], 1)
+
+    def put(self, base, box, color, alpha):
+        part = base[box]; over(part, np.broadcast_to(np.asarray(color, np.float32), part[..., :3].shape), alpha.astype(np.float32)); base[box] = part
+
+    def line(self, base, points, width, color, shake=0.8, smooth=True, only=None):
+        """A wax line: blotchy, flecked with paper, a little frayed at the edges. Only says where to draw it."""
+        box, d = self.near(self.steady(curve(points, 5) if smooth else points, shake), width)
+        t, t2, blot = self.tooth()[box], self.tooth()[box], self.blots[self.turn % 3][box]
+        speck = np.clip((t2 - 0.80 + 0.10 * (blot - 0.5) + np.clip(d / float(np.max(width)) + 0.28, 0, 0.3) * 0.5) * 4, 0, 1)[..., None] * 0.23
+        c = np.clip(np.asarray(color, np.float32) / 255 * (0.94 + 0.14 * blot[..., None]), 0, 1)
+        self.put(base, box, c + (1 - c) * speck, np.clip(0.5 - (d + (t - 0.5) * 2.5 + (blot - 0.5) * 1.8) / 3.4, 0, 1) * (1 if only is None else only[box]))
+
+    def brow(self, base, a, b, wide):
+        """A few strokes of the same crayon, with their ends sticking out."""
+        a, b = np.array(a, float), np.array(b, float); d = b - a; n = np.array([-d[1], d[0]]) / np.hypot(*d)
+        for off, s, e in ((-0.28, 0.03, 1.0), (0.0, -0.05, 0.98), (0.28, 0.02, 1.02), (0.1, 0.0, 1.0)):
+            self.line(base, [a + d * s + n * off * wide, a + d * 0.5 + n * (off * wide - 1.5), a + d * e + n * off * wide * 0.7], wide * 0.55, INKY, 0.6)
+
+    def bumpy(self, points, size, low, high):
+        """A crispy edge: uneven little bulges all the way round."""
+        p = np.asarray(curve(list(points) + [points[0]], 3)); along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); cuts = [0.0]
+        while cuts[-1] < along[-1]:
+            cuts.append(cuts[-1] + self.rng.uniform(low, high))
+        cuts = np.array(cuts) * along[-1] / cuts[-1]; much = self.rng.uniform(0.45, 1.25, len(cuts))
+        i = np.clip(np.searchsorted(cuts, along, "right") - 1, 0, len(cuts) - 2); u = (along - cuts[i]) / (cuts[i + 1] - cuts[i])
+        d = np.roll(p, -3, 0) - np.roll(p, 3, 0); n = np.stack([d[:, 1], -d[:, 0]], 1) / np.maximum(np.hypot(*d.T), 1e-3)[:, None]
+        q = p + n * (np.sin(u * np.pi) ** 0.8 * much[i] * size - size * 0.4)[:, None]
+        for _ in range(3):
+            q = (np.roll(q, 1, 0) + q + np.roll(q, -1, 0)) / 3
+        return q
+
+
+INKY = (46, 40, 40)
+CRUST = (70, 45, 33)
+
+
+def stacked(name, layers):
+    """The whole drawing, for looking at and for stickers: all pieces as they lie on each other at rest."""
+    whole = layers[0].copy()
+    for l in layers[1:]:
+        over(whole, l[..., :3], l[..., 3])
+    save("../Enemies/" + name, whole)
+
+
+def tater_tot():
+    d = Drawing(690, 680, 51); rng = d.rng; s = d.shape
+    def at(points): return [((x - 325) * 1.105 + 345, (y - 60) * 1.105 + 17) for x, y in points]
+    def crust(base, mask, dark):
+        d.rub(base, mask, (253, 240, 206), 2); d.rub(base, mask, (246, 190, 98), 1.02, -38, 46, 2.6, 2.0)
+        d.rub(base, mask, (234, 164, 70), np.clip(0.34 + dark * 0.6, 0, 1), -33, 44, 3.4, 1.6); d.rub(base, mask, (207, 126, 44), np.clip(dark * 1.2 - 0.10, 0, 0.95), -42, 36, 3.2, 1.8)
+        d.rub(base, mask, (160, 88, 32), np.clip(dark * 1.1 - 0.62, 0, 0.8), -30, 24, 2.4, 2.0); d.flecks(base, mask)
+    def limb(name, points, fingers, dark):
+        part = d.sheet(); points = curve(at(points), 4); crust(part, inside(s, points), np.full(s, dark)); d.line(part, points, 19, CRUST, smooth=False)
+        for l in fingers:
+            d.line(part, at(l), 11, CRUST, 0.4)
+        save("TaterTot" + name, part); return part
+    limbs = [
+        limb("Arm", [(200, 284), (160, 294), (138, 304), (108, 318), (74, 342), (50, 374), (42, 404), (50, 428), (66, 436), (82, 431), (98, 431), (108, 417), (104, 397), (116, 380), (138, 366), (200, 352)],
+             [[(67, 434), (63, 420), (68, 410)], [(86, 430), (83, 418), (88, 409)]], 0.35),
+        limb("Hand", [(455, 312), (498, 324), (532, 340), (563, 366), (587, 400), (600, 438), (599, 468), (583, 486), (562, 489), (546, 483), (530, 479), (522, 463), (532, 444), (540, 430), (524, 408), (500, 392), (455, 378)],
+             [[(563, 488), (566, 474), (561, 464)], [(545, 482), (545, 470), (540, 460)]], 0.55),
+        limb("LegA", [(184, 470), (184, 540), (182, 572), (180, 592), (160, 598), (142, 612), (138, 630), (152, 643), (190, 645), (222, 641), (234, 626), (236, 592), (243, 540), (246, 470)], [], 0.5),
+        limb("LegB", [(372, 470), (380, 540), (382, 592), (384, 626), (398, 640), (436, 645), (464, 642), (474, 627), (462, 610), (440, 600), (434, 574), (434, 540), (430, 470)], [], 0.6)]
+
+    b = d.sheet()
+    edge = d.bumpy(at([(176, 104), (206, 74), (250, 68), (296, 64), (342, 62), (388, 68), (432, 70), (474, 86), (496, 118), (500, 160), (498, 210), (504, 262), (508, 318), (503, 376), (504, 430), (494, 482), (462, 520),
+                       (412, 538), (360, 543), (308, 540), (254, 534), (202, 522), (160, 494), (142, 448), (140, 392), (148, 334), (152, 282), (150, 230), (156, 172), (162, 132)]), 13, 30, 84)
+    m = inside(s, edge); x = (d.xs - 345) / 205; y = (d.ys - 290) / 285
+    depth = blur(m.astype(float), 34) * 2 - 1  # 0 at the edge, 1 well inside.
+    lump = d.blots[0] * 0.5 + even(blur(rng.normal(size=s), 20)) * 0.5
+    crust(b, m, np.clip(np.clip(1.0 - depth * 1.02, 0, 1) * np.clip(0.75 + 0.42 * x + 0.42 * y, 0.45, 1.5) + 0.34 * (lump - 0.5) + 0.03, 0, 1.1))
+    # Light falls on the upper left.
+    d.rub(b, m, (255, 218, 136), np.clip(0.62 - 0.75 * np.hypot(x + 0.2, (y + 0.15) * 0.9) + 0.25 * (lump - 0.5), 0, 0.6), -42, 44, 3.4, 2.4)
+    # Crispy bits, and little cracks.
+    for px, py, r in ((190, 452, 15), (214, 484, 18), (262, 506, 13), (430, 470, 20), (462, 436, 14), (398, 505, 14), (474, 300, 12), (470, 210, 13), (172, 210, 11), (430, 120, 13), (236, 132, 12), (470, 366, 11), (168, 392, 11), (330, 505, 11)):
+        (px, py), = at([(px, py)]); far = np.hypot((d.xs - px) / 1.45, d.ys - py) / r
+        d.rub(b, m, (164, 92, 36), np.clip(0.95 - far * 0.55 + 0.3 * (lump - 0.5), 0, 0.72), -32, 14, 2.4, 2.2)
+    for l, w in (([(205, 140), (222, 154), (244, 160), (258, 158)], 8), ([(300, 163), (330, 169), (366, 166)], 8), ([(398, 162), (426, 164), (446, 156), (462, 142)], 8), ([(336, 114), (352, 110), (370, 113)], 7),
+                 ([(190, 176), (194, 192), (204, 206)], 7), ([(466, 192), (454, 202), (448, 218)], 7), ([(458, 290), (450, 306), (454, 322)], 7), ([(174, 382), (182, 402), (194, 408)], 7), ([(210, 452), (220, 470), (240, 476)], 7),
+                 ([(388, 466), (404, 464), (414, 456)], 7), ([(440, 410), (436, 430), (424, 444)], 7), ([(470, 430), (466, 452), (454, 464)], 7), ([(300, 484), (318, 492), (338, 488)], 7), ([(250, 96), (264, 90), (280, 92)], 6)):
+        d.line(b, at(l), [w * 0.45, w, w * 0.45], (128, 70, 30), 0.5)
+    d.line(b, np.vstack([edge, edge[:3]]), 21, CRUST, 0.5, smooth=False)
+
+    def face(closed):
+        f = b.copy()
+        for eye, px, py in (((222, 296), 4, -2), ((366, 304), -7, 2)):
+            (ex, ey), = at([eye])
+            if closed:
+                d.line(f, [(ex - 36, ey + 6), (ex - 15, ey + 19), (ex + 15, ey + 19), (ex + 36, ey + 6)], 13, INKY, 0.5)
+                continue
+            white = oval(ex, ey, 40, 45)
+            d.rub(f, inside(s, white), (254, 253, 250), 0.99); d.line(f, np.vstack([white, white[:2]]), 11, INKY, 0.5, smooth=False); d.line(f, [(ex + px, ey + py - 3), (ex + px, ey + py + 3)], 44, INKY, 0)
+        for l in ([(190, 232), (262, 272)], [(410, 244), (318, 282)]):
+            d.brow(f, *at(l), 24)
+        d.line(f, at([(262, 268), (268, 258)]), 10, INKY, 0.3); d.line(f, at([(319, 279), (312, 262)]), 10, INKY, 0.3)
+        d.line(f, at([(248, 376), (262, 360), (286, 354), (310, 360), (328, 386)]), [11, 14, 14, 11], INKY, 0.5)
+        return f
+    awake = face(False); save("TaterTotBody", awake); save("TaterTotBlink", face(True)); stacked("TaterTot", limbs + [awake])
+
+
+def spaghetti_slinger():
+    """Every noodle is drawn for itself, from the back of the tangle to the front, so they really lie over and under each other."""
+    d = Drawing(796, 808, 77); s = d.shape; line, rind, coal = (118, 64, 24), (74, 45, 28), (62, 60, 64)
+    def at(*points): return [((x - 1000) * 1.2 + 398, (y - 55) * 1.2 + 17) for x, y in points]
+
+    def noodle(base, points, width=27, deep=0.0, gap=5.5):
+        """Brown on both sides, yellow in between, darker below and lighter on top. Without a gap it has no edge, for joining two."""
+        p = d.steady(curve(points, 6), 1.2, 50); wide = np.atleast_1d(np.asarray(width, float)); thick = float(wide.max())
+        if gap > 0:
+            d.line(base, p, wide + gap * 2, line, 0, smooth=False)
+        box, far = d.near(p, wide, 14); light, dark = np.array([250, 206, 98]), np.array([226, 152, 54])
+        d.put(base, box, (light * (1 - deep) + dark * deep) / 255, np.clip(0.5 - (far + (d.tooth()[box] - 0.5) * 2.2) / 2.4, 0, 1))
+        way = np.roll(p, -2, 0) - np.roll(p, 2, 0); down = np.stack([-way[:, 1], way[:, 0]], 1) / np.maximum(np.hypot(*way.T), 1e-3)[:, None]; down[:2] = down[2]; down[-2:] = down[-3]
+        down *= np.where(down[:, 1:] < 0, -1, 1)
+        for off, w, color, much in ((0.27, 0.36, (224, 146, 48), 0.62), (-0.22, 0.24, (255, 234, 160), 0.55)):
+            part, side = d.near(p + down * thick * off, wide * w); full = np.full(s, 1e3, np.float32); full[box] = far + wide.max() * 0.03
+            d.put(base, part, np.float32(color) / 255, np.clip((0.95 - d.tooth()[part]) * 2.2, 0, 1) * np.clip(0.5 - side / 4, 0, 1) * np.clip(0.5 - full[part] / 2, 0, 1) * much)
+
+    def rimmed(part):
+        """The dark line around everything on this piece."""
+        near = blur((part[..., 3] > 0.5).astype(float), 6); edge = d.sheet(); c = np.float32(rind) / 255 * (0.94 + 0.16 * d.blots[0][..., None])
+        speck = (np.clip((d.tooth() - 0.82) * 4, 0, 1) * 0.22)[..., None]
+        over(edge, (c + (1 - c) * speck).astype(np.float32), np.clip((near - 0.055 - (d.tooth() - 0.5) * 0.05) * 16, 0, 1).astype(np.float32)); over(edge, part[..., :3], part[..., 3])
+        return edge
+
+    def meatball(base, x, y, r):
+        edge = d.bumpy(oval(x, y, r, r * 0.95), 9, 18, 34); m = inside(s, edge); dx = (d.xs - x) / r; dy = (d.ys - y) / r
+        d.rub(base, m, (172, 104, 64), 2); d.rub(base, m, (122, 66, 38), np.clip(0.25 + 0.45 * (dx * 0.6 + dy * 0.8), 0, 0.95), -38, 20, 2.6)
+        d.rub(base, m, (186, 116, 72), np.clip(0.5 - 0.9 * np.hypot(dx + 0.35, dy + 0.4), 0, 0.6), -38, 16, 2.4); d.flecks(base, m, -38, 0.10)
+        for px, py, n in ((-0.45, 0.1, 10), (0.1, -0.45, 12), (0.35, 0.2, 11), (-0.1, 0.45, 9), (0.55, -0.25, 8), (-0.5, -0.4, 8)):
+            d.line(base, [(x + px * r - n, y + py * r), (x + px * r, y + py * r - n * 0.6), (x + px * r + n, y + py * r + 2)], [4, 8, 4], (74, 38, 26), 0.4)
+        d.line(base, np.vstack([edge, edge[:3]]), 12, (52, 36, 32), 0.4, smooth=False)
+
+    def raised(ball):
+        part = d.sheet()
+        if ball:
+            noodle(part, [(99, 266), (95, 250), (93, 236)], 44); meatball(part, 96, 176, 62)
+        noodle(part, [(360, 476), (290, 474), (215, 458), (150, 410), (116, 345), (104, 282)], [32, 32, 31, 30, 30, 32])
+        for l in ([(108, 284), (136, 262), (150, 232)], [(100, 280), (112, 252), (112, 222)], [(94, 280), (84, 252), (76, 226)], [(92, 290), (62, 268), (44, 236)]) if ball else \
+                 ([(108, 284), (140, 262), (164, 236)], [(104, 280), (112, 244), (114, 204)], [(98, 280), (80, 248), (66, 214)], [(94, 290), (58, 276), (28, 262)]):
+            noodle(part, l, [24, 22, 21], gap=5)
+        noodle(part, [(104, 306), (103, 293), (102, 279)], [31, 40, 38], gap=0)
+        return rimmed(part)
+    arm = raised(True); save("SpaghettiSlingerArm", arm); save("SpaghettiSlingerArmEmpty", raised(False))
+    hand = d.sheet(); noodle(hand, at((1120, 440), (1185, 436), (1240, 456), (1276, 498), (1290, 536)), [32, 32, 31, 30, 32])
+    for l in (at((1284, 528), (1266, 548), (1262, 566)), at((1288, 530), (1284, 560), (1286, 582)), at((1294, 528), (1304, 552), (1308, 570))):
+        noodle(hand, l, [24, 22, 21], gap=5)
+    noodle(hand, at((1284, 512), (1288, 524), (1289, 536)), [31, 40, 36], gap=0); hand = rimmed(hand); save("SpaghettiSlingerHand", hand)
+    legs = []
+    for name, l in (("LegA", at((964, 540), (954, 590), (944, 630), (934, 660), (916, 677), (890, 682))), ("LegB", at((1098, 540), (1110, 590), (1118, 630), (1126, 660), (1146, 677), (1172, 682)))):
+        leg = d.sheet(); noodle(leg, l, [32, 31, 31, 34, 42, 38]); legs.append(rimmed(leg)); save("SpaghettiSlinger" + name, legs[-1])
+
+    b = d.sheet()
+    def ring(a, z, r, start, wobble=0.03):
+        """Part of a round through the tangle. Angles go against the clock from the right."""
+        t = np.linspace(0, 1, 11); turn = np.radians(a + (z - a) * t); r = r + wobble * np.sin(t * 3 * np.pi + start)
+        return list(zip(440 + np.cos(turn) * 252 * r, 442 - np.sin(turn) * 232 * r))
+    m = inside(s, ring(0, 360, 0.86, 0, 0)); d.rub(b, m, (178, 100, 34), 2); d.rub(b, m, (206, 130, 46), 0.5, -20)
+    # Loose ends and loops that hang out behind.
+    noodle(b, at((1180, 360), (1232, 316), (1276, 330), (1280, 378), (1236, 400)), 24); noodle(b, at((880, 300), (838, 262), (812, 290), (790, 276)), 23)
+    noodle(b, at((1060, 250), (1010, 200), (955, 190), (905, 218), (880, 262)), 25, 0.2)
+    for a, z, rounds in ((84, -100, ((0.90, 0.35, 0.3), (0.79, 0.5, 0.8), (0.68, 0.6, 1.4))), (280, 92, ((0.90, 0.3, 2), (0.79, 0.45, 2.5), (0.68, 0.55, 3))),
+                         (188, 372, ((0.93, 0.3, 1), (0.82, 0.4, 1.5), (0.70, 0.5, 2))), (190, 20, ((0.90, 0.0, 4), (0.79, 0.1, 4.4), (0.68, 0.2, 5)))):
+        for r, deep, start in rounds:
+            noodle(b, ring(a, z, r, start), 27, deep)
+    # The face lies in the middle of the nest.
+    (fx, fy), = at((1000, 392)); m = np.clip(blur(inside(s, oval(fx, fy, 150, 126)).astype(float), 3), 0, 1); x = (d.xs - fx) / 150; y = (d.ys - fy) / 126
+    d.rub(b, m, (255, 240, 190), 2); d.rub(b, m, (253, 214, 100), 0.97, -38, 46, 2.8, 2.2)
+    d.rub(b, m, (240, 172, 62), np.clip(np.hypot(x, y) * 1.3 - 0.55 + 0.2 * y, 0, 1) * 0.55, -34, 38, 3, 1.9); d.flecks(b, m, -38, 0.14)
+    # Noodles that frame it. Their ends go under the two that come last.
+    for deep, *l in ((0, (836, 400), (852, 346), (890, 290), (960, 262), (1040, 262)), (0.1, (842, 470), (872, 400), (872, 340), (920, 292), (990, 286)), (0, (1060, 240), (1130, 262), (1180, 320), (1184, 392), (1150, 452), (1096, 500)),
+                     (0.15, (1030, 262), (1092, 272), (1140, 318), (1150, 378), (1124, 440), (1080, 486)), (0.05, (1120, 250), (1050, 284), (980, 296), (920, 282), (872, 300), (838, 346)),
+                     (0.15, (840, 520), (900, 560), (960, 586), (1040, 590), (1120, 570), (1180, 520)), (0.1, (826, 440), (850, 494), (910, 540), (990, 560), (1070, 552)),
+                     (0, (832, 452), (880, 500), (950, 512), (1020, 484), (1080, 478), (1130, 506), (1190, 492), (1236, 440)), (0.05, (840, 494), (910, 540), (990, 538), (1050, 508), (1110, 512), (1160, 536), (1216, 500))):
+        noodle(b, at(*l), 27, deep)
+    noodle(b, at((960, 226), (900, 270), (872, 320), (880, 360), (864, 410), (838, 440)), 25, 0.05)
+    noodle(b, at((1222, 392), (1176, 404), (1132, 440), (1122, 488), (1154, 516), (1190, 490), (1180, 446), (1150, 426), (1122, 432)), 24, 0.05)
+    noodle(b, at((1060, 232), (960, 222), (890, 256), (846, 312), (824, 380), (828, 450), (862, 520), (872, 566), (846, 604), (812, 606)), 26)
+    noodle(b, at((1120, 232), (1180, 268), (1226, 330), (1240, 400), (1226, 470), (1184, 524), (1180, 560), (1206, 594)), 26)
+    d.flecks(b, (b[..., 3] > 0.5) * 1.0, -38, 0.05, (255, 246, 214)); b = heal(rimmed(b))
+
+    def face(closed):
+        f = b.copy()
+        for eye in ((936, 390), (1050, 394)):
+            (ex, ey), = at(eye)
+            if closed:
+                d.line(f, [(ex - 26, ey + 2), (ex - 10, ey + 13), (ex + 10, ey + 13), (ex + 26, ey + 2)], 11, INKY, 0.4)
+            else:
+                d.line(f, [(ex, ey - 7), (ex, ey + 7)], 40, INKY, 0)
+        d.brow(f, *at((906, 332), (972, 366)), 20); d.brow(f, *at((1094, 338), (1016, 370)), 20)
+        d.line(f, at((960, 444), (974, 430), (996, 424), (1018, 430), (1034, 450)), [9, 12, 12, 9], INKY, 0.4)
+        return f
+    awake = face(False); save("SpaghettiSlingerBody", awake); save("SpaghettiSlingerBlink", face(True))
+
+    hat = d.sheet()
+    for n, l in enumerate((at((1012, 150), (1012, 190), (1006, 222), (1050, 238), (1104, 250), (1158, 256), (1164, 220), (1176, 176)),
+                           at((1016, 172), (992, 148), (988, 112), (1008, 82), (1044, 76), (1066, 58), (1104, 50), (1142, 62), (1160, 90), (1196, 92), (1226, 118), (1230, 156), (1208, 188), (1172, 196), (1140, 190), (1108, 196), (1080, 186), (1046, 186), (1016, 172)))):
+        l = curve(l, 4); m = inside(s, l); x = (d.xs - 530) / 140; d.rub(hat, m, (253, 253, 251), 2)
+        d.rub(hat, m, (176, 196, 218), np.clip(0.35 - 0.1 * n + 0.5 * x, 0, 0.62), -62, 40, 3.2, 2.0); d.rub(hat, m, (146, 158, 176), np.clip(0.55 * x - 0.12, 0, 0.5), -62, 34, 2.8, 2.2); d.line(hat, l, 14, coal, 0.6, smooth=False)
+    for l in (at((1064, 70), (1056, 98), (1070, 126)), at((1160, 90), (1168, 112), (1152, 138), (1130, 146)), at((1060, 196), (1058, 214), (1054, 226)), at((1112, 206), (1112, 226), (1108, 238))):
+        d.line(hat, l, [6, 9, 5], coal, 0.4)
+    save("SpaghettiSlingerHat", hat); stacked("SpaghettiSlinger", [arm, hand] + legs + [awake, hat])
+
+
+MAKE = {"Grunt": grunt, "Brute": brute, "Boss": boss, "Hopper": hopper, "Tosser": tosser, "Dasher": dasher, "Captain": captain, "Wizard": wizard, "Doodle": doodle, "Swooper": swooper, "MagnetImp": magnet_imp,
+        "LockerTroll": locker_troll, "HallMonitor": hall_monitor, "TaterTot": tater_tot, "SpaghettiSlinger": spaghetti_slinger, "BaronBrainfreeze": baron_brainfreeze, "KingMegaMelt": king_mega_melt}
+
 if __name__ == "__main__":
-    if "--clean" in sys.argv:
-        folder = Path(sys.argv[sys.argv.index("--clean") + 1])
+    only = sys.argv[1:]
+    if "--clean" in only:
+        at = only.index("--clean"); folder = Path(only[at + 1]); only = only[:at] + only[at + 2:]
         scans = [(f, k) for k in KINDS for f in folder.glob(k + ".*")]
         other = sorted(f.name for f in folder.glob("*.*") if f.stem not in KINDS and not f.name.startswith("."))
         if not scans or other:
@@ -562,5 +922,8 @@ if __name__ == "__main__":
         for scan, k in scans:
             print("cleaning", scan.name)
             clean(scan, k)
-    grunt(); brute(); boss(); hopper(); tosser(); dasher(); captain(); wizard(); doodle()
-    swooper(); magnet_imp(); locker_troll(); hall_monitor()
+    if set(only) - set(MAKE):
+        sys.exit("Choose from " + ", ".join(MAKE))
+    for name, make in MAKE.items():
+        if name in only or not only:
+            make()
