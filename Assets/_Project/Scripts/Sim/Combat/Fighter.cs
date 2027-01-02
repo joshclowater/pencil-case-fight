@@ -31,6 +31,8 @@ namespace PencilCase.Sim
         public float Ground;
         /// <summary>Something solid stopped it while it was moving this tick.</summary>
         public bool Bumped;
+        /// <summary>The same, but only when it was stopped on its way along the path and not across it.</summary>
+        public bool BumpedAhead;
         /// <summary>Speed it is really sliding at on wet paint.</summary>
         public float GlideX, GlideZ;
 

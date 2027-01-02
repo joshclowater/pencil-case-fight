@@ -70,7 +70,7 @@ The first version of level 2 had things that were shrunk to the size of the hero
 
 ## Check it
 
-1. **Measure.** This prints every thing in centimetres, to compare with `SIZES`. Leave out `--level 2` for level 1:
+1. **Measure.** This prints every thing in centimetres, to compare with `SIZES`. Leave out `--level 2` for level 1, or write `--level 3`:
 
 ```bash
 blender -b --factory-startup -P Tools/Art/diorama/level.py -- --level 2 --sizes Hooks
@@ -82,5 +82,5 @@ blender -b --factory-startup -P Tools/Art/diorama/level.py -- --level 2 --sizes 
 blender -b --factory-startup -P Tools/Art/diorama/level.py -- --level 2 --check
 ```
 
-3. **Look at it in the game.** The `StagePictures` play mode test, with `PCF_SHOTS` set to a folder, saves a picture of every part of both levels with heroes in it.
+3. **Look at it in the game.** The `StagePictures` play mode test, with `PCF_SHOTS` set to a folder, saves a picture of every part of all levels with heroes in it.
 4. **Ask of every two neighbours:** would these look like this next to each other on a real table? Best ask somebody who has not seen the plans.

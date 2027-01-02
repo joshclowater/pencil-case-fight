@@ -17,6 +17,9 @@ namespace PencilCase.Game.Views
         /// <summary>What a beaten boss goes up in.</summary>
         private static readonly Color[] Confetti = { new Color(1f, 0.55f, 0.15f), new Color(1f, 0.85f, 0.35f), Color.white, new Color(0.97f, 0.75f, 0.80f), new Color(0.72f, 0.53f, 0.34f) };
 
+        /// <summary>The king bursts into lettuce, cheese and sesame seeds.</summary>
+        private static readonly Color[] Salad = { new Color(0.47f, 0.74f, 0.27f), new Color(0.98f, 0.95f, 0.84f), new Color(1f, 0.80f, 0.22f), new Color(0.64f, 0.84f, 0.38f), new Color(0.97f, 0.90f, 0.70f), new Color(0.86f, 0.25f, 0.18f) };
+
         private GameConfig _config;
         private ArtSet _art;
         private Effects _effects;
@@ -86,10 +89,11 @@ namespace PencilCase.Game.Views
                     case SimEventType.Bounced: _effects.Sparkles(at - Vector3.up * 0.7f, 8, new Color(1f, 0.9f, 0.45f)); _effects.Dust(Ground(sim, e.Pos), 0f, 4); break;
                     case SimEventType.BlockHit: Shake(0.04f); break;
                     case SimEventType.BlockBroken: Shake(0.14f); break;
-                    case SimEventType.HazardLanded: Shake(0.03f); break;
+                    case SimEventType.HazardLanded: Shake((HazardKind)(int)e.Value == HazardKind.MegaMeatball ? 0.25f : 0.03f); break;
+                    case SimEventType.HazardReturned: Shake(0.12f); break;
                     case SimEventType.Ko:
                         _effects.Ko(at); Shake(0.12f);
-                        foreach (var f in sim.Fighters) if (f.Id == e.Id && f.Def != null && f.Def.Rank == EnemyRank.Boss) _effects.Bits(at + Vector3.up, Confetti, 30, 7f);
+                        foreach (var f in sim.Fighters) if (f.Id == e.Id && f.Def != null && f.Def.Rank == EnemyRank.Boss) { var king = f.Def.Kind == EnemyKind.KingMegaMelt; _effects.Bits(at + Vector3.up, king ? Salad : Confetti, king ? 60 : 30, king ? 9f : 7f); }
                         break;
                     case SimEventType.Healed: _effects.Hearts(at); break;
                     case SimEventType.Revived: _effects.Hearts(at); _effects.Sparkles(at, 8, Color.white); break;
@@ -279,6 +283,8 @@ namespace PencilCase.Game.Views
             {
                 if (Mathf.Abs(f.X - x) > wide + f.Reach) continue;
                 var c = stage.Blowing(f) ? Color.cyan : Color.gray;
+                if (f.Kind == FanKind.Steam) { DrawOval(new Vector3(f.X, ground.Base(f.X), f.Z), f.Mouth, f.Mouth, c); continue; }
+                if (f.Kind == FanKind.Conveyor) { float end = f.X + f.Reach, low = ground.Base(f.X + 0.1f); DrawRect(f.X, end, ground.ZMin(end), ground.ZMax(end), low, low, c); continue; }
                 Vector3 At(float along, float side) => new Vector3(f.X + f.WayX * along + f.WayZ * side, ground.Base(f.X), f.Z + f.WayZ * along - f.WayX * side);
                 Vector3 a = At(0f, -f.Mouth), b = At(0f, f.Mouth), d = At(f.Reach, f.Spread), e = At(f.Reach, -f.Spread);
                 DrawLine(a, b, c); DrawLine(b, d, c); DrawLine(d, e, c); DrawLine(e, a, c);

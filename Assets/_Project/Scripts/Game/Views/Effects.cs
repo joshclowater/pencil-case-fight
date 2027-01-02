@@ -27,7 +27,7 @@ namespace PencilCase.Game.Views
         private static Material _behind;
 
         /// <summary>The big rings behind everybody must not leave their depth, or they would cut holes into the props that are drawn after them.</summary>
-        private static Material Behind(Material cutout)
+        internal static Material Behind(Material cutout)
         {
             if (_behind != null) return _behind;
             _behind = new Material(cutout) { name = "Cutout Behind", hideFlags = HideFlags.DontSave };
@@ -63,6 +63,23 @@ namespace PencilCase.Game.Views
         {
             Add(_art.hitStar, at, big ? 0.9f : 0.5f, big ? 1.7f : 1.05f, big ? 0.2f : 0.13f, Color.white);
             Spray(_art.sparkle, at, big ? 5 : 2, 0.32f, 5f, Color.white, 6f);
+        }
+
+        /// <summary>A meatball flies back: the biggest and yellowest star there is.</summary>
+        public void Homerun(Vector3 at)
+        {
+            var yellow = new Color(1f, 0.90f, 0.25f);
+            Add(_art.hitStar, at, 1.5f, 2.9f, 0.26f, yellow); Add(_art.playerRing, at, 0.6f, 3f, 0.24f, yellow);
+            Spray(_art.sparkle, at, 9, 0.5f, 8f, yellow, 6f);
+        }
+
+        /// <summary>A frosty patch that melts on the floor.</summary>
+        public void Frost(Vector3 ground)
+        {
+            if (_art.frost == null) return;
+            var b = Add(_art.frost, ground + Vector3.up * 0.02f, 0.9f, 2.9f, 2.4f, Color.white, ViewMap.PuddleOrder + 200);
+            b.Renderer.transform.rotation = ViewMap.Flat * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+            Sparkles(ground + Vector3.up * 0.4f, 7, new Color(0.80f, 0.93f, 1f));
         }
 
         /// <summary>A hit that hurt but did not stagger: a star like any other, with a hard grey ring and chips flying off.</summary>

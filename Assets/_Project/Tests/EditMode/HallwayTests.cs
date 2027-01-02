@@ -56,7 +56,7 @@ namespace PencilCase.Sim.Tests
 
         // ---- One level after the other ----
 
-        /// <summary>Both levels with nothing but their bosses, right at the start.</summary>
+        /// <summary>All levels with nothing but their bosses, right at the start.</summary>
         private static Rig OnlyBosses(int players, int firstLevel = 0, bool training = false)
         {
             var c = DefaultContent.Create();
@@ -70,7 +70,7 @@ namespace PencilCase.Sim.Tests
         private static void Win(Rig r)
         {
             Fighter Boss() => r.Sim.Fighters.Find(f => f.Def != null && f.Def.Rank == EnemyRank.Boss);
-            for (var t = 0; t < 700 && Boss() == null; t++) { foreach (var s in r.Sim.Slots) { s.Body.Invuln = 99; r.Cmd[s.Index] = new PlayerCommand(1, 0); } r.Tick(); }
+            for (var t = 0; t < 700 && Boss() == null; t++) { foreach (var s in r.Sim.Slots) { s.Body.Invuln = 99; r.Cmd[s.Index] = new PlayerCommand(1, 0, s.Body.Bumped ? Btn.Jump : Btn.None); } r.Tick(); }
             r.Sim.Hurt(Boss(), r.Body(), 1e9f); r.Tick(80);
             Assert.AreEqual(GamePhase.Results, r.Sim.Phase);
         }
@@ -79,14 +79,14 @@ namespace PencilCase.Sim.Tests
         private static void PressOn(Rig r, GamePhase to = GamePhase.Playing) { r.Tick(r.Sim.Tuning.ResultsLockTicks + 1); r.Press(Btn.Attack); Assert.AreEqual(to, r.Sim.Phase); }
 
         [Test]
-        public void TheHallwayFollowsTheClassroomAndThenItStartsAllOver()
+        public void TheHallwayFollowsTheClassroomThenTheCafeteriaAndThenItStartsAllOver()
         {
             var r = OnlyBosses(2); var sim = r.Sim;
             Assert.AreEqual(0, sim.LevelIndex); Assert.IsFalse(sim.IsLastLevel);
             r.Slot(1).Meter = 60f; r.HurtHero(0, 40); Win(r);
             Assert.AreEqual(0, sim.LevelIndex, "the scores belong to the level that was just won"); Assert.AreEqual(1, r.Slot(0).Stats.KOs);
             PressOn(r);
-            Assert.AreEqual(Hall, sim.LevelIndex); Assert.IsTrue(sim.IsLastLevel); Assert.AreEqual("Hall Pass Havoc", sim.Level.Name);
+            Assert.AreEqual(Hall, sim.LevelIndex); Assert.IsFalse(sim.IsLastLevel); Assert.AreEqual("Hall Pass Havoc", sim.Level.Name);
             Assert.AreEqual(3, sim.Stage.Fans.Length, "the place has changed too");
             Assert.IsFalse(sim.Stage.BossAngry); Assert.AreEqual(0, sim.Stage.Pickups.Count); Assert.AreEqual(0f, sim.Stage.CameraX, 0.2f);
             for (var i = 0; i < 2; i++)
@@ -95,7 +95,9 @@ namespace PencilCase.Sim.Tests
                 Assert.AreEqual(3 - i, r.Slot(i).HeroIndex, "and everyone keeps their hero");
                 Assert.Less(r.Body(i).Pos.X, 0f, "everyone starts on the left, like in a new game");
             }
-            Win(r); Assert.AreEqual(Hall, sim.LevelIndex); PressOn(r, GamePhase.Select);
+            Win(r); Assert.AreEqual(Hall, sim.LevelIndex); PressOn(r);
+            Assert.AreEqual(Hall + 1, sim.LevelIndex); Assert.IsTrue(sim.IsLastLevel); Assert.AreEqual("Food Fight Frenzy", sim.Level.Name);
+            Win(r); PressOn(r, GamePhase.Select);
             Assert.AreEqual(0, sim.LevelIndex); Assert.AreEqual(1, sim.Stage.Fans.Length, "the classroom is back already while they choose"); Assert.AreEqual(2, sim.OccupiedCount);
             sim.Begin(); r.Tick(); Assert.AreEqual(GamePhase.Playing, sim.Phase); Assert.AreEqual(0, sim.LevelIndex); Assert.AreEqual(2, sim.StandingCount);
         }
@@ -140,8 +142,8 @@ namespace PencilCase.Sim.Tests
         [Test]
         public void AGameCanBeginInTheHallway()
         {
-            var r = OnlyBosses(1, Hall); Assert.AreEqual(Hall, r.Sim.LevelIndex); Win(r); PressOn(r, GamePhase.Select); Assert.AreEqual(0, r.Sim.LevelIndex);
-            Assert.AreEqual(Hall, OnlyBosses(1, 99).Sim.LevelIndex, "there is nothing after the last one");
+            var r = OnlyBosses(1, Hall); Assert.AreEqual(Hall, r.Sim.LevelIndex); Win(r); PressOn(r); Assert.AreEqual(Hall + 1, r.Sim.LevelIndex);
+            Assert.AreEqual(Hall + 1, OnlyBosses(1, 99).Sim.LevelIndex, "there is nothing after the last one");
             Assert.IsTrue(OnlyBosses(1, Hall, true).Sim.Stage.Terrain.Flat, "the training room stays as it is");
         }
 
@@ -597,7 +599,7 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
-        public void WhatBreaksGivesItsHeartOrFillsTheBlueBar([Values(0, 1)] int level)
+        public void WhatBreaksGivesItsHeartOrFillsTheBlueBar([Values(0, 1, 2)] int level)
         {
             var r = new Rig(1, false, 1, c => c.Levels[0] = DefaultContent.Create().Levels[level]); int hearts = 0, others = 0;
             foreach (var b in r.Sim.Stage.Terrain.Blocks)
@@ -607,13 +609,13 @@ namespace PencilCase.Sim.Tests
                 Assert.IsTrue(b.Broken); Assert.AreEqual(b.Def.Heart ? 1 : 0, r.Sim.Stage.Pickups.Count - was); Assert.AreEqual(!b.Def.Heart, r.Slot().Meter > 0f);
                 if (b.Def.Heart) { hearts++; var p = r.Sim.Stage.Pickups[was].Pos; Assert.AreEqual(r.Sim.Stage.Terrain.Base(p.X), p.Y, 0.001f, "it lies on the floor"); } else others++;
             }
-            Assert.AreEqual(2, hearts); Assert.Greater(others, 0);
+            Assert.AreEqual(2, hearts); if (level < 2) Assert.Greater(others, 0); // Both boxes of the cafeteria have a heart in them.
         }
 
         // ---- How hard it is ----
 
         /// <summary>What a single player who only mashes loses in each of the seven fights, on average.</summary>
-        private static float[] Hurt(int level)
+        internal static float[] Hurt(int level)
         {
             const int runs = 5; var hurt = new float[7]; var cmd = new PlayerCommand[4];
             for (uint seed = 1; seed <= runs; seed++)

@@ -129,7 +129,10 @@ namespace PencilCase.PlayTests
                 (Cue.Slide, () => Hazard(SimEventType.HazardSpawned, HazardKind.FeltEraser)),
                 (Cue.Tumble, () => Hazard(SimEventType.HazardSpawned, HazardKind.TennisBall)),
                 (Cue.Page, () => Hazard(SimEventType.HazardBatted, HazardKind.DetentionSlip)),
-                (Cue.Splat, () => Hazard(SimEventType.HazardLanded, HazardKind.Chalk))
+                (Cue.Splat, () => Hazard(SimEventType.HazardLanded, HazardKind.Chalk)),
+                (Cue.Squish, () => Hazard(SimEventType.HazardLanded, HazardKind.Meatball)),
+                (Cue.Bat, () => Hazard(SimEventType.HazardReturned, HazardKind.Meatball)),
+                (Cue.Sizzle, () => Hazard(SimEventType.HazardSpawned, HazardKind.SizzleWave))
             };
             foreach (var (cue, happen) in moments)
             {
@@ -287,6 +290,20 @@ namespace PencilCase.PlayTests
             var cycle = sim.Tuning.FanCycle;
             yield return Run(sim, cycle * 3 + cycle / 2);
             Assert.AreEqual(3, _sound.Count(Cue.Magnet), "two together are one sound, and neither the one far away nor a desk fan makes any");
+        }
+
+        [UnityTest]
+        public IEnumerator SteamHissesOnceAPuffAndJelloWobbles()
+        {
+            FanDef Vent(float x) => new FanDef { Kind = FanKind.Steam, X = x, Z = 1f, Mouth = 0.5f };
+            var sim = Quiet(Vent(3f), Vent(5f), Vent(60f), new FanDef { Kind = FanKind.Conveyor, X = 50f, Reach = 5f }); var cycle = sim.Tuning.FanCycle;
+            yield return Run(sim, cycle * 3 + cycle / 2);
+            Assert.AreEqual(3, _sound.Count(Cue.Hiss), "two together are one sound, and a belt makes none"); Assert.AreEqual(0, _sound.Count(Cue.Magnet));
+            sim.Level.Stage.Pads = new[] { new PadDef { X = 1f, Z = 1f }, new PadDef { Kind = PadKind.LimeJello, X = 6f, Z = 1f } }; sim.Stage.Restart(false);
+            sim.Emit(SimEventType.Bounced, 999, null, 0, new Vec3(6f, 0f, 1f)); yield return Run(sim, 1);
+            Assert.AreEqual(1, _sound.Count(Cue.Jiggle)); Assert.AreEqual(0, _sound.Count(Cue.Boing));
+            sim.Emit(SimEventType.Bounced, 999, null, 0, new Vec3(1f, 0f, 1f)); yield return Run(sim, 1);
+            Assert.AreEqual(1, _sound.Count(Cue.Boing), "an eraser still sounds like a spring");
         }
 
         [UnityTest]

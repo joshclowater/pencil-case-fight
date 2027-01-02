@@ -1,4 +1,4 @@
-"""Builds a whole level out of real things, lights it, photographs every part and writes Assets/.../Diorama/Level (or Level2).
+"""Builds a whole level out of real things, lights it, photographs every part and writes Assets/.../Diorama/Level (or Level2, Level3).
 
 photograph.py runs this, and takes care of Blender when it crashes. By hand:
 
@@ -10,10 +10,10 @@ photograph.py runs this, and takes care of Blender when it crashes. By hand:
     blender -b --factory-startup -P level.py -- --sizes Hooks      how big things are in centimetres, to compare with SIZES in real.py
     blender -b --factory-startup -P level.py -- --index            only the list of parts that Unity reads
 
-With --level 2 before any of these it is about level 2, the hallway. Its zones are in hallway.py and the hall_*.py files; the
-ground(), blocks(), sets() and loose() below are those of level 1.
+With --level 2 before any of these it is about level 2, the hallway: its zones are in hallway.py and the hall_*.py files. Level 3 is
+the cafeteria, in cafeteria.py and the cafe_*.py files. The ground(), blocks(), sets() and loose() below are those of level 1.
 
-Where things stand comes from level.json and level2.json, which Unity writes (Pencil Case > Export Level For Blender), so obstacles are
+Where things stand comes from level.json, level2.json and level3.json, which Unity writes (Pencil Case > Export Level For Blender), so obstacles are
 exactly where the rules have them. What only decorates is listed in SETS below. X is the game's X, Y its Z and Z its Y.
 """
 import json
@@ -70,7 +70,7 @@ def belt_max(x):
         end = g[-1] if x >= g[-1]["x"] else g[0]
         if "zMax" in end:
             return end["zMax"]
-    return hallway.belt(x) if LEVEL > 1 else BELT[1] if x > 121 else BELT[0]
+    return PLACE.belt(x) if LEVEL > 1 else BELT[1] if x > 121 else BELT[0]
 
 
 def slab(x0, x1, y0, y1, z0, z1, name="Shape"):
@@ -246,8 +246,8 @@ def loose():
 if LEVEL == 1:
     ground(); blocks(); sets(); loose()
 else:
-    import hallway
-    hallway.build(sys.modules[__name__])
+    PLACE = __import__({2: "hallway", 3: "cafeteria"}[LEVEL])
+    PLACE.build(sys.modules[__name__])
 
 
 # ---- the room around it ----
@@ -255,7 +255,7 @@ else:
 def walls():
     """Plain stand-ins for the far walls, so that the light bounces the way it would."""
     out = []
-    for a, b, z, c in hallway.FAR if LEVEL > 1 else ((-14, 40, 2, "#e9e0cd"), (46, 85, -0.1, "#b98a58"), (85, 121, 4, "#e3d3b4"), (121, 151, 0.8, "#e2d0b2"), (151, 185, 1.45, "#ddd3c2")):
+    for a, b, z, c in PLACE.FAR if LEVEL > 1 else ((-14, 40, 2, "#e9e0cd"), (46, 85, -0.1, "#b98a58"), (85, 121, 4, "#e3d3b4"), (121, 151, 0.8, "#e2d0b2"), (151, 185, 1.45, "#ddd3c2")):
         out.append(box(a, b, 11.5, 11.7, z, z + 16, Mat("Far" + c, c), 0, name="FarWall"))
     return out
 
@@ -289,7 +289,10 @@ def outside(p):
 
 def photograph(wanted):
     for p in [p for p in wanted if p.alone]:
-        shoot.solid(p.name, outside(p), p.ppu, p.samples, p.origin, floor=p.floor, whole=True)
+        if p.clear:
+            shoot.card(p.name, outside(p), p.ppu, p.samples + 32, p.origin, p.floor)
+        else:
+            shoot.solid(p.name, outside(p), p.ppu, p.samples, p.origin, floor=p.floor, whole=True)
     inside = sorted((p for p in wanted if not p.alone), key=lambda p: p.x0)
     done = set()
     while inside:
@@ -305,7 +308,7 @@ def photograph(wanted):
                 if p.clear:
                     shoot.card(p.name, made[p.name], p.ppu, p.samples + 32, p.origin, p.floor)
                 else:
-                    shoot.solid(p.name, made[p.name], p.ppu, p.samples, p.origin, p.sides, shape=shape, floor=p.floor, ground=p.order == "ground", aside=8.0 if LEVEL == 1 and 151 < p.x0 < 173 or LEVEL == 2 and 145 < p.x0 < 167 else shoot.ASIDE)  # In the last fight the screen stands still.
+                    shoot.solid(p.name, made[p.name], p.ppu, p.samples, p.origin, p.sides, shape=shape, floor=p.floor, ground=p.order == "ground", aside=8.0 if LEVEL == 1 and 151 < p.x0 < 173 or LEVEL == 2 and 145 < p.x0 < 167 or LEVEL == 3 and 148 < p.x0 < 171 else shoot.ASIDE)  # In the last fight the screen stands still.
                 for o in shape or []:
                     bpy.data.objects.remove(o)
         for p in (p for p in group if p.order == "loose"):
@@ -313,8 +316,7 @@ def photograph(wanted):
 
 
 def lit_things():
-    import hallway as h
-    return h.lit() if LEVEL > 1 else (("Marker", art.big_marker), ("Chalk", art.chalk_stick), ("DeskFanBlades", sill.fan_blades))
+    return PLACE.lit() if LEVEL > 1 else (("Marker", art.big_marker), ("Chalk", art.chalk_stick), ("DeskFanBlades", sill.fan_blades))
 
 
 def lit():

@@ -42,6 +42,12 @@ SIZES = {  # In centimetres: what a ruler would say.
     "floor tile": (30, 30), "base board": (1.5, 12), "standing fountain": (48, 35, 105), "paper cup": (6.6, 6.6, 6.7), "milk carton": (9.5, 7, 7), "mop bucket": (55, 38, 45), "mop head": (32, 32, 8), "broom handle": (2.5, 140),
     "cap": (19, 27, 13), "sneaker": (25, 9, 11), "tennis ball": (6.7,), "apple": (7.5,), "wet floor sign": (30, 2, 62), "paper lunch bag": (13, 8, 27),
     "trophy": (14, 14, 34), "small trophy": (8, 8, 18), "trophy shelf": (38,), "team photo": (25.4, 20.3), "rosette": (11, 2, 28), "yearbook": (22, 28.5, 3.2), "detention slip": (12.5, 9), "cushion": (20, 15, 5), "hall pass": (11.5, 1.8, 6.5),
+    # Level 3. Width, depth, height as they usually stand or lie. Steel pans are 6.5 cm deep and crates 33 cm wide everywhere in the world.
+    "lunchbox tin": (21, 8.5, 17), "soft lunch bag": (25, 15, 20), "juice box": (5.2, 3.9, 10.5), "straw": (0.45, 14), "foil sandwich": (12, 10.5, 3.3), "cracker box": (12.5, 7, 6.75), "cracker": (4.8, 4.8, 0.5),
+    "banana": (18, 3.6, 3.6), "paper boat": (18.5, 13, 6), "squeeze bottle": (6, 18.5), "milk crate": (33, 33, 28), "paper napkin": (16, 8, 0.6), "jello": (7.5, 7.5, 4.4), "fork": (19, 2.5), "salt shaker": (4.3, 9.5),
+    "steel pan": (17.6, 32.5, 6.5), "ladle": (9, 33), "serving spoon": (6, 30), "glass pane": (0.8,), "heat lamp": (20, 22), "dinner plate": (26, 2.5),
+    "belt slat": (5,), "compartment tray": (25, 35.5, 2.2), "tray step": (0.9,), "dish rack": (50, 50, 10), "snack tray": (13, 10, 4), "tumbler": (7.5, 11), "cereal bowl": (15, 5.5),
+    "cafeteria tray": (30, 40.5, 2.2), "cloche": (28, 19), "spork": (16, 3.6), "meatball": (4.5,), "menu board": (60, 45), "paper mat": (55, 35),
 }
 
 

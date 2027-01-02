@@ -20,6 +20,10 @@ namespace PencilCase.Game.Views
         private static readonly Color[] PinkPaper = { new Color(0.98f, 0.74f, 0.80f), new Color(0.95f, 0.62f, 0.71f), Color.white };
         private static readonly Color[] Fuzz = { new Color(0.80f, 0.89f, 0.27f), new Color(0.93f, 0.96f, 0.68f), new Color(0.66f, 0.77f, 0.20f) };
         private static readonly Color[] Fruit = { new Color(0.72f, 0.14f, 0.11f), new Color(0.98f, 0.93f, 0.75f), new Color(0.85f, 0.30f, 0.20f) };
+        private static readonly Color[] Meat = { new Color(0.45f, 0.25f, 0.14f), new Color(0.58f, 0.34f, 0.19f), new Color(0.80f, 0.20f, 0.12f), new Color(0.36f, 0.19f, 0.11f) };
+        private static readonly Color Sauce = new Color(0.82f, 0.24f, 0.13f), GreaseDark = new Color(0.86f, 0.42f, 0.06f), GreaseBright = new Color(1f, 0.82f, 0.25f);
+        /// <summary>Half as wide as the two sizes of meatball. The model is half a unit.</summary>
+        private const float SmallBall = 0.62f, MegaBall = 1.2f;
         /// <summary>Half as wide as the round things really are, and for the apple half as high too, because it is flatter than a ball. The box that hurts is lower.</summary>
         private const float Ball = 0.67f, Apple = 0.75f, AppleHigh = 0.66f;
 
@@ -32,6 +36,7 @@ namespace PencilCase.Game.Views
                 case HazardKind.DetentionSlip: return PinkPaper;
                 case HazardKind.TennisBall: return Fuzz;
                 case HazardKind.Apple: return Fruit;
+                case HazardKind.Meatball: case HazardKind.MegaMeatball: return Meat;
                 default: return Paper;
             }
         }
@@ -40,7 +45,7 @@ namespace PencilCase.Game.Views
         {
             public Hazard Body; public Transform Root;
             public Prop Main;
-            public SpriteRenderer Shadow, Ring, Closing, Arrow;
+            public SpriteRenderer Shadow, Ring, Closing, Arrow, Flame, Glow;
             public SpriteRenderer[] Trail;
             public Sheet Low, High;
             public Vector3 Last;
@@ -71,10 +76,22 @@ namespace PencilCase.Game.Views
 
         public void OnEvent(in SimEvent e)
         {
+            if (e.Type == SimEventType.HazardReturned)
+            {
+                var high = 0f;
+                if (_toys.TryGetValue(e.Id, out var hit)) high = hit.Lift = hit.Foot; // From here on it comes down to where the rules have it.
+                _effects.Homerun(ViewMap.World(e.Pos) + Vector3.up * high);
+                return;
+            }
             if (e.Type != SimEventType.HazardLanded && e.Type != SimEventType.HazardBatted) return;
             if (_toys.TryGetValue(e.Id, out var t)) t.Done = true;
             var at = ViewMap.World(e.Pos); var bits = BitsOf((HazardKind)(int)e.Value);
-            if (e.Type == SimEventType.HazardLanded) { _effects.Splat(at + Vector3.up * 0.2f, Color.white, 6); _effects.Dust(at, 0f, 4); _effects.Bits(at, bits, 5, 3.5f); }
+            if (bits == Meat)
+            {
+                var big = (HazardKind)(int)e.Value == HazardKind.MegaMeatball;
+                _effects.Splat(at + Vector3.up * 0.3f, Sauce, big ? 14 : 7); _effects.Bits(at + Vector3.up * 0.2f, Meat, big ? 18 : 8, big ? 7f : 4.5f);
+            }
+            else if (e.Type == SimEventType.HazardLanded) { _effects.Splat(at + Vector3.up * 0.2f, Color.white, 6); _effects.Dust(at, 0f, 4); _effects.Bits(at, bits, 5, 3.5f); }
             else { _effects.Bits(at, bits, 9, 5f); _effects.Sparkles(at, 5, Color.white); }
         }
 
@@ -87,10 +104,10 @@ namespace PencilCase.Game.Views
             {
                 _seen.Add(h.Id);
                 if (!_toys.TryGetValue(h.Id, out var t)) _toys[h.Id] = t = Make(h, sim);
-                var at = t.Last = ViewMap.World(h.PrevPos, h.Pos, alpha); var age = Mathf.Max(0f, h.Age - 1f + alpha);
+                var at = t.Last = ViewMap.World(h.PrevPos, h.Pos, alpha); var age = h.Freeze > 0 ? h.Age : Mathf.Max(0f, h.Age - 1f + alpha);
                 switch (h.Def.Motion)
                 {
-                    case HazardMotion.Lob: Chalk(t, sim, at, age); break;
+                    case HazardMotion.Lob: if (h.Def.FliesBack) Meatball(t, sim, at, age); else Chalk(t, sim, at, age); break;
                     case HazardMotion.Ring: Spread(t, at, age, Mathf.Lerp(h.PrevRadius, h.Radius, alpha), dt); break;
                     default: if (IsPaper(h.Kind)) Glide(t, sim, at, age); else Roll(t, sim, at, age, dt); break;
                 }
@@ -107,6 +124,7 @@ namespace PencilCase.Game.Views
                     {
                         case HazardKind.Marker: case HazardKind.InkWave: _effects.Splat(t.Last, InkBright, 6); break;
                         case HazardKind.WhistleWave: _effects.Splat(t.Last, Gold, 6); break;
+                        case HazardKind.SizzleWave: _effects.Splat(t.Last, GreaseBright, 6); break;
                         case HazardKind.FeltEraser: _effects.Chalk(t.Last, 0f, 8); break;
                         default: _effects.Bits(t.Last, BitsOf(t.Body.Kind), 8, 4f); break;
                     }
@@ -124,11 +142,11 @@ namespace PencilCase.Game.Views
             var t = new Toy { Body = h, Root = root, Way = h.Vel.X > 0f ? 1 : -1 };
             if (h.Def.Motion == HazardMotion.Ring)
             {
-                var whistle = h.Kind == HazardKind.WhistleWave; var drawn = whistle ? _art.whistleRing : _art.inkRing;
-                var ring = StandIn.Needed(drawn, whistle ? "WhistleRing" : "InkRing") ? _art.playerRing : drawn;
+                var whistle = h.Kind == HazardKind.WhistleWave; var sizzle = h.Kind == HazardKind.SizzleWave; var drawn = whistle ? _art.whistleRing : sizzle ? _art.sizzleRing : _art.inkRing;
+                var ring = StandIn.Needed(drawn, whistle ? "WhistleRing" : sizzle ? "SizzleRing" : "InkRing") ? _art.playerRing : drawn;
                 t.Low = new Sheet(root, "Ring", _art, ring.texture, ViewMap.MarkerOrder + 20, Color.white);
                 t.High = new Sheet(root, "Ring Top", _art, ring.texture, ViewMap.MarkerOrder + 21, Color.white);
-                t.Trail = whistle ? Row(root, "Stroke", _art.crayonStroke != null ? _art.crayonStroke : _art.square, Strokes, Gold) : Row(root, "Splash", _art.puff, Drops, InkBright);
+                t.Trail = whistle ? Row(root, "Stroke", _art.crayonStroke != null ? _art.crayonStroke : _art.square, Strokes, Gold) : Row(root, "Splash", _art.puff, Drops, sizzle ? GreaseBright : InkBright);
                 return t;
             }
             t.Shadow = Draw.Sprite(root, "Shadow", _art.shadow, _art.cutout, ViewMap.ShadowOrder, Shade);
@@ -139,8 +157,14 @@ namespace PencilCase.Game.Views
             {
                 case HazardKind.Chalk:
                     t.Main = new Prop(root, "Chalk", _set, _set.Get(Extra.Chalk), 0, new Vector3(1.5f, 0.21f, 0.21f));
-                    t.Ring = StandIn.Needed(_art.landingRing, "LandingRing") ? Draw.Sprite(root, "Ring", _art.playerRing, _art.cutout, 0, new Color(0.92f, 0.25f, 0.22f)) : Draw.Sprite(root, "Ring", _art.landingRing, _art.cutout, 0, Color.white);
-                    t.Closing = Draw.Sprite(root, "Closing Ring", t.Ring.sprite, _art.cutout, 0, t.Ring.color);
+                    Target(t);
+                    break;
+                case HazardKind.Meatball:
+                case HazardKind.MegaMeatball:
+                    t.Main = new Prop(root, "Meatball", _set, _set.Get(Extra.Meatball), 0, Vector3.one);
+                    Target(t);
+                    t.Flame = StandIn.Sprite(root, "FlameTrail", _art.flameTrail, _art, 0, Ember); t.Flame.enabled = false;
+                    if (h.Kind == HazardKind.MegaMeatball) { t.Glow = StandIn.Sprite(root, "MegaGlow", _art.megaGlow, _art, 0, Gold); t.Glow.sharedMaterial = Effects.Behind(_art.cutout); }
                     break;
                 case HazardKind.PaperPlane:
                 case HazardKind.DetentionSlip:
@@ -159,6 +183,13 @@ namespace PencilCase.Game.Views
                     break;
             }
             return t;
+        }
+
+        /// <summary>The ring where it will land, and the one that shuts on it.</summary>
+        private void Target(Toy t)
+        {
+            t.Ring = StandIn.Needed(_art.landingRing, "LandingRing") ? Draw.Sprite(t.Root, "Ring", _art.playerRing, _art.cutout, 0, new Color(0.92f, 0.25f, 0.22f)) : Draw.Sprite(t.Root, "Ring", _art.landingRing, _art.cutout, 0, Color.white);
+            t.Closing = Draw.Sprite(t.Root, "Closing Ring", t.Ring.sprite, _art.cutout, 0, t.Ring.color);
         }
 
         /// <summary>Everything drawn into this world is drawn with a crayon.</summary>
@@ -187,13 +218,48 @@ namespace PencilCase.Game.Views
 
         private void Chalk(Toy t, GameSim sim, Vector3 at, float age)
         {
-            var h = t.Body; var ground = sim.Stage.Terrain;
             t.Main.Place(at, Quaternion.Euler(0f, 0f, age * 17f), Vector3.one);
             t.Main.Order = ViewMap.Order(at.z) + 20;
+            Under(t, sim, at, 0.8f); Aim(t, sim, age);
+        }
 
-            var floor = ground.Floor(at.x, at.z); var near = Mathf.Lerp(1f, 0.5f, Mathf.Clamp01((at.y - floor) / 4f));
-            StandIn.Flat(t.Shadow, new Vector3(at.x, floor, at.z), 0.8f * near, 0.5f * near);
+        /// <summary>The shadow of something in the air, smaller the higher it is.</summary>
+        private static void Under(Toy t, GameSim sim, Vector3 at, float wide)
+        {
+            var ground = sim.Stage.Terrain; var floor = ground.Floor(at.x, at.z); var near = Mathf.Lerp(1f, 0.5f, Mathf.Clamp01((at.y - floor) / 4f));
+            StandIn.Flat(t.Shadow, new Vector3(at.x, floor, at.z), wide * near, wide * 0.62f * near);
             t.Shadow.sortingOrder = ViewMap.OnFloor(ground, t.Shadow.transform.position, ViewMap.ShadowOrder);
+        }
+
+        /// <summary>
+        /// It tumbles towards its mark like the chalk. Hit back, it turns into a comet: flames behind it, spinning fast. The rules let
+        /// its middle land on the floor, so on the way down it is drawn a little higher, to come to rest on its lower edge.
+        /// </summary>
+        private static void Meatball(Toy t, GameSim sim, Vector3 at, float age)
+        {
+            var h = t.Body; var mega = h.Kind == HazardKind.MegaMeatball; var half = mega ? MegaBall : SmallBall; var back = h.Returned;
+            t.Foot = back ? t.Lift * (1f - Mathf.Clamp01(age / 10f)) : half * Mathf.Clamp01(age / h.Def.Life);
+            var spot = at + Vector3.up * t.Foot; var way = h.Vel.X < 0f || !back && h.Target.X < h.From.X ? 1f : -1f; var turn = age * (back ? 27f : mega ? 5f : 9f) * way;
+            var order = ViewMap.Order(at.z) + 20; var squash = h.Freeze > 0 ? 0.72f : 1f; // Flat for the moment it is hit.
+            t.Main.Place(spot, Quaternion.Euler(turn * 0.37f, 0f, turn), new Vector3(squash, 2f - squash, 1f) * (half * 2f));
+            t.Main.Order = order; t.Main.Floor = sim.Stage.Terrain.Floor(at.x, at.z);
+            Under(t, sim, at, half * 2.3f);
+            if (t.Glow != null)
+            {
+                t.Glow.transform.SetPositionAndRotation(spot, ViewMap.Upright * Quaternion.Euler(0f, 0f, age * 1.3f)); t.Glow.sortingOrder = order - 2;
+                var big = half * (4.3f + 0.3f * Mathf.Sin(age * 0.45f)); Draw.Size(t.Glow, big, big);
+            }
+            t.Ring.enabled = t.Closing.enabled = !back; t.Flame.enabled = back && h.Freeze == 0;
+            if (!back) { Aim(t, sim, age); return; }
+            var line = new Vector2(h.Vel.X, ViewMap.Screen(h.Vel.Y, h.Vel.Z)); var lean = ViewMap.Upright * Quaternion.Euler(0f, 0f, Mathf.Atan2(line.y, line.x) * Mathf.Rad2Deg);
+            var length = half * 5.6f * Mathf.Clamp01(0.3f + age * 0.12f) * (1f + 0.08f * Mathf.Sin(age * 1.9f));
+            t.Flame.transform.SetPositionAndRotation(spot - lean * Vector3.right * (length * 0.5f - half * 0.55f), lean);
+            Draw.Size(t.Flame, length, half * 2.5f); t.Flame.flipY = Mathf.Repeat(age, 6f) < 3f; t.Flame.sortingOrder = order - 1;
+        }
+
+        private static void Aim(Toy t, GameSim sim, float age)
+        {
+            var h = t.Body; var ground = sim.Stage.Terrain;
 
             // The steady ring is as big as the splash. The other one shuts on it exactly when the chalk lands.
             var left = 1f - Mathf.Clamp01(age / h.Def.Life); var pulse = 1f + 0.05f * Mathf.Sin(age * 0.5f);
@@ -295,14 +361,14 @@ namespace PencilCase.Game.Views
             return speed;
         }
 
-        /// <summary>A ring over the floor: ink with splashes that stand up from it, or the sound of the whistle in crayon, with short strokes.</summary>
+        /// <summary>A ring over the floor: ink or hot grease with splashes that stand up from it, or the sound of the whistle in crayon, with short strokes.</summary>
         private void Spread(Toy t, Vector3 at, float age, float radius, float dt)
         {
             const float line = 0.88f; // How far out in the picture its ring is.
-            var whistle = t.Body.Kind == HazardKind.WhistleWave; var def = t.Body.Def; var fade = Mathf.Clamp01((def.Life - age) / 22f);
+            var whistle = t.Body.Kind == HazardKind.WhistleWave; var sizzle = t.Body.Kind == HazardKind.SizzleWave; var def = t.Body.Def; var fade = Mathf.Clamp01((def.Life - age) / 22f);
             var size = Mathf.Max(0.05f, radius) / line;
             Lay(t.Low, at + Vector3.up * 0.02f, size); Lay(t.High, at + Vector3.up * (def.Half.Y * 0.32f), size);
-            t.Low.Paint(whistle ? new Color(0.50f, 0.26f, 0.20f, 0.55f * fade) : new Color(0.55f, 0.45f, 0.62f, 0.95f * fade)); t.High.Paint(new Color(1f, 1f, 1f, fade));
+            t.Low.Paint(whistle ? new Color(0.50f, 0.26f, 0.20f, 0.55f * fade) : sizzle ? new Color(0.72f, 0.44f, 0.20f, 0.9f * fade) : new Color(0.55f, 0.45f, 0.62f, 0.95f * fade)); t.High.Paint(new Color(1f, 1f, 1f, fade));
             if (whistle) Flicks(t, at, age, radius, fade);
             else for (var i = 0; i < Drops; i++)
             {
@@ -313,13 +379,13 @@ namespace PencilCase.Game.Views
                 var jump = Mathf.Abs(Mathf.Sin(age * 0.22f + i * 1.9f)); var big = Mathf.Lerp(0.4f, 0.65f, jump);
                 r.transform.SetPositionAndRotation(spot + Vector3.up * (0.1f + jump * def.Half.Y * 0.6f), ViewMap.Upright * Quaternion.Euler(0, 0, i * 40f));
                 Draw.Size(r, big, big * 0.8f);
-                r.color = Color.Lerp(InkDark, InkBright, jump); Fade(r, fade);
+                r.color = sizzle ? Color.Lerp(GreaseDark, GreaseBright, jump) : Color.Lerp(InkDark, InkBright, jump); Fade(r, fade);
                 r.sortingOrder = ViewMap.Order(spot.z);
             }
             if (dt <= 0f || (t.Dust -= dt) > 0f || fade < 0.5f) return;
             t.Dust = 0.09f;
             var side = Random.Range(Mathf.PI, Mathf.PI * 2f); var drip = at + new Vector3(Mathf.Cos(side) * radius, 0.4f, Mathf.Sin(side) * radius);
-            if (drip.z > StageView.FrontEdge) _effects.Sparkles(drip, 1, whistle ? Gold : InkBright);
+            if (drip.z > StageView.FrontEdge) _effects.Sparkles(drip, 1, whistle ? Gold : sizzle ? GreaseBright : InkBright);
         }
 
         /// <summary>Short strokes that fly off the ring. They are drawn anew every few ticks, like a cartoon made with crayons.</summary>

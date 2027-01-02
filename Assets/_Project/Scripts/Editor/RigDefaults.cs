@@ -117,7 +117,8 @@ namespace PencilCase.EditorTools
 
         /// <summary>
         /// Cut out of the drawings by Tools/Art/cut_enemies.py. Heights follow the bodies in DefaultContent. They look straight
-        /// at the viewer, so which way they "face" is the side they attack on: chalk and clipboard to the left, ruler and sock to the right.
+        /// at the viewer, so which way they "face" is the side they attack on: chalk, meatball and clipboard to the left, ruler, sock and scoop
+        /// to the right.
         /// </summary>
         public static PuppetRig Enemy(EnemyKind kind, Func<string, Texture2D> picture)
         {
@@ -218,6 +219,45 @@ namespace PencilCase.EditorTools
                         Front("Arm", Pic("Arm"), Box("Arm", BoneRole.Reach, 156, 470, 10, 310, 210, 530)), clipboard,
                         Front("Hand", Pic("Hand"), Box("Hand", BoneRole.Hand, 798, 500, 755, 445, 930, 700))
                     }).ToArray();
+                    break;
+                case EnemyKind.TaterTot:
+                    r.artHeight = 1.75f; r.style = MoveStyle.Runner;
+                    r.parts = new[]
+                        {
+                            Behind("Hand", Pic("Hand"), Box("Hand", BoneRole.Hand, 486, 345, 470, 275, 680, 515)),
+                            Behind("Arm", Pic("Arm"), Box("Arm", BoneRole.Reach, 192, 312, 10, 245, 230, 455))
+                        }.Concat(Legs("LegA", "LegB", 239, 447, 517, 445, 115, 280, 380, 535, 680)).ToArray();
+                    break;
+                case EnemyKind.SpaghettiSlinger:
+                    // Its arm comes from behind the tangle, like the tosser's. The hat is heavy and sits on one side.
+                    r.artHeight = 2.2f; r.shift = 0.11f; r.style = MoveStyle.Runner; r.legSwing = 22f;
+                    var fling = Behind("Arm", Pic("Arm"), Box("Arm", BoneRole.Reach, 270, 472, 0, 90, 400, 520));
+                    fling.striking = Pic("ArmEmpty");
+                    r.parts = new[] { Behind("Hand", Pic("Hand"), Box("Hand", BoneRole.Hand, 560, 475, 500, 430, 796, 685)), fling }
+                        .Concat(Legs("LegA", "LegB", 350, 520, 612, 555, 220, 395, 475, 650, 808))
+                        .Append(Front("Hat", Pic("Hat"), Box("Hat", BoneRole.Hat, 510, 248, 365, 0, 695, 275))).ToArray();
+                    break;
+                case EnemyKind.BaronBrainfreeze:
+                    // Built like the captain, with the crown and the cherry as one hat.
+                    r.artFacesLeft = false; r.artHeight = 3.35f; r.shift = 0.09f; r.style = MoveStyle.Brawler; r.legSwing = 24f;
+                    var scoop = Front("Scoop", Pic("Scoop"), Box("Scoop", BoneRole.Held, 733, 444, 600, 100, 845, 570));
+                    scoop.hub = new Vector2(606, 540);
+                    r.parts = new[]
+                        {
+                            Behind("Hand", Pic("Hand"), Box("Hand", BoneRole.Hand, 196, 562, 0, 500, 245, 725)),
+                            Behind("Arm", Pic("Arm"), Box("Arm", BoneRole.Reach, 606, 540, 560, 400, 780, 600))
+                        }.Concat(Legs("LegA", "LegB", 287, 512, 765, 720, 180, 340, 460, 620, 900))
+                        .Append(Front("Hat", Pic("Hat"), Box("Hat", BoneRole.Hat, 398, 200, 262, 0, 500, 215))).Append(scoop).ToArray();
+                    break;
+                case EnemyKind.KingMegaMelt:
+                    // Both arms come from behind the stack. The olive is his hat, and its stick slides out of the bun when it jumps.
+                    r.artFacesLeft = false; r.artHeight = 4.1f; r.style = MoveStyle.Brawler; r.legSwing = 24f;
+                    r.parts = new[]
+                        {
+                            Behind("Hand", Pic("Hand"), Box("Hand", BoneRole.Hand, 190, 508, 0, 450, 235, 690)),
+                            Behind("Arm", Pic("Arm"), Box("Arm", BoneRole.Reach, 703, 508, 660, 450, 893, 690))
+                        }.Concat(Legs("LegA", "LegB", 314, 581, 760, 715, 200, 365, 530, 695, 900))
+                        .Append(Front("Olive", Pic("Olive"), Box("Olive", BoneRole.Hat, 450, 198, 395, 0, 538, 212))).ToArray();
                     break;
                 default:
                     r.artHeight = 3.54f; r.style = MoveStyle.Brawler; r.legSwing = 24f;

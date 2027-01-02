@@ -50,6 +50,8 @@ namespace PencilCase.EditorTools
             config = AssetDatabase.LoadAssetAtPath<GameConfig>(ConfigPath);
             var problem = config.content.Validate();
             if (problem != null) Notes.Add("PROBLEM: GameConfig: " + problem);
+            else if (config.content.Levels.Length < DefaultContent.Create().Levels.Length)
+                Notes.Add("PROBLEM: This GameConfig is older and has fewer levels than the game. Pencil Case > Reset Rules To Defaults adds the new ones, but replaces your own changes to the rules.");
             Debug.Log("Pencil Case setup finished.\n" + (Notes.Count == 0 ? "Everything was already in place." : string.Join("\n", Notes)));
         }
 
@@ -306,7 +308,7 @@ namespace PencilCase.EditorTools
                 var kind = e.kind;
                 if (e.rig == null) e.rig = Make(EnemyRigPath(kind), () => RigDefaults.Enemy(kind, Picture));
                 if (string.IsNullOrEmpty(e.title)) e.title = Title(kind);
-                if (kind == EnemyKind.Boss) Fill(ref e.bossFrame, "Hud/BossFrame"); else if (kind == EnemyKind.HallMonitor) Fill(ref e.bossFrame, "Hud/BossFrameHallMonitor");
+                if (kind == EnemyKind.Boss) Fill(ref e.bossFrame, "Hud/BossFrame"); else if (kind == EnemyKind.HallMonitor) Fill(ref e.bossFrame, "Hud/BossFrameHallMonitor"); else if (kind == EnemyKind.KingMegaMelt) Fill(ref e.bossFrame, "Hud/BossFrameKingMegaMelt");
             }
 
             foreach (var hero in c.heroes)
@@ -323,6 +325,7 @@ namespace PencilCase.EditorTools
             Fill(ref a.square, "Effects/Square");
             Fill(ref a.landingRing, "Effects/LandingRing"); Fill(ref a.inkRing, "Effects/InkRing");
             Fill(ref a.whistleRing, "Effects/WhistleRing"); Fill(ref a.magnetArc, "Effects/MagnetArc");
+            Fill(ref a.sizzleRing, "Effects/SizzleRing"); Fill(ref a.frost, "Effects/Frost"); Fill(ref a.steamPuff, "Effects/SteamPuff"); Fill(ref a.flameTrail, "Effects/FlameTrail"); Fill(ref a.megaGlow, "Effects/MegaGlow");
             Fill(ref a.chalkDust, "Effects/ChalkDust"); Fill(ref a.crayonStroke, "Effects/CrayonStroke");
             Fill(ref a.foot, "Characters/Foot"); Fill(ref a.fist, "Characters/Fist"); Fill(ref a.claw, "Characters/Claw");
             Fill(ref a.shadow, "Effects/Shadow"); Fill(ref a.playerRing, "Effects/PlayerRing"); Fill(ref a.swing, "Effects/Swing");
@@ -334,7 +337,10 @@ namespace PencilCase.EditorTools
             Fill(ref a.barBack, "Hud/BarBack"); Fill(ref a.barFill, "Hud/BarFill"); Fill(ref a.barFrame, "Hud/BarFrame");
             Fill(ref a.goArrow, "Hud/GoArrow"); Fill(ref a.notePage, "Hud/Page");
             Fill(ref a.bossFill, "Hud/BossFill"); Fill(ref a.bossEmpty, "Hud/BossEmpty");
-            if (a.levelNames == null || a.levelNames.Length == 0 || a.levelNames.Any(x => x == null)) a.levelNames = new[] { Art("Results/LevelOne"), Art("Results/LevelTwo") };
+            var names = new[] { "LevelOne", "LevelTwo", "LevelThree" };
+            a.levelNames ??= new Sprite[0];
+            if (a.levelNames.Length < names.Length) Array.Resize(ref a.levelNames, names.Length);
+            for (var i = 0; i < names.Length; i++) if (a.levelNames[i] == null) a.levelNames[i] = Art("Results/" + names[i]);
             Fill(ref a.levelClear, "Results/Clear"); Fill(ref a.ruler, "Results/Ruler"); Fill(ref a.scoreCard, "Results/ScoreCard"); Fill(ref a.scoreCardEdge, "Results/ScoreCardEdge");
             Fill(ref a.burst, "Results/Burst"); Fill(ref a.ribbon, "Results/Ribbon");
             Fill(ref a.logoTop, "Title/LogoTop"); Fill(ref a.logoBig, "Title/LogoBig");
@@ -366,6 +372,8 @@ namespace PencilCase.EditorTools
                 case EnemyKind.Boss: return "SCRIBBLE CAT";
                 case EnemyKind.LockerTroll: return "THE LOCKER TROLL";
                 case EnemyKind.HallMonitor: return "THE HALL MONITOR";
+                case EnemyKind.BaronBrainfreeze: return "BARON BRAINFREEZE";
+                case EnemyKind.KingMegaMelt: return "KING MEGA-MELT";
                 default: return "";
             }
         }

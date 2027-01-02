@@ -4,13 +4,15 @@ namespace PencilCase.Sim
 {
     /// <summary>
     /// Everything that flies, rolls or spreads. Each kind can be blocked, and each has one obvious way out: step off the
-    /// ring on the floor, or jump.
+    /// ring on the floor, or jump. A meatball has a second one: hit it, and it flies back.
     /// </summary>
     public static class HazardRules
     {
         /// <summary>How far outside the screen things start, so there is always time to see them coming.</summary>
         private const float Lead = 4f;
         private const float ChalkArc = 2.6f;
+        /// <summary>A meatball has to be in the air for this long before it can be hit back. Or punching the king while he throws would send it straight back into his face.</summary>
+        private const int OnItsWay = 14;
         /// <summary>Between two things thrown side by side. Wide enough to stand between them.</summary>
         private const float LaneGap = 2.2f;
 
@@ -31,7 +33,9 @@ namespace PencilCase.Sim
                         Add(kind, new Vec3(x, ground.Base(x) + def.Height, MathS.Clamp(f.Aim.Z + side * LaneGap * i, ground.ZMin(x), ground.ZMax(x))), f.Facing, sim, f);
                     break;
                 default:
-                    Add(kind, new Vec3(f.Pos.X + f.Facing * 0.5f, f.Pos.Y + 1.9f, f.Pos.Z), 0, sim, f).Target = f.Aim;
+                    var ball = Add(kind, new Vec3(f.Pos.X + f.Facing * 0.5f, f.Pos.Y + f.BodyHalf.Y * 2f, f.Pos.Z), 0, sim, f); ball.Target = f.Aim;
+                    // The biggest one comes down the middle, where everybody can get at it.
+                    if (kind == HazardKind.MegaMeatball) { var z = ground.Middle(f.Aim.X); ball.Target = new Vec3(f.Aim.X, ground.Floor(f.Aim.X, z), z); }
                     break;
             }
         }
@@ -46,7 +50,7 @@ namespace PencilCase.Sim
         private static Hazard Add(HazardKind kind, Vec3 at, int way, GameSim sim, Fighter from)
         {
             var def = sim.Content.Hazard(kind);
-            var h = new Hazard { Id = sim.NextId(), Def = def, Pos = at, PrevPos = at, From = at, Target = at };
+            var h = new Hazard { Id = sim.NextId(), Def = def, Pos = at, PrevPos = at, From = at, Target = at, Thrower = from?.Id ?? 0 };
             h.Vel = new Vec3(way * def.Speed, 0, 0);
             sim.Hazards.Add(h);
             sim.Emit(SimEventType.HazardSpawned, h.Id, from, (float)kind, at);
@@ -57,15 +61,23 @@ namespace PencilCase.Sim
         {
             foreach (var h in sim.Hazards)
             {
-                h.Age++;
+                var came = new Vec3(h.Pos.X - h.PrevPos.X, h.Pos.Y - h.PrevPos.Y, h.Pos.Z - h.PrevPos.Z);
                 h.PrevPos = h.Pos;
-                switch (h.Def.Motion)
+                if (h.Freeze > 0) { h.Freeze--; continue; }
+                h.Age++;
+                if (h.Returned) FlyBack(h, sim);
+                else
                 {
-                    case HazardMotion.Lob: Lob(h, sim); break;
-                    case HazardMotion.Ring: Spread(h, sim); break;
-                    default: Fly(h, sim); break;
+                    switch (h.Def.Motion)
+                    {
+                        case HazardMotion.Lob: Lob(h, sim); break;
+                        case HazardMotion.Ring: Spread(h, sim); break;
+                        default: Fly(h, sim); break;
+                    }
+                    var by = !h.Gone && h.Def.CanBeBatted && (!h.Def.FliesBack || h.Age > OnItsWay) ? Batter(h, sim) : null;
+                    if (by != null && h.Def.FliesBack) Return(h, by, came, sim);
+                    else if (by != null) { h.Gone = true; sim.Emit(SimEventType.HazardBatted, h.Id, by, (float)h.Kind, h.Pos); }
                 }
-                if (!h.Gone && h.Def.CanBeBatted && Batted(h, sim)) h.Gone = true;
                 if (h.Age >= h.Def.Life) h.Gone = true;
             }
             sim.Hazards.RemoveAll(h => h.Gone);
@@ -125,9 +137,65 @@ namespace PencilCase.Sim
 
         private static bool CanHurt(PlayerSlot s, GameSim sim) => s.Standing && s.Body.CanBeHit;
 
-        private static bool Batted(Hazard h, GameSim sim)
+        // ---- There and back ----
+
+        /// <summary>Turns it around. It is off towards whoever threw it, or else to the nearest enemy.</summary>
+        private static void Return(Hazard h, Fighter by, Vec3 came, GameSim sim)
         {
-            var half = h.Def.Motion == HazardMotion.Lob ? new Vec3(0.3f, 0.3f, 0.3f) : h.Def.Half; // Its own half is the splash.
+            var t = sim.Tuning;
+            h.By = by; h.Age = 0; h.Freeze = t.BackFreeze;
+            h.Speed = Length(came) / Motor.Dt * t.BackSpeed;
+            h.Vel = new Vec3(by.Facing * h.Speed, 0f, 0f);
+            by.Freeze = Math.Max(by.Freeze, t.BackFreeze);
+            if (by.Airborne && by.Move.Id != MoveId.Dive) by.Vel.Y = Math.Max(by.Vel.Y, t.AirHitFloat); // As if it had hit somebody.
+            sim.AddMeter(by, t.BackMeter);
+            sim.Emit(SimEventType.HazardReturned, h.Id, by, (float)h.Kind, h.Pos);
+        }
+
+        private static void FlyBack(Hazard h, GameSim sim)
+        {
+            var goal = Goal(h, sim);
+            if (goal != null)
+            {
+                var way = new Vec3(goal.Pos.X - h.Pos.X, goal.Pos.Y + goal.BodyHalf.Y - h.Pos.Y, goal.Pos.Z - h.Pos.Z); var far = Length(way);
+                if (far > 0.01f) h.Vel = way * (h.Speed / far);
+            }
+            var fast = 1f;
+            foreach (var f in sim.Stage.Fans) if (f.Kind == FanKind.Conveyor && f.Blows(h.Pos.X, h.Pos.Z)) fast = sim.Tuning.BackOnBelt;
+            h.Pos += h.Vel * (fast * Motor.Dt);
+            var box = new Box(h.Pos, h.Def.Half);
+            foreach (var f in sim.Fighters)
+            {
+                if (f.IsHero || !f.CanBeHit || !box.Overlaps(f.Hurtbox)) continue;
+                h.Gone = true;
+                sim.Emit(SimEventType.HazardLanded, h.Id, null, (float)h.Kind, h.Pos);
+                HitResolver.ByReturned(h, f, h.Vel.X >= 0f ? 1 : -1, sim);
+                return;
+            }
+            if (Math.Abs(h.Pos.X - sim.Stage.CameraX) > sim.Tuning.HalfWidth + 1.5f) h.Gone = true;
+        }
+
+        /// <summary>The thrower while it can be hit, or the nearest enemy in sight that can. Null when there is nobody: then it simply flies on.</summary>
+        private static Fighter Goal(Hazard h, GameSim sim)
+        {
+            Fighter best = null; var least = float.MaxValue;
+            foreach (var f in sim.Fighters)
+            {
+                if (f.IsHero || !f.CanBeHit || Math.Abs(f.Pos.X - sim.Stage.CameraX) > sim.Tuning.HalfWidth) continue;
+                // Once it is on its way to somebody it stays with them.
+                var far = f.Id == h.Goal ? -2f : f.Id == h.Thrower && h.Goal == 0 ? -1f : Length(new Vec3(f.Pos.X - h.Pos.X, f.Pos.Y - h.Pos.Y, f.Pos.Z - h.Pos.Z));
+                if (far < least) { least = far; best = f; }
+            }
+            if (best != null) h.Goal = best.Id;
+            return best;
+        }
+
+        private static float Length(Vec3 v) => (float)Math.Sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z);
+
+        /// <summary>The hero whose attack is hitting it right now, or null.</summary>
+        private static Fighter Batter(Hazard h, GameSim sim)
+        {
+            var half = h.Def.Motion == HazardMotion.Lob && !h.Def.FliesBack ? new Vec3(0.3f, 0.3f, 0.3f) : h.Def.Half; // For chalk its own half is the splash.
             var box = new Box(h.Pos, half);
             foreach (var s in sim.Slots)
             {
@@ -136,11 +204,10 @@ namespace PencilCase.Sim
                 foreach (var hit in a.Move.Hits)
                 {
                     if (!a.IsActive(hit) || !box.Overlaps(a.HitBox(hit))) continue;
-                    sim.Emit(SimEventType.HazardBatted, h.Id, a, (float)h.Kind, h.Pos);
-                    return true;
+                    return a;
                 }
             }
-            return false;
+            return null;
         }
     }
 }

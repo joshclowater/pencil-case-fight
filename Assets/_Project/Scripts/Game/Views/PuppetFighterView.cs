@@ -318,6 +318,12 @@ namespace PencilCase.Game.Views
                         sy = 1f + (step - 0.5f) * 0.05f; sx = 2f - sy; tilt = _rig.style == MoveStyle.Hero ? 2f : 8f;
                     }
                     else { sy = 1f + Mathf.Sin(_clock * 2.6f) * 0.018f; sx = 2f - sy; }
+                    if (f.IsHero && !f.Airborne && Sim != null && Sim.Level.Dance && Sim.Stage.Phase == StagePhase.Cleared)
+                    {
+                        // The boss is beaten: everybody dances, and the potato and the kiwi hop the highest, for this was their kitchen.
+                        var beatOf = Mathf.Abs(Mathf.Sin(_clock * 8f)); hop = beatOf * (_hero >= 2 ? 0.55f : 0.32f);
+                        tilt = Mathf.Sin(_clock * 8f) * 13f; sy = 0.93f + 0.12f * beatOf; sx = 2f - sy;
+                    }
                     break;
 
                 case FighterState.Attack:
@@ -340,6 +346,7 @@ namespace PencilCase.Game.Views
             if (!f.IsHero)
             {
                 if (_foe.Body) { tilt = _foe.Tilt; push = _foe.Push; hop = _foe.Hop; sx = 1f + _foe.Wide; sy = 1f + _foe.Tall; }
+                if (_foe.Roll > 0f) { tilt = _foe.Roll; tumbling = true; }
                 var flat = f.State == FighterState.Attack ? 0f : _splat * 0.34f; // An attack squashes it on its own.
                 sy -= flat; sx += flat * 0.8f;
             }
@@ -919,6 +926,7 @@ namespace PencilCase.Game.Views
                 if (heavy && !_boomed && f.MoveTime >= f.Move.Hits[0].From)
                 {
                     var ahead = ground + new Vector3(f.Facing * (f.Move.Hits[0].Offset.X + f.Move.Hits[0].Half.X * 0.4f), 0f, 0f);
+                    if (!f.IsHero && f.Def.Kind == EnemyKind.BaronBrainfreeze) _effects.Frost(ahead);
                     _effects.Dust(ahead, 2.2f * f.Facing, f.Armored ? 6 : 4); _effects.Dust(ground, -1.6f * f.Facing, 3);
                 }
                 _boomed = heavy && f.MoveTime >= f.Move.Hits[0].From;

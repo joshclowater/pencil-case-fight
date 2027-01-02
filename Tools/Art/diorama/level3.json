@@ -1,0 +1,287 @@
+{
+  "ground": [
+    {
+      "kind": "LunchBench",
+      "x": -20,
+      "y": 1.2,
+      "zMin": 0,
+      "zMax": 5.5
+    },
+    {
+      "kind": "CheckeredTray",
+      "x": 25,
+      "y": 1.2,
+      "zMin": 0,
+      "zMax": 5.5
+    },
+    {
+      "kind": "CafeteriaTable",
+      "x": 32,
+      "y": 2.2,
+      "zMin": 0,
+      "zMax": 5.5
+    },
+    {
+      "kind": "CafeteriaTable",
+      "x": 61.6,
+      "y": 2.2,
+      "zMin": 0,
+      "zMax": 5.5
+    },
+    {
+      "kind": "MilkCrate",
+      "x": 61.6,
+      "y": 2.8,
+      "zMin": 0,
+      "zMax": 5.5
+    },
+    {
+      "kind": "MilkCrate",
+      "x": 68.2,
+      "y": 2.8,
+      "zMin": 0,
+      "zMax": 5.5
+    },
+    {
+      "kind": "SteelCounter",
+      "x": 68.2,
+      "y": 3.4,
+      "zMin": 0,
+      "zMax": 5.5
+    },
+    {
+      "kind": "TrayChute",
+      "x": 102,
+      "y": 3.4,
+      "zMin": 0,
+      "zMax": 5.5
+    },
+    {
+      "kind": "Conveyor",
+      "x": 110,
+      "y": 0.8,
+      "zMin": 0,
+      "zMax": 6
+    },
+    {
+      "kind": "Conveyor",
+      "x": 139,
+      "y": 0.8,
+      "zMin": 0,
+      "zMax": 6
+    },
+    {
+      "kind": "TrayStair",
+      "x": 139,
+      "y": 1.45,
+      "zMin": 0,
+      "zMax": 6
+    },
+    {
+      "kind": "TrayStair",
+      "x": 142,
+      "y": 1.45,
+      "zMin": 0,
+      "zMax": 6
+    },
+    {
+      "kind": "TrayStair",
+      "x": 142,
+      "y": 2,
+      "zMin": 0,
+      "zMax": 6
+    },
+    {
+      "kind": "MeatCounter",
+      "x": 145,
+      "y": 2,
+      "zMin": 0,
+      "zMax": 6
+    },
+    {
+      "kind": "MeatCounter",
+      "x": 184,
+      "y": 2,
+      "zMin": 0,
+      "zMax": 6
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "JuiceBox",
+      "x0": 6.2,
+      "x1": 8.3,
+      "z0": 3.4,
+      "z1": 4.45,
+      "top0": 2,
+      "top1": 2,
+      "breaks": false
+    },
+    {
+      "kind": "FoilSandwich",
+      "x0": 9.4,
+      "x1": 11.8,
+      "z0": 1,
+      "z1": 3.1,
+      "top0": 1.85,
+      "top1": 1.85,
+      "breaks": false
+    },
+    {
+      "kind": "JuiceBox",
+      "x0": 12.8,
+      "x1": 14.9,
+      "z0": 3.9,
+      "z1": 4.95,
+      "top0": 2,
+      "top1": 2,
+      "breaks": false
+    },
+    {
+      "kind": "FoilSandwich",
+      "x0": 16.6,
+      "x1": 19,
+      "z0": 2.9,
+      "z1": 5,
+      "top0": 1.85,
+      "top1": 1.85,
+      "breaks": false
+    },
+    {
+      "kind": "JuiceBox",
+      "x0": 18.6,
+      "x1": 20.7,
+      "z0": 0.6,
+      "z1": 1.65,
+      "top0": 2,
+      "top1": 2,
+      "breaks": false
+    },
+    {
+      "kind": "CrackerPack",
+      "x0": 22.3,
+      "x1": 24.8,
+      "z0": 3.4,
+      "z1": 4.8,
+      "top0": 2.55,
+      "top1": 2.55,
+      "breaks": true
+    },
+    {
+      "kind": "NapkinRamp",
+      "x0": 41.8,
+      "x1": 45,
+      "z0": 3.9,
+      "z1": 5.5,
+      "top0": 2.2,
+      "top1": 3.4,
+      "breaks": false
+    },
+    {
+      "kind": "TrayDeck",
+      "x0": 45,
+      "x1": 58,
+      "z0": 3.9,
+      "z1": 5.5,
+      "top0": 3.4,
+      "top1": 3.4,
+      "breaks": false
+    },
+    {
+      "kind": "Ketchup",
+      "x0": 46.4,
+      "x1": 50.1,
+      "z0": 1.5,
+      "z1": 2.7,
+      "top0": 3.4,
+      "top1": 3.4,
+      "breaks": false
+    },
+    {
+      "kind": "Mustard",
+      "x0": 55.6,
+      "x1": 59.3,
+      "z0": 0.6,
+      "z1": 1.8,
+      "top0": 3.4,
+      "top1": 3.4,
+      "breaks": false
+    },
+    {
+      "kind": "SneezeGuard",
+      "x0": 76,
+      "x1": 98,
+      "z0": 3.9,
+      "z1": 5.5,
+      "top0": 4.7,
+      "top1": 4.7,
+      "breaks": false
+    },
+    {
+      "kind": "PastelTrays",
+      "x0": 112.4,
+      "x1": 117.4,
+      "z0": 3.7,
+      "z1": 6,
+      "top0": 1.9,
+      "top1": 1.9,
+      "breaks": false
+    },
+    {
+      "kind": "DishRack",
+      "x0": 122.5,
+      "x1": 133.5,
+      "z0": 4.3,
+      "z1": 6,
+      "top0": 2,
+      "top1": 2,
+      "breaks": false
+    },
+    {
+      "kind": "SnackTray",
+      "x0": 135.2,
+      "x1": 137.8,
+      "z0": 3.4,
+      "z1": 5.4,
+      "top0": 1.6,
+      "top1": 1.6,
+      "breaks": true
+    },
+    {
+      "kind": "CounterTrays",
+      "x0": 148.6,
+      "x1": 154.3,
+      "z0": 2.9,
+      "z1": 6,
+      "top0": 3.3,
+      "top1": 3.3,
+      "breaks": false
+    },
+    {
+      "kind": "CounterTrays",
+      "x0": 165.7,
+      "x1": 171.4,
+      "z0": 2.9,
+      "z1": 6,
+      "top0": 3.3,
+      "top1": 3.3,
+      "breaks": false
+    }
+  ],
+  "surfaces": [
+    {
+      "kind": "Milk",
+      "x": 37.6,
+      "z": 2,
+      "halfX": 2.6,
+      "halfZ": 1.25
+    },
+    {
+      "kind": "Milk",
+      "x": 53,
+      "z": 1.9,
+      "halfX": 1.8,
+      "halfZ": 0.95
+    }
+  ]
+}

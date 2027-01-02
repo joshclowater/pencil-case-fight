@@ -88,6 +88,9 @@ namespace PencilCase.Game.Views
         /// <summary>How high the floor below it is, for the light that falls on it.</summary>
         public float Floor { set { _block.SetFloat(FloorYId, value); foreach (var r in _renderers) r.SetPropertyBlock(_block); } }
 
+        /// <summary>A piece of floor that moves, such as a conveyor belt. The sun stays where it is while the floor slides through it.</summary>
+        public void Slides() { _block.SetFloat(KindId, 3f); foreach (var r in _renderers) r.SetPropertyBlock(_block); }
+
         public bool Visible { set { if (Go.activeSelf != value) Go.SetActive(value); } }
 
         public void Place(Vector3 foot, Quaternion turn, Vector3 scale) { Go.transform.localPosition = foot; Go.transform.localRotation = turn; Go.transform.localScale = scale; }

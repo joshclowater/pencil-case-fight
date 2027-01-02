@@ -20,6 +20,7 @@ namespace PencilCase.Game.Views
         public float Wrist, Round;                 // Turns what it holds. Round 0-1 carries it past the front of the body to the other side.
         public bool Loose;                         // Off its feet, so what it rides on tumbles along instead of staying level.
         public bool Empty;                         // It has let go of what it threw.
+        public float Roll;                         // Above 0 it turns head over heels, this many degrees so far. Takes the place of the tilt.
 
         /// <summary>Eases the loose parts, so a cancelled move never snaps. The body has its own easing.</summary>
         public static EnemyPose Ease(in EnemyPose a, EnemyPose b, float t)
@@ -54,7 +55,7 @@ namespace PencilCase.Game.Views
                 case FighterState.Roar: Roar(f.StateTicks + Lead, roar, clock, ref p); break;
                 case FighterState.Free when f.Flying: Flutter(f, clock, ref p); break;
                 case FighterState.Free when f.Dropping && f.Airborne: Fall(clock, ref p); break;
-                case FighterState.Free when f.Def != null && f.Def.Kind == EnemyKind.Hopper: LittleHop(f, clock, ref p); break;
+                case FighterState.Free when f.Def != null && f.Def.Like == EnemyKind.Hopper: LittleHop(f, clock, ref p); break;
                 case FighterState.Hitstun: case FighterState.Launched: case FighterState.Dead:
                     p.Ear = 30f; p.Hat = -14f; p.HatUp = 22f; p.Arm = 26f + Mathf.Sin(clock * 32f) * 16f; p.Raise = 130f; p.Hand = 40f + Mathf.Sin(clock * 29f) * 16f; p.Wrist = 20f; p.Loose = true;
                     p.Wing = 20f + Mathf.Sin(clock * 37f) * 34f; break;
@@ -70,10 +71,17 @@ namespace PencilCase.Game.Views
             if (f.Def == null) return;
             switch (f.Def.Kind)
             {
-                case EnemyKind.LockerTroll: // Its arm is bent upwards and the sock leans back, where his arm is level and the ruler leans forward.
+                case EnemyKind.LockerTroll: case EnemyKind.BaronBrainfreeze: // Their arms are bent upwards and what they hold leans back, where his arm is level and the ruler leans forward.
                     var far = f.State == FighterState.Tired ? 1f : f.State != FighterState.Attack || f.Move == null ? 0f
                         : Ramp(f.MoveTime, 0f, f.Move.Hits[0].From * 0.5f) * (1f - Ramp(f.MoveTime, f.Move.Hits[0].To + 2f, f.Move.Duration));
-                    p.Arm -= 29f * far; p.Wrist -= 31f * far;
+                    var baron = f.Def.Kind == EnemyKind.BaronBrainfreeze;
+                    p.Arm -= (baron ? 35f : 29f) * far; p.Wrist -= (baron ? 38f : 31f) * far;
+                    break;
+                case EnemyKind.KingMegaMelt: // Short arms that hang at his sides. Raised all the way they would leave his shoulders.
+                    p.Raise *= 0.25f;
+                    if (f.State == FighterState.Tired) { p.Arm = -8f; p.Hand = -8f; }
+                    // His olive hops whenever he lands on his belly.
+                    else if (f.State == FighterState.Attack && f.Move != null && (f.Move.Id == MoveId.BossSlam || f.Move.Id == MoveId.BossInkSlam)) p.HatUp = 44f * Arc(f.MoveTime, f.Move.Hits[0].From, f.Move.Hits[0].From + 14f);
                     break;
                 case EnemyKind.HallMonitor:
                     p.Raise *= 0.2f; // His arms are in front of him, so a shoulder that slides would show.
@@ -139,7 +147,7 @@ namespace PencilCase.Game.Views
 
                 case MoveId.HopperLeap: HopperLeap(f, m, from, to, end, clock, ref p); return;
 
-                case MoveId.TosserThrow: // The hand is over its hat on the tick the chalk leaves it, then whips down.
+                case MoveId.TosserThrow: case MoveId.SlingerFling: // The hand is over its hat on the tick the chalk leaves it, then whips down.
                     When(from * 0.55f, from - 2.5f, from + 6f, to + 9f);
                     p.Arm = Go(46f, -62f) + Tremble(46f) * 3f; p.Raise = Go(175f, 60f); p.Reach = Go(0.05f, 0.12f);
                     p.Tilt = Go(-14f, 17f); p.Push = Go(-0.2f, 0.3f); p.Tall = Go(0.06f, -0.09f); p.Wide = Go(-0.03f, 0.07f);
@@ -179,6 +187,16 @@ namespace PencilCase.Game.Views
                     return;
 
                 case MoveId.WhistleBlast: Blast(f.Move, m, from, end, clock, ref p); return;
+
+                case MoveId.MeatballToss: Juggle(f.Move, m, from, end, clock, ref p); return;
+
+                case MoveId.MegaToss: // Heaves it up from the floor with his whole body, holds it over his head and throws himself after it.
+                    When(from * 0.7f, from - 4f, from + 2f, to + 14f);
+                    var lift = Ramp(m, from * 0.15f, from * 0.6f) * (1f - hit); var sag = Ramp(m, 0f, from * 0.2f) * (1f - lift) * (1f - hit);
+                    p.Tilt = Go(-20f, 26f) + 8f * sag; p.Push = Go(-0.35f, 0.6f) + Tremble(48f) * 0.03f; p.Hop = 0.55f * Arc(m, from - 9f, from + 4f);
+                    p.Tall = 0.14f * lift - 0.2f * sag - 0.18f * hit * (1f - back); p.Wide = -0.06f * lift + 0.16f * sag + 0.16f * hit * (1f - back);
+                    p.Arm = Go(92f, 34f) + Tremble(44f) * 3f; p.Raise = Go(330f, 200f); p.Reach = Go(0.3f, 0.2f); p.Hand = Go(104f, 40f) + Tremble(41f) * 3f; p.Step = Go(20f, 32f); p.Hat = Go(-8f, 16f); p.HatUp = 30f * Arc(m, from, from + 14f);
+                    return;
 
                 case MoveId.SlipToss: // Winds the clipboard up behind its head and flicks the slips off it.
                     When(from * 0.6f, from - 4f, from + 3f, to + 8f);
@@ -226,7 +244,12 @@ namespace PencilCase.Game.Views
                 p.Tall = Mathf.Lerp(-0.46f * down, 0.26f, spring); p.Wide = Mathf.Lerp(0.36f * down, -0.18f, spring);
                 p.Push = Mathf.Sin(clock * 62f) * 0.03f * down; p.Tilt = 6f * down; p.Step = 24f * down;
             }
-            else if (f.MoveTime < to) Fly(f.Vel.Y / 9.5f, 1f, ref p);
+            else if (f.MoveTime < to)
+            {
+                Fly(f.Vel.Y / 9.5f, 1f, ref p);
+                // A tater tot goes over once, and is upright again when it comes down.
+                if (f.Def.Kind == EnemyKind.TaterTot) { p.Roll = Mathf.Max(0.01f, 360f * Ramp(1f - f.Vel.Y / f.Move.LeapY, 0.1f, 1.9f)); p.Arm = p.Hand = 70f; }
+            }
             else
             {
                 // Splats, stays flat for a moment, then wobbles back into shape like jelly.
@@ -298,6 +321,21 @@ namespace PencilCase.Game.Views
             p.Tall = 0.12f * full - 0.13f * blow + tremble * 0.012f; p.Wide = 0.27f * full - 0.04f * blow - tremble * 0.012f;
             p.Step = 12f * full + 24f * blow; p.Hop = m < last + 4f ? 0.05f * blow : 0f;
             p.Arm = 30f * full - 46f * blow; p.Wrist = 16f * full - 20f * blow; p.Hand = 30f * full + 74f * blow;
+        }
+
+        /// <summary>One throw after the other, with a swing of the whole arm for each.</summary>
+        private static void Juggle(MoveDef move, float m, float from, float end, float clock, ref EnemyPose p)
+        {
+            float wind = 0f, fling = 0f;
+            for (var i = 0; i < move.ThrowCount; i++)
+            {
+                var due = from + i * move.ThrowGap; var start = i == 0 ? 0f : due - move.ThrowGap + 12f;
+                wind = Mathf.Max(wind, Ramp(m, start, due - 8f) * (1f - Ramp(m, due - 3f, due + 2f)));
+                fling = Mathf.Max(fling, Ramp(m, due - 3f, due + 2f) * (1f - Ramp(m, due + 9f, i == move.ThrowCount - 1 ? end : due + 20f)));
+            }
+            p.Tilt = -14f * wind + 15f * fling; p.Push = -0.24f * wind + 0.36f * fling + Mathf.Sin(clock * 52f) * 0.02f * wind;
+            p.Tall = 0.05f * wind - 0.09f * fling; p.Wide = -0.02f * wind + 0.09f * fling; p.Step = 16f * wind + 24f * fling; p.Hop = 0.12f * fling;
+            p.Arm = 86f * wind + 46f * fling; p.Raise = 240f * Mathf.Max(wind, fling); p.Reach = 0.2f * wind + 0.1f * fling; p.Hand = 30f * wind + 46f * fling; p.Hat = -6f * wind + 12f * fling; p.HatUp = 12f * fling;
         }
 
         /// <summary>Stretches along the way it flies: leaning back on the way up and diving on the way down.</summary>

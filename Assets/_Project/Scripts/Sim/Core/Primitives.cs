@@ -57,7 +57,9 @@ namespace PencilCase.Sim
         /// <summary>While choosing. Value of Browsed is the direction, 1 or -1.</summary>
         Browsed, Readied, Unreadied,
         /// <summary>Somebody else was quicker on the select screen, or there is no free hero to swap to.</summary>
-        HeroTaken
+        HeroTaken,
+        /// <summary>A hero hit a meatball and it flies back. Id is the hazard, Value its HazardKind.</summary>
+        HazardReturned
     }
 
     public struct SimEvent

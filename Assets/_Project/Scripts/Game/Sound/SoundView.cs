@@ -110,16 +110,18 @@ namespace PencilCase.Game.Sound
                 case SimEventType.Resisted: _cues.Play(Cue.Clank, pan, e.Value >= Effects.BigHit ? 0.8f : 1f); break;
                 case SimEventType.Bonked: _cues.Play(Cue.Bonk, pan); break;
                 case SimEventType.BossEnraged: _cues.Play(Cue.Roar, pan, VoiceOf(e.Id, sim)); break;
-                case SimEventType.Bounced: _cues.Play(Cue.Boing, pan); break;
+                case SimEventType.Bounced: _cues.Play(OnJello(e.Pos, sim) ? Cue.Jiggle : Cue.Boing, pan); break;
                 case SimEventType.BlockHit: _cues.Play(Cue.Crack, pan); break;
                 case SimEventType.BlockBroken:
                     // A carton is soft, and there is milk in it.
                     var milk = sim.Level.Stage.Blocks[(int)e.Value].Kind == BlockKind.MilkCarton;
-                    _cues.Play(Cue.Smash, pan, milk ? 0.78f : 1f);
+                    _cues.Play(Cue.Smash, pan, milk ? 0.78f : sim.Level.Stage.Blocks[(int)e.Value].Kind == BlockKind.CrackerPack ? 1.2f : 1f);
                     if (milk) _cues.Play(Cue.Splat, pan, 0.75f);
                     break;
                 case SimEventType.HazardSpawned: Appear((HazardKind)(int)e.Value, pan); break;
-                case SimEventType.HazardLanded: _cues.Play(Cue.Splat, pan); break;
+                case SimEventType.HazardLanded: if (Meat((HazardKind)(int)e.Value, out var heavy)) _cues.Play(Cue.Squish, pan, heavy ? 0.7f : 1f); else _cues.Play(Cue.Splat, pan); break;
+                case SimEventType.HazardReturned: Meat((HazardKind)(int)e.Value, out var mega); _cues.Play(Cue.Bat, pan, mega ? 0.82f : 1f); break;
+                case SimEventType.StageCleared: if (_config.art.diorama.Level(sim.LevelIndex).Find("Lid") != null) _cues.Play(Cue.Cloche); break;
                 // Chalk bursts, paper crumples.
                 case SimEventType.HazardBatted: _cues.Play(Paper((HazardKind)(int)e.Value) ? Cue.Page : Cue.Splat, pan, 1.3f); break;
                 case SimEventType.Blocked: _cues.Play(Cue.Block, pan); break;
@@ -155,6 +157,9 @@ namespace PencilCase.Game.Sound
             switch (kind)
             {
                 case HazardKind.Chalk: _cues.Play(Cue.Throw, pan); break;
+                case HazardKind.Meatball: _cues.Play(Cue.Throw, pan, 0.85f); break;
+                case HazardKind.MegaMeatball: _cues.Play(Cue.Throw, pan, 0.6f); break;
+                case HazardKind.SizzleWave: _cues.Play(Cue.Sizzle, pan); break;
                 case HazardKind.PaperPlane: case HazardKind.DetentionSlip: _cues.Play(Cue.Whoosh, pan); break;
                 case HazardKind.Marker: _cues.Play(Cue.Roll, pan); break;
                 case HazardKind.InkWave: _cues.Play(Cue.Ink, pan); break;
@@ -167,25 +172,36 @@ namespace PencilCase.Game.Sound
 
         private static bool Paper(HazardKind kind) => kind == HazardKind.PaperPlane || kind == HazardKind.DetentionSlip;
 
+        private static bool Meat(HazardKind kind, out bool mega) { mega = kind == HazardKind.MegaMeatball; return mega || kind == HazardKind.Meatball; }
+
+        private static bool OnJello(Vec3 at, GameSim sim)
+        {
+            foreach (var p in sim.Stage.Pads) if (Mathf.Abs(p.X - at.X) < p.Half + 0.6f && Mathf.Abs(p.Z - at.Z) < p.Half + 0.6f) return p.Kind != PadKind.Eraser;
+            return false;
+        }
+
         /// <summary>
-        /// The locker magnets on the screen, at the start of each gust. Those that start together make one sound from between
-        /// them. One that comes into sight halfway through a gust waits for its next one.
+        /// The locker magnets and the steam vents on the screen, at the start of each gust. Those that start together make one sound
+        /// from between them. One that comes into sight halfway through a gust waits for its next one.
         /// </summary>
         private void Magnets(GameSim sim)
         {
             var fans = sim.Stage.Fans; var fresh = fans != _fans;
             if (fresh) { _fans = fans; _gusts = new bool[fans.Length]; }
-            var starting = 0; float pan = 0f, force = 0f;
+            int starting = 0, vents = 0; float pan = 0f, force = 0f, steam = 0f;
             for (var i = 0; i < fans.Length; i++)
             {
                 var gust = sim.Stage.Blowing(fans[i]); var began = gust && !_gusts[i] && !fresh;
                 _gusts[i] = gust;
-                if (!began || fans[i].Kind != FanKind.Magnet || Mathf.Abs(fans[i].X - sim.Stage.CameraX) > sim.Tuning.HalfWidth) continue;
+                if (!began || Mathf.Abs(fans[i].X - sim.Stage.CameraX) > sim.Tuning.HalfWidth) continue;
+                if (fans[i].Kind == FanKind.Steam) { vents++; steam += Pan(new Vec3(fans[i].X, 0f, fans[i].Z), sim); }
+                if (fans[i].Kind != FanKind.Magnet) continue;
                 starting++; force += fans[i].Force;
                 pan += Pan(new Vec3(fans[i].X, 0f, fans[i].Z), sim);
             }
             // A push sounds a little higher than a pull, so that the two can be told apart.
             if (starting > 0) _cues.Play(Cue.Magnet, pan / starting, force > 0f ? 1.12f : 0.95f);
+            if (vents > 0) _cues.Play(Cue.Hiss, steam / vents);
         }
 
         /// <summary>Whether something else happened to the same fighter in this tick.</summary>
@@ -229,7 +245,7 @@ namespace PencilCase.Game.Sound
             _cues.Play(flopped ? Cue.Thud : Cue.Land, pan, winged ? 1.3f : 1f);
         }
 
-        private static bool Hopping(Fighter f) => !f.IsHero && f.Def.Kind == EnemyKind.Hopper && f.State == FighterState.Free;
+        private static bool Hopping(Fighter f) => !f.IsHero && f.Def.Like == EnemyKind.Hopper && f.State == FighterState.Free;
 
         /// <summary>How high an enemy's warning sounds: big ones low, small ones high.</summary>
         private static float Voice(EnemyKind kind)
@@ -244,6 +260,10 @@ namespace PencilCase.Game.Sound
                 case EnemyKind.MagnetImp: return 1.2f;
                 case EnemyKind.LockerTroll: return 1.12f;
                 case EnemyKind.HallMonitor: return 0.9f;
+                case EnemyKind.TaterTot: return 1.22f;
+                case EnemyKind.SpaghettiSlinger: return 1.05f;
+                case EnemyKind.BaronBrainfreeze: return 1.18f;
+                case EnemyKind.KingMegaMelt: return 0.84f;
                 default: return 1f;
             }
         }

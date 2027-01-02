@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 namespace PencilCase.PlayTests
 {
     /// <summary>
-    /// Visits every part of both levels without playing them, with heroes and enemies standing around, to compare the school with
+    /// Visits every part of all levels without playing them, with heroes and enemies standing around, to compare the school with
     /// the mockups of the art direction. With PCF_SHOTS set to a folder it saves a picture of each. Nothing may be drawn with a stand-in.
     /// </summary>
     public class StagePictures
@@ -19,18 +19,20 @@ namespace PencilCase.PlayTests
         private static readonly float[][] Stops =
         {
             new[] { 0f, 10f, 21f, 31f, 41f, 54f, 68f, 80f, 92f, 100f, 112f, 126f, 138f, 149f, 162f },
-            new[] { 0f, 15f, 22f, 30f, 38f, 45f, 55f, 60f, 72f, 86f, 95f, 103f, 118f, 131f, 140f, 156f }
+            new[] { 0f, 15f, 22f, 30f, 38f, 45f, 55f, 60f, 72f, 86f, 95f, 103f, 118f, 131f, 140f, 156f },
+            new[] { 0f, 8f, 15f, 23f, 31f, 42f, 55f, 65f, 73f, 84f, 90f, 100f, 109f, 120f, 128f, 134f, 142f, 149f, 160f }
         };
         private static readonly EnemyKind[][] Foes =
         {
             new[] { EnemyKind.Grunt, EnemyKind.Hopper, EnemyKind.Brute, EnemyKind.Tosser, EnemyKind.Dasher, EnemyKind.Captain },
-            new[] { EnemyKind.Swooper, EnemyKind.Grunt, EnemyKind.Tosser, EnemyKind.MagnetImp, EnemyKind.LockerTroll, EnemyKind.Dasher }
+            new[] { EnemyKind.Swooper, EnemyKind.Grunt, EnemyKind.Tosser, EnemyKind.MagnetImp, EnemyKind.LockerTroll, EnemyKind.Dasher },
+            new[] { EnemyKind.TaterTot, EnemyKind.Grunt, EnemyKind.SpaghettiSlinger, EnemyKind.BaronBrainfreeze, EnemyKind.SpaghettiSlinger, EnemyKind.TaterTot }
         };
-        private static readonly EnemyKind[] Bosses = { EnemyKind.Boss, EnemyKind.HallMonitor };
+        private static readonly EnemyKind[] Bosses = { EnemyKind.Boss, EnemyKind.HallMonitor, EnemyKind.KingMegaMelt };
         private static string Prefix(int level) => level == 0 ? "" : "level" + (level + 1) + "-";
 
         [UnityTest]
-        public IEnumerator EveryPartOfTheLevelIsBuilt([Values(0, 1)] int level)
+        public IEnumerator EveryPartOfTheLevelIsBuilt([Values(0, 1, 2)] int level)
         {
             using (new NothingMissing())
             {
@@ -77,7 +79,7 @@ namespace PencilCase.PlayTests
 
         /// <summary>Obstacles are real things: they stay solid, whoever is behind them, and none may hide anybody completely.</summary>
         [UnityTest]
-        public IEnumerator ObstaclesStaySolidInFrontOfAHero([Values(0, 1)] int level)
+        public IEnumerator ObstaclesStaySolidInFrontOfAHero([Values(0, 1, 2)] int level)
         {
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Game");
             yield return null;
@@ -109,12 +111,12 @@ namespace PencilCase.PlayTests
                 var near = new Vector3(x, spot.y, b.Def.Z0 - 0.3f);
                 Assert.AreEqual(near.z, StageView.InSight(ground, near, 0.85f));
             }
-            Assert.Greater(tried, 5);
+            Assert.Greater(tried, level == 2 ? 3 : 5);
         }
 
         /// <summary>Decorative set props have no collision, so every one of them must stand outside the playable belt.</summary>
         [UnityTest]
-        public IEnumerator SetPropsStayOutsideThePlayableBelt([Values(0, 1)] int level)
+        public IEnumerator SetPropsStayOutsideThePlayableBelt([Values(0, 1, 2)] int level)
         {
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Game");
             yield return null;
@@ -214,6 +216,68 @@ namespace PencilCase.PlayTests
             yield return Ticks(1);
             for (var t = 0f; t < 1.3f; t += Time.deltaTime) yield return Ticks(1);
             Pictures.Shot("hallway-treasure-after");
+        }
+
+        /// <summary>The same for level 3: meatballs on their way and on their way back, the ring of grease, steam, jello, the belt, and the lid that pops off the treasure.</summary>
+        [UnityTest]
+        public IEnumerator EverythingThatMovesInTheCafeteria()
+        {
+            using var complete = new NothingMissing();
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Game");
+            yield return null;
+            var runner = UnityEngine.Object.FindFirstObjectByType<GameRunner>();
+            runner.Sim.Join(0, 2); runner.Sim.Begin(); runner.GoTo(2);
+            var sim = runner.Sim; var cmd = new PlayerCommand[GameSim.MaxPlayers]; var hero = sim.Slots[0].Body;
+            yield return new WaitForSeconds(0.9f);
+            runner.enabled = false;
+            var belt = UnityEngine.Object.FindFirstObjectByType<BeltView>();
+            IEnumerator Ticks(int count, Btn press = Btn.None) { for (var i = 0; i < count; i++) { cmd[0] = new PlayerCommand(0, 0, i == 0 ? press : Btn.None); sim.Tick(cmd); belt.OnEvents(sim); belt.Render(sim, 1f, true); yield return null; } }
+            Fighter Foe(EnemyKind kind, float x, float z, MoveId move)
+            {
+                sim.Fighters.RemoveAll(q => !q.IsHero); sim.Hazards.Clear();
+                var f = new Fighter { Id = sim.NextId(), Def = sim.Content.Enemy(kind), Hp = 800, MaxHp = 800, Cooldown = 9999 }; f.BodyHalf = f.Def.BodyHalf;
+                Stand(sim, f, x, z, -1); f.Aim = hero.Pos; f.TargetId = 1; f.Retarget = 99999; if (move != MoveId.None) f.StartMove(f.Def.Move(move));
+                sim.Fighters.Add(f); return f;
+            }
+
+            foreach (var (kind, move, name) in new[] { (EnemyKind.SpaghettiSlinger, MoveId.SlingerFling, "meatball"), (EnemyKind.KingMegaMelt, MoveId.MegaToss, "mega") })
+            {
+                Stand(sim, hero, -3f, 2.75f, 1); var foe = Foe(kind, 3.2f, 2.75f, move); foe.Aim = hero.Pos;
+                for (var i = 0; i < 90 && sim.Hazards.Count == 0; i++) yield return Ticks(1);
+                Assert.AreEqual(1, sim.Hazards.Count); yield return Ticks(20); Pictures.Shot("cafeteria-" + name + "-a");
+                var ball = sim.Hazards[0];
+                for (var i = 0; i < 120 && !ball.Returned && !ball.Gone; i++) yield return Ticks(1, Mathf.Abs(ball.Pos.X - hero.Pos.X) < 2.4f && ball.Pos.Y < hero.Pos.Y + 2.7f && hero.State == FighterState.Free ? Btn.Attack : Btn.None);
+                Assert.IsTrue(ball.Returned, name + " can be hit back"); Pictures.Shot("cafeteria-" + name + "-hit");
+                yield return Ticks(10); Pictures.Shot("cafeteria-" + name + "-back");
+                for (var i = 0; i < 60 && !ball.Gone; i++) yield return Ticks(1);
+                Assert.IsTrue(ball.Gone); yield return Ticks(4); Pictures.Shot("cafeteria-" + name + "-lands"); yield return Ticks(12);
+                Assert.AreEqual(kind == EnemyKind.KingMegaMelt, foe.Dizzy); if (foe.Dizzy) { yield return Ticks(30); Pictures.Shot("cafeteria-king-dizzy"); }
+            }
+            Stand(sim, hero, -6f, 1f, 1); hero.Invuln = 9999; Foe(EnemyKind.KingMegaMelt, 1f, 2.75f, MoveId.BossInkSlam);
+            yield return Ticks(70); Pictures.Shot("cafeteria-sizzle-a"); yield return Ticks(26); belt.ShowBoxes = true; yield return Ticks(1); Pictures.Shot("cafeteria-sizzle-b"); belt.ShowBoxes = false;
+            Foe(EnemyKind.BaronBrainfreeze, 1f, 2.2f, MoveId.CaptainSlam); yield return Ticks(62); Pictures.Shot("cafeteria-frost");
+            sim.Fighters.RemoveAll(q => !q.IsHero); sim.Hazards.Clear();
+
+            var vent = sim.Stage.Fans[1]; belt.LookAt = vent.X + 1f;
+            while (sim.Stage.UntilGust(vent) != 60) yield return Ticks(1);
+            yield return Ticks(46); Pictures.Shot("cafeteria-steam-warning"); yield return Ticks(44); Assert.IsTrue(sim.Stage.Blowing(vent)); Pictures.Shot("cafeteria-steam");
+            belt.LookAt = 120f; for (var i = 0; i < 4; i++) { yield return Ticks(20); Pictures.Shot("cafeteria-belt-" + i); }
+            foreach (var p in sim.Stage.Pads)
+            {
+                if (p.Late) continue;
+                belt.LookAt = p.X; yield return Ticks(20); sim.Emit(SimEventType.Bounced, hero.Id, null, 0, new Vec3(p.X, sim.Stage.Terrain.Base(p.X), p.Z));
+                yield return Ticks(5); Pictures.Shot($"cafeteria-jello-{p.X:000}");
+            }
+            foreach (var b in sim.Stage.Terrain.Blocks)
+            {
+                if (b.Def.Hits == 0) continue;
+                belt.LookAt = b.Def.X0; yield return Ticks(1);
+                while (!b.Broken) sim.Stage.HitBlock(b, hero);
+                yield return Ticks(8); Pictures.Shot($"cafeteria-broken-{b.Def.Kind}");
+            }
+            belt.LookAt = sim.Level.Arenas[^1].LockX; yield return Ticks(1); Pictures.Shot("cafeteria-treasure-before");
+            sim.Emit(SimEventType.StageCleared, null, null, 0);
+            for (var shot = 0; shot < 4; shot++) { for (var t = 0f; t < 0.32f; t += Time.deltaTime) yield return Ticks(1); Pictures.Shot("cafeteria-treasure-" + shot); }
         }
 
         /// <summary>Lets the one hazard there is come as far as this.</summary>

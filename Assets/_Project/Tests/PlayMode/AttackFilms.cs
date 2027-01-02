@@ -110,7 +110,7 @@ namespace PencilCase.PlayTests
         /// where a dive goes, whom a pull drags along, and what is thrown.
         /// </summary>
         [UnityTest]
-        public IEnumerator NewMovesAgainstHeroesAsAFilm([Values(EnemyKind.Swooper, EnemyKind.MagnetImp, EnemyKind.HallMonitor)] EnemyKind kind)
+        public IEnumerator NewMovesAgainstHeroesAsAFilm([Values(EnemyKind.Swooper, EnemyKind.MagnetImp, EnemyKind.HallMonitor, EnemyKind.TaterTot, EnemyKind.SpaghettiSlinger, EnemyKind.KingMegaMelt)] EnemyKind kind)
         {
             var dir = Environment.GetEnvironmentVariable("PCF_SHOTS");
             if (string.IsNullOrEmpty(dir)) yield break;
@@ -133,7 +133,7 @@ namespace PencilCase.PlayTests
                 sim.Join(0, 0); sim.Join(1, 3); sim.Begin();
                 for (var i = 0; i < 70; i++) sim.Tick(cmd);
                 sim.Fighters.RemoveAll(x => !x.IsHero);
-                var far = kind == EnemyKind.HallMonitor ? 5f : 2.8f;
+                var far = kind == EnemyKind.HallMonitor || def.Kind == EnemyKind.KingMegaMelt || def.Like == EnemyKind.Tosser ? 5f : 2.8f;
                 for (var i = 0; i < 2; i++) { var b = sim.Slots[i].Body; b.Pos = new Vec3(i * -0.9f, b.Pos.Y, 1.6f + i * 1.3f); b.PrevPos = b.Pos; b.Invuln = 0; }
                 var at = new Vec3(far, sim.Slots[0].Body.Ground + def.Hover, 1.9f);
                 var f = new Fighter { Id = sim.NextId(), Def = def, BodyHalf = def.BodyHalf, Hp = def.MaxHp, MaxHp = def.MaxHp, Pos = at, PrevPos = at, Cooldown = 9999, Facing = -1 };

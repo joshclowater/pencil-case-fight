@@ -16,6 +16,15 @@ namespace PencilCase.Sim
         public float Radius, PrevRadius;
         public int Age;
         public bool Gone;
+        /// <summary>Who threw it, or 0.</summary>
+        public int Thrower;
+        /// <summary>The hero who hit it back, or null. From then on it only hurts enemies.</summary>
+        public Fighter By;
+        public bool Returned => By != null;
+        /// <summary>Whom it is flying back to, and how fast.</summary>
+        public int Goal; public float Speed;
+        /// <summary>Hangs in the air for so many ticks more, at the moment it is hit.</summary>
+        public int Freeze;
         public readonly List<int> AlreadyHit = new List<int>();
     }
 }

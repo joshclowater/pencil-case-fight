@@ -20,6 +20,9 @@ namespace PencilCase.PlayTests
         [UnityTest]
         public IEnumerator TheScoresOfLevelTwoHaveTheirOwnHeading() => Scores(1, 3);
 
+        [UnityTest]
+        public IEnumerator TheScoresOfLevelThreeHaveTheirOwnHeading() => Scores(2, 2);
+
         private static IEnumerator Scores(int level, int players)
         {
             var label = level == 0 ? "results-" : "results-level" + (level + 1) + "-";
@@ -38,7 +41,7 @@ namespace PencilCase.PlayTests
             }
             while (sim.PhaseTicks < sim.Tuning.ResultsLockTicks + 20) yield return null;
             Pictures.Shot(label + players); Pictures.Shot($"{label}{players}-macbook", 1512, 982);
-            Assert.AreEqual(level == 0 ? "LevelOne" : "LevelTwo", GameObject.Find("HUD").transform.Find("Results/Page/Level").GetComponent<UnityEngine.UI.Image>().sprite.name);
+            Assert.AreEqual(new[] { "LevelOne", "LevelTwo", "LevelThree" }[level], GameObject.Find("HUD").transform.Find("Results/Page/Level").GetComponent<UnityEngine.UI.Image>().sprite.name);
 
             var hud = GameObject.Find("HUD").transform; var cards = 0;
             for (var i = 0; i < GameSim.MaxPlayers; i++)

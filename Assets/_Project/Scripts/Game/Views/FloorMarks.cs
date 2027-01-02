@@ -25,7 +25,7 @@ namespace PencilCase.Game.Views
         public static FloorMarks For(Transform parent, ArtSet art, EnemyDef def)
         {
             bool dives = def.Hover > 0f, pulls = false, blasts = false;
-            foreach (var m in def.Moves) { pulls |= m.PullSpeed > 0f; blasts |= m.ThrowGap > 0; }
+            foreach (var m in def.Moves) { pulls |= m.PullSpeed > 0f; blasts |= m.ThrowGap > 0 && !m.ThrowOnly; } // What is only thrown marks its own spot.
             return dives || pulls || blasts ? new FloorMarks(parent, art, dives, pulls) : null;
         }
 
@@ -63,7 +63,7 @@ namespace PencilCase.Game.Views
             _shown = true;
             if (f.Def.Hover > 0f) Dive(f, sim, floor);
             else if (f.Move.PullSpeed > 0f) Pull(f, sim, new Vector3(at.x, floor, at.z));
-            else if (f.Move.ThrowGap > 0) Blast(f, sim, new Vector3(at.x, floor, at.z));
+            else if (f.Move.ThrowGap > 0 && !f.Move.ThrowOnly) Blast(f, sim, new Vector3(at.x, floor, at.z));
         }
 
         /// <summary>The steady ring is the spot, and the other one shuts on it just when the dive gets there. Dashes show the way in and out.</summary>

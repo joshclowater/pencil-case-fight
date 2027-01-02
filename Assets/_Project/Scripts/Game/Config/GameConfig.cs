@@ -23,10 +23,10 @@ namespace PencilCase.Game.Config
         public DioramaSet diorama = new DioramaSet();
         public IntroSet intro = new IntroSet();
         public Sprite square;
-        [Header("Marks on the floor")] public Sprite landingRing, inkRing, whistleRing, magnetArc;
+        [Header("Marks on the floor")] public Sprite landingRing, inkRing, whistleRing, magnetArc, sizzleRing, frost;
         [Header("Limbs")] public Texture2D limb;
         public Sprite foot, fist, claw;
-        [Header("Effects")] public Sprite shadow, playerRing, swing, danger, hitStar, sparkle, puff, heart, chalkDust, crayonStroke;
+        [Header("Effects")] public Sprite shadow, playerRing, swing, danger, hitStar, sparkle, puff, heart, chalkDust, crayonStroke, steamPuff, flameTrail, megaGlow;
         public Sprite[] shield;
         [Header("Title")] public Sprite logoTop, logoBig, buttonA, buttonB, buttonX, buttonY, startCard;
         [Header("Choosing heroes")] public Sprite pickPanel, pickBase, pickFrame, pickRim, pickSketch, pickArrow;

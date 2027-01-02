@@ -35,6 +35,9 @@ namespace PencilCase.EditorTools
             Make(Cue.Slide, 0.36f, 0.04f), Make(Cue.Tumble, 0.55f, 0.05f),
             // Over and over for as long as a magnet is in sight, so no louder than a swing of the big kind.
             Make(Cue.Magnet, 0.43f, 0.03f),
+            // The cafeteria. The bat is its star, as loud as the biggest hits. Steam comes every few seconds, so it stays under a magnet.
+            Make(Cue.Bat, 0.78f, 0.04f), Make(Cue.Squish, 0.52f, 0.10f), Make(Cue.Jiggle, 0.34f, 0.05f), Make(Cue.Hiss, 0.22f, 0.08f),
+            Make(Cue.Sizzle, 0.62f, 0.02f), Make(Cue.Cloche, 0.55f, 0.02f),
             // The opening scene
             Make(Cue.Stroke, 0.40f, 0.08f), Make(Cue.Slash, 1.00f, 0.03f), Make(Cue.SchoolBell, 0.80f), Make(Cue.ClassLeaves, 1.00f), Make(Cue.DoorShuts, 0.95f),
             Make(Cue.LightSwitch, 0.80f), Make(Cue.ClockTick, 0.62f), Make(Cue.Thunder, 1.00f), Make(Cue.FarThunder, 0.85f), Make(Cue.PaperPop, 0.85f, 0.02f),
