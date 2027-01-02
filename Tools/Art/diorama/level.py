@@ -58,6 +58,21 @@ def base(x):
     return g[-1]["y"] if x >= g[-1]["x"] else g[0]["y"]
 
 
+def belt_max(x):
+    """How far back heroes walk at this X, from the exported ground bounds."""
+    g = RULES["ground"]
+    for a, b in zip(g, g[1:]):
+        if a["x"] <= x < b["x"]:
+            if "zMax" in a and "zMax" in b:
+                return a["zMax"] + (b["zMax"] - a["zMax"]) * (x - a["x"]) / (b["x"] - a["x"])
+            break
+    else:
+        end = g[-1] if x >= g[-1]["x"] else g[0]
+        if "zMax" in end:
+            return end["zMax"]
+    return PLACE.belt(x) if LEVEL > 1 else BELT[1] if x > 121 else BELT[0]
+
+
 def slab(x0, x1, y0, y1, z0, z1, name="Shape"):
     return box(x0, x1, y0, y1, z0, z1, None, 0, name=name)
 
@@ -352,7 +367,7 @@ def check():
             if not (p.order == q.order == "block") and (np.minimum(hi, b) - np.maximum(lo, a) > 0.01).all() and t.overlap(u):
                 bad += 1
                 print("CLASH %s and %s around X %.1f, depth %.1f" % (p.name, q.name, (max(lo[0], a[0]) + min(hi[0], b[0])) / 2, (max(lo[1], a[1]) + min(hi[1], b[1])) / 2), flush=True)
-        lane = PLACE.belt((lo[0] + hi[0]) / 2) if LEVEL > 1 else BELT[1] if (lo[0] + hi[0]) / 2 > 121 else BELT[0]
+        lane = max(belt_max(lo[0]), belt_max((lo[0] + hi[0]) / 2), belt_max(hi[0]))
         if p.order == "set" and hi[1] > 0 and foot < lane - 0.05 and not (LEVEL == 1 and 62 < p.x0 < 76) and not (LEVEL == 2 and 50 < p.x0 < 58):  # There they are why the path is narrow.
             bad += 1
             print("IN THE WAY %s: X %.1f to %.1f reaches forward to depth %.2f, heroes walk up to %.1f" % (p.name, lo[0], hi[0], foot, lane), flush=True)

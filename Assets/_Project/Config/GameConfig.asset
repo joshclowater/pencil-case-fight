@@ -2393,10 +2393,20 @@ MonoBehaviour:
           ZMin: 0
           ZMax: 6.2
           Kind: 4
-        - X: 62
+        - X: 59.5
           Y: 0
           ZMin: 0
           ZMax: 6.2
+          Kind: 4
+        - X: 60.5
+          Y: 0
+          ZMin: 0
+          ZMax: 5.2
+          Kind: 4
+        - X: 62
+          Y: 0
+          ZMin: 0
+          ZMax: 5.2
           Kind: 4
         - X: 65
           Y: 0
@@ -7175,8 +7185,8 @@ MonoBehaviour:
           block: -1
           x0: 171.6
           x1: 180
-          z: 6.03
-          foot: {x: 175.8, y: 2, z: 6.03}
+          z: 6.15
+          foot: {x: 175.8, y: 2, z: 6.15}
           size: {x: 0, y: 0, z: 0}
         - name: CounterMitt
           order: 2

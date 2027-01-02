@@ -139,19 +139,19 @@ namespace PencilCase.Game.Hud
             Button = Picture(parent, name + " Button", button, Color.white, Vector2.zero, new Vector2(50, 50)),
             Key = Picture(parent, name + " Key", _art.pickKey, Color.white, Vector2.zero, new Vector2(72, 72)),
             KeyName = Words(parent, name + " Key Name", 28, Vector2.zero, new Vector2(100, 44), TextAnchor.MiddleCenter, HudView.Ink),
-            Does = Words(parent, name, 30, Vector2.zero, new Vector2(150, 44), TextAnchor.MiddleLeft, Color.white)
+            Does = Words(parent, name, 28, Vector2.zero, new Vector2(150, 44), TextAnchor.MiddleLeft, Color.white)
         };
 
         /// <summary>A null key means a controller.</summary>
         private void Show(Hint h, float x, string key, string does, bool on = true)
         {
             h.Button.enabled = on && key == null; h.Key.enabled = h.KeyName.enabled = on && key != null; h.Does.enabled = on;
-            var word = key != null && key.Length > 1; var wide = key == null ? 50f : word ? 88f : 44f;
+            var word = key != null && key.Length > 1; var wide = key == null ? 50f : word ? 94f : 44f;
             h.Key.sprite = word ? _art.pickKeyWide : _art.pickKey;
             h.Button.rectTransform.anchoredPosition = h.Key.rectTransform.anchoredPosition = h.KeyName.rectTransform.anchoredPosition = At(x + wide / 2, 44);
-            h.Key.rectTransform.sizeDelta = new Vector2(word ? 116 : 72, 72); // With the room around the drawing.
+            h.Key.rectTransform.sizeDelta = new Vector2(word ? 122 : 72, 72); // With the room around the drawing.
             h.KeyName.text = key; h.Does.text = does;
-            h.KeyName.fontSize = ControlsTable.KeySize(key, 28);
+            h.KeyName.fontSize = ControlsTable.KeySize(key, word ? 23 : 28);
             h.KeyName.rectTransform.anchoredPosition += new Vector2(0, ControlsTable.KeyLift(key));
             h.Does.rectTransform.anchoredPosition = At(x + wide + 8, 44);
         }
@@ -255,8 +255,8 @@ namespace PencilCase.Game.Hud
             }
 
             var left = scheme == InputHub.LeftScheme; var right = scheme == InputHub.RightScheme;
-            Show(p.Choose, 22, left ? "Space" : right ? "." : null, "Select", !s.Ready && !s.Away);
-            Show(p.Undo, 208, left ? "H" : right ? "M" : null, s.Ready ? "Change" : "Leave", !s.Away);
+            Show(p.Choose, 20, left ? "Space" : right ? "." : null, "Select", !s.Ready && !s.Away);
+            Show(p.Undo, 230, left ? "H" : right ? "M" : null, s.Ready ? "Change" : "Leave", !s.Away);
         }
 
         /// <summary>One star is below the baseline, two are on it, three above. Every hero has strong and weak sides, never a best one.</summary>

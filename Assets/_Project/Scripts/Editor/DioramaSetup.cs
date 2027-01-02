@@ -191,7 +191,7 @@ namespace PencilCase.EditorTools
         }
 
         [Serializable] private sealed class Rules { public List<RuleGround> ground = new List<RuleGround>(); public List<RuleBlock> blocks = new List<RuleBlock>(); public List<RuleSurface> surfaces = new List<RuleSurface>(); }
-        [Serializable] private sealed class RuleGround { public string kind; public float x, y; }
+        [Serializable] private sealed class RuleGround { public string kind; public float x, y, zMin, zMax; }
         [Serializable] private sealed class RuleBlock { public string kind; public float x0, x1, z0, z1, top0, top1; public bool breaks; }
         [Serializable] private sealed class RuleSurface { public string kind; public float x, z, halfX, halfZ; }
 
@@ -206,7 +206,7 @@ namespace PencilCase.EditorTools
         private static void Export(StageDef stage, string file)
         {
             var r = new Rules();
-            foreach (var g in stage.Ground) r.ground.Add(new RuleGround { kind = g.Kind.ToString(), x = g.X, y = g.Y });
+            foreach (var g in stage.Ground) r.ground.Add(new RuleGround { kind = g.Kind.ToString(), x = g.X, y = g.Y, zMin = g.ZMin, zMax = g.ZMax });
             foreach (var b in stage.Blocks) r.blocks.Add(new RuleBlock { kind = b.Kind.ToString(), x0 = b.X0, x1 = b.X1, z0 = b.Z0, z1 = b.Z1, top0 = b.Top0, top1 = b.Top1, breaks = b.Hits > 0 });
             foreach (var s in stage.Surfaces) r.surfaces.Add(new RuleSurface { kind = s.Kind.ToString(), x = s.X, z = s.Z, halfX = s.HalfX, halfZ = s.HalfZ });
             File.WriteAllText(file, JsonUtility.ToJson(r, true));

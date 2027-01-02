@@ -1,6 +1,7 @@
 using PencilCase.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace PencilCase.Game.Input
 {
@@ -10,20 +11,49 @@ namespace PencilCase.Game.Input
     {
         public const string PadScheme = "Gamepad", LeftScheme = "KeyboardLeft", RightScheme = "KeyboardRight";
 
+        /// <summary>Long enough for the old key states to arrive after the window comes back, too short to notice.</summary>
+        private const int SettleFrames = 2;
+
         private PlayerInputManager _manager;
+        private int _settling;
         private readonly SeatInput[] _seats = new SeatInput[GameSim.MaxPlayers];
 
         private void Awake() => _manager = GetComponent<PlayerInputManager>();
+        private void OnEnable() => InputSystem.onDeviceChange += OnDeviceChange;
+        private void OnDisable() => InputSystem.onDeviceChange -= OnDeviceChange;
+
+        /// <summary>
+        /// The keyboard is switched off while another window is in front, and on again afterwards. A key let go of in
+        /// between was never reported, so it comes back as still held: a shield that sticks and blocks every attack.
+        /// </summary>
+        private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+        {
+            if (change != InputDeviceChange.Enabled || !(device is Keyboard)) return;
+            // Sent by hand, because in the editor ResetDevice only clears Unity's copy and not the system's.
+            var forget = RequestResetCommand.Create();
+            device.ExecuteCommand(ref forget);
+            _settling = SettleFrames;
+        }
+
+        /// <summary>Lets go of every key, whatever the system believes. A key that is really down counts again at its next press.</summary>
+        private void LetGoOfKeys()
+        {
+            _settling--;
+            foreach (var device in InputSystem.devices) if (device is Keyboard && device.enabled) InputSystem.ResetDevice(device);
+        }
 
         public void Poll(GameSim sim)
         {
+            var settling = _settling > 0;
+            if (settling) LetGoOfKeys();
             for (var i = 0; i < _seats.Length; i++)
             {
                 var seat = _seats[i];
                 if (seat == null) continue;
                 if (!sim.Slots[i].Occupied) { Release(i); continue; }
                 sim.SetAway(i, seat.Lost);
-                if (!seat.Lost) seat.Sample();
+                if (settling && seat.Player.currentControlScheme != PadScheme) seat.Forget();
+                else if (!seat.Lost) seat.Sample();
             }
 
             foreach (var pad in Gamepad.all)
@@ -31,7 +61,7 @@ namespace PencilCase.Game.Input
                     TryJoin(sim, PadScheme, pad);
 
             var kb = Keyboard.current;
-            if (kb == null) return;
+            if (kb == null || settling) return;
             if (kb.spaceKey.wasPressedThisFrame && !SchemeTaken(LeftScheme)) TryJoin(sim, LeftScheme, kb);
             if (kb.periodKey.wasPressedThisFrame && !SchemeTaken(RightScheme)) TryJoin(sim, RightScheme, kb);
         }

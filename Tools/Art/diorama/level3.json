@@ -3,77 +3,107 @@
     {
       "kind": "LunchBench",
       "x": -20,
-      "y": 1.2
+      "y": 1.2,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "CheckeredTray",
       "x": 25,
-      "y": 1.2
+      "y": 1.2,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "CafeteriaTable",
       "x": 32,
-      "y": 2.2
+      "y": 2.2,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "CafeteriaTable",
       "x": 61.6,
-      "y": 2.2
+      "y": 2.2,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "MilkCrate",
       "x": 61.6,
-      "y": 2.8
+      "y": 2.8,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "MilkCrate",
       "x": 68.2,
-      "y": 2.8
+      "y": 2.8,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "SteelCounter",
       "x": 68.2,
-      "y": 3.4
+      "y": 3.4,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "TrayChute",
       "x": 102,
-      "y": 3.4
+      "y": 3.4,
+      "zMin": 0,
+      "zMax": 5.5
     },
     {
       "kind": "Conveyor",
       "x": 110,
-      "y": 0.8
+      "y": 0.8,
+      "zMin": 0,
+      "zMax": 6
     },
     {
       "kind": "Conveyor",
       "x": 139,
-      "y": 0.8
+      "y": 0.8,
+      "zMin": 0,
+      "zMax": 6
     },
     {
       "kind": "TrayStair",
       "x": 139,
-      "y": 1.45
+      "y": 1.45,
+      "zMin": 0,
+      "zMax": 6
     },
     {
       "kind": "TrayStair",
       "x": 142,
-      "y": 1.45
+      "y": 1.45,
+      "zMin": 0,
+      "zMax": 6
     },
     {
       "kind": "TrayStair",
       "x": 142,
-      "y": 2
+      "y": 2,
+      "zMin": 0,
+      "zMax": 6
     },
     {
       "kind": "MeatCounter",
       "x": 145,
-      "y": 2
+      "y": 2,
+      "zMin": 0,
+      "zMax": 6
     },
     {
       "kind": "MeatCounter",
       "x": 184,
-      "y": 2
+      "y": 2,
+      "zMin": 0,
+      "zMax": 6
     }
   ],
   "blocks": [

@@ -984,7 +984,7 @@ def parts(lv):
     put("CounterBell", bell, 164.82, 6.95, half=0.9, ppu=170)
     put("CounterSpike", spike, 155.45, 8.62, half=1.0, ppu=170)
     put("CounterNapkins", lambda: at(low_shelf(3.0, 2.9, 1.15), 0, -1.0) + at(dispenser(), -0.05, 0.3, 1.15, turn=5), 146.9, 7.3, half=1.7)
-    put("CounterShelf", lambda: low_shelf(8.2, 3.3, 1.7) + at(stack(2, 0.95, 5, 7.6, 5.4), 0.05, 0.0, 1.7), 175.8, 6.03, half=4.2)  # These lie across, or they would fall off behind.
+    put("CounterShelf", lambda: low_shelf(8.2, 3.3, 1.7) + at(stack(2, 0.95, 5, 7.6, 5.4), 0.05, 0.0, 1.7), 175.8, 6.15, half=4.2)  # These lie across, or they would fall off behind.
     put("CounterMitt", lambda: at(mitt(), 0, 0, 0), 181.9, 6.3, turn=-14, half=2.4)
     for name, make, x, y, turn, half in (("CounterFork", fork, 157.0, -0.58, 2.5, 2.1), ("CounterParsley", lambda: garnish(4, 7, 2), 163.5, -0.72, 0, 2.0), ("CounterSesame", lambda: garnish(9, 9, 1), 151.9, -0.70, 0, 2.0)):
         put(name, make, x, y, turn, half)
