@@ -336,7 +336,7 @@ namespace PencilCase.Game.Sound
 
         private static Tune Want(GameSim sim)
         {
-            if (sim.Phase == GamePhase.Title || sim.Phase == GamePhase.Select) return Tune.Title;
+            if (sim.Phase == GamePhase.Title || sim.Phase == GamePhase.Select || sim.Phase == GamePhase.Map) return Tune.Title;
             if (sim.Phase == GamePhase.Intro) return Tune.Intro;
             if (sim.Phase == GamePhase.Results || sim.Stage.Phase == StagePhase.Cleared) return Tune.Victory;
             foreach (var f in sim.Fighters) if (!f.IsHero && f.Alive && f.Def.Rank == EnemyRank.Boss) return Tune.Boss;

@@ -59,7 +59,11 @@ namespace PencilCase.Sim
         /// <summary>Somebody else was quicker on the select screen, or there is no free hero to swap to.</summary>
         HeroTaken,
         /// <summary>A hero hit a meatball and it flies back. Id is the hazard, Value its HazardKind.</summary>
-        HazardReturned
+        HazardReturned,
+        /// <summary>On the map between two levels. Value is the level that was moved to, is still closed, was picked, or was called off.</summary>
+        MapMoved, MapClosed, MapPicked, MapUnpicked,
+        /// <summary>A press on the map that does nothing else.</summary>
+        MapHop
     }
 
     public struct SimEvent

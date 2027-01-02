@@ -38,6 +38,8 @@ namespace PencilCase.Sim
         public int InputIdleTicks;
         public Vital Vital;
         public int HeroIndex;
+        /// <summary>The hero from before the map led to choosing again, or -1. Going back without choosing returns it.</summary>
+        public int HeroBefore = -1;
         /// <summary>Has chosen on the select screen, which claims the hero.</summary>
         public bool Ready;
         /// <summary>The stick is still pushed from the last step on the select screen.</summary>

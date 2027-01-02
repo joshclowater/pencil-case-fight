@@ -33,6 +33,7 @@ namespace PencilCase.Game.Hud
         private readonly Image[] _ringBacks = new Image[GameSim.MaxPlayers];
         private Text _debug;
         private PickerView _picker;
+        private MapView _map;
         private RectTransform _go;
         private GameObject _card, _table;
         private RectTransform _boss, _captain, _notch;
@@ -76,6 +77,9 @@ namespace PencilCase.Game.Hud
         /// <summary>"Fight!" has landed on the title screen.</summary>
         public bool TitleStamped => _titleOut <= 0f && _titleAge >= StampedAt;
 
+        /// <summary>The map between two levels.</summary>
+        public MapView Map => _map;
+
         /// <summary>The scores after a level.</summary>
         public ResultsView Results => _results;
 
@@ -112,6 +116,7 @@ namespace PencilCase.Game.Hud
             _levelCard = MakeNameCard("Level", _art.levelCard, new Vector2(692, 108), 43, 2.4f);
 
             BuildTitle();
+            _map = new MapView(_root, config, _font); // Under the hero screen, which slides away over it.
             _picker = new PickerView(_root, config, _font);
             BuildCard();
             _results = new ResultsView(_root, config, _font);
@@ -122,6 +127,7 @@ namespace PencilCase.Game.Hud
         {
             var playing = sim.Phase == GamePhase.Playing || sim.Phase == GamePhase.Continue;
             RenderTitle(sim.Phase == GamePhase.Title);
+            _map.Render(sim, input);
             _picker.Render(sim, input);
             for (var i = 0; i < _panels.Length; i++)
             {
@@ -205,7 +211,7 @@ namespace PencilCase.Game.Hud
         }
 
         /// <summary>A long name is written a little smaller, so that it stays on one line.</summary>
-        private static void Write(Text text, string words, int size)
+        internal static void Write(Text text, string words, int size)
         {
             text.text = words; text.fontSize = size;
             var over = text.preferredWidth / Mathf.Max(1f, text.rectTransform.rect.width * 0.92f); // With a little room at both ends.
@@ -320,6 +326,7 @@ namespace PencilCase.Game.Hud
                 if (e.Type == SimEventType.UltimateNotReady) _panels[e.Id - 1].SuperJolt = 1f;
                 else if (e.Type == SimEventType.HeroTaken && sim.Phase != GamePhase.Select) _panels[e.Id - 1].FaceJolt = 1f;
             _picker.OnEvents(sim);
+            _map.OnEvents(sim);
         }
 
         private Panel BuildPanel(int i)
@@ -550,7 +557,7 @@ namespace PencilCase.Game.Hud
                 case GamePhase.Continue:
                     Notice(_art.cardOops, "Everybody fell down.\nNo problem, you can always keep going.", sim.PhaseTicks > sim.Tuning.ContinueLockTicks ? "Press any button to jump back in!" : "");
                     return;
-                case GamePhase.Results: _card.SetActive(false); return; // ResultsView shows the scores.
+                case GamePhase.Results: case GamePhase.Map: _card.SetActive(false); return; // ResultsView shows the scores, and MapView the map.
             }
             switch (sim.Paused)
             {

@@ -15,6 +15,20 @@ namespace PencilCase.Game.Config
         [Tooltip("Bosses only: the big frame, with the name painted on it. Without one the bar is a paper card with the title.")] public Sprite bossFrame;
     }
 
+    /// <summary>The map of the school between two levels. Made by Tools/Art/draw_map.py. Lists are in the order of Content > Levels.</summary>
+    [Serializable]
+    public sealed class MapSet
+    {
+        [Tooltip("The desk and the sheet, with everything on it in pencil. One long picture, however many levels there are.")] public Sprite sheet;
+        [Tooltip("What is laid over the sheet when a place is coloured in.")] public Sprite[] places;
+        [Tooltip("What the boss stole, and the empty spot for it.")] public Sprite[] treasures, missing;
+        [Tooltip("The boss once he is beaten, and before that.")] public Sprite[] bosses, mysteries;
+        [Tooltip("The first thing one sees of a level. Taken by the MapPhotos play mode test.")] public Sprite[] photos;
+        [Tooltip("Stands where the next level will be and blocks the way. Leave it empty once all levels are there.")] public Sprite sign;
+        public Sprite scribble, step, stepPencil, spot, crayon, card, frame, heading, headingAll;
+        public Material colouring;
+    }
+
     /// <summary>Shared drawings. Filled in by the setup command.</summary>
     [Serializable]
     public sealed class ArtSet
@@ -22,6 +36,7 @@ namespace PencilCase.Game.Config
         public Material cutout, puppet;
         public DioramaSet diorama = new DioramaSet();
         public IntroSet intro = new IntroSet();
+        public MapSet map = new MapSet();
         public Sprite square;
         [Header("Marks on the floor")] public Sprite landingRing, inkRing, whistleRing, magnetArc, sizzleRing, frost;
         [Header("Limbs")] public Texture2D limb;

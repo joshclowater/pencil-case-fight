@@ -75,8 +75,13 @@ namespace PencilCase.Sim.Tests
             Assert.AreEqual(GamePhase.Results, r.Sim.Phase);
         }
 
-        /// <summary>Any button after the scores. The next level begins at once, and after the last one everybody chooses again.</summary>
-        private static void PressOn(Rig r, GamePhase to = GamePhase.Playing) { r.Tick(r.Sim.Tuning.ResultsLockTicks + 1); r.Press(Btn.Attack); Assert.AreEqual(to, r.Sim.Phase); }
+        /// <summary>Any button after the scores, and A on the map, which already looks at the next level.</summary>
+        private static void PressOn(Rig r)
+        {
+            r.Tick(r.Sim.Tuning.ResultsLockTicks + 1); r.Press(Btn.Attack); Assert.AreEqual(GamePhase.Map, r.Sim.Phase);
+            for (var t = 0; t < 600 && !r.Sim.CanPick; t++) r.Tick();
+            r.Press(Btn.Jump); r.Tick(r.Sim.Tuning.MapGoTicks + 1); Assert.AreEqual(GamePhase.Playing, r.Sim.Phase);
+        }
 
         [Test]
         public void TheHallwayFollowsTheClassroomThenTheCafeteriaAndThenItStartsAllOver()
@@ -97,9 +102,11 @@ namespace PencilCase.Sim.Tests
             }
             Win(r); Assert.AreEqual(Hall, sim.LevelIndex); PressOn(r);
             Assert.AreEqual(Hall + 1, sim.LevelIndex); Assert.IsTrue(sim.IsLastLevel); Assert.AreEqual("Food Fight Frenzy", sim.Level.Name);
-            Win(r); PressOn(r, GamePhase.Select);
-            Assert.AreEqual(0, sim.LevelIndex); Assert.AreEqual(1, sim.Stage.Fans.Length, "the classroom is back already while they choose"); Assert.AreEqual(2, sim.OccupiedCount);
-            sim.Begin(); r.Tick(); Assert.AreEqual(GamePhase.Playing, sim.Phase); Assert.AreEqual(0, sim.LevelIndex); Assert.AreEqual(2, sim.StandingCount);
+            Win(r); r.Tick(sim.Tuning.ResultsLockTicks + 1); r.Press(Btn.Attack); Assert.AreEqual(Hall + 1, sim.MapLevel, "there is nothing after it yet");
+            while (!sim.CanPick) r.Tick();
+            while (sim.MapLevel > 0) { r.Cmd[0] = new PlayerCommand(-1, 0); r.Tick(sim.Tuning.MapRestTicks + 2); }
+            r.Press(Btn.Jump); r.Tick(sim.Tuning.MapGoTicks + 1);
+            Assert.AreEqual(0, sim.LevelIndex); Assert.AreEqual(1, sim.Stage.Fans.Length, "the classroom is back"); Assert.AreEqual(2, sim.StandingCount);
         }
 
         [Test]

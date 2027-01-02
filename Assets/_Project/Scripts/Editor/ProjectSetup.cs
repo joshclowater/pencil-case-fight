@@ -165,7 +165,8 @@ namespace PencilCase.EditorTools
                 var border = file == "Danger" ? new Vector4(40, 40, 40, 40) : Vector4.zero;
                 var times = file.EndsWith("When"); // Not a picture but numbers, so nothing may touch them up.
                 var fine = imp.GetPlatformTextureSettings("Standalone"); // 16 bits, or a line would appear in chunks.
-                var done = (!times || !imp.sRGBTexture && fine.overridden && fine.format == TextureImporterFormat.R16) && imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Single && s.spriteAlignment == (int)align &&
+                var wide = path.EndsWith("Map/Sheet.jpg") ? 8192 : imp.maxTextureSize; // The only picture that is longer than a screen.
+                var done = imp.maxTextureSize == wide && (!times || !imp.sRGBTexture && fine.overridden && fine.format == TextureImporterFormat.R16) && imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Single && s.spriteAlignment == (int)align &&
                            s.spriteBorder == border && (align != SpriteAlignment.Custom || s.spritePivot == pivot) &&
                            s.wrapMode == TextureWrapMode.Clamp;
                 if (done) continue;
@@ -174,6 +175,7 @@ namespace PencilCase.EditorTools
                 s.spriteMeshType = SpriteMeshType.FullRect; s.wrapMode = TextureWrapMode.Clamp;
                 s.spriteAlignment = (int)align; s.spritePivot = pivot; s.spriteBorder = border;
                 if (times) { s.sRGBTexture = false; s.mipmapEnabled = false; s.alphaIsTransparency = false; imp.textureCompression = TextureImporterCompression.Uncompressed; fine.overridden = true; fine.format = TextureImporterFormat.R16; imp.SetPlatformTextureSettings(fine); }
+                imp.maxTextureSize = wide;
                 imp.SetTextureSettings(s);
                 imp.SaveAndReimport();
                 Notes.Add("Imported " + Path.GetFileName(path));
@@ -237,7 +239,7 @@ namespace PencilCase.EditorTools
 
         private static Sprite Art(string name)
         {
-            var s = AssetDatabase.LoadAssetAtPath<Sprite>(Root + "Art/" + name + ".png");
+            var s = AssetDatabase.LoadAssetAtPath<Sprite>(Root + "Art/" + name + ".png") ?? AssetDatabase.LoadAssetAtPath<Sprite>(Root + "Art/" + name + ".jpg");
             if (s == null) Notes.Add("PROBLEM: missing art " + name);
             return s;
         }
@@ -322,6 +324,7 @@ namespace PencilCase.EditorTools
             a.limb = a.limb != null ? a.limb : Picture("Characters/Limb");
             DioramaSetup.Fill(a.diorama ??= new DioramaSet(), Notes);
             FillIntro(a.intro ??= new IntroSet());
+            FillMap(a.map ??= new MapSet(), c.content);
             Fill(ref a.square, "Effects/Square");
             Fill(ref a.landingRing, "Effects/LandingRing"); Fill(ref a.inkRing, "Effects/InkRing");
             Fill(ref a.whistleRing, "Effects/WhistleRing"); Fill(ref a.magnetArc, "Effects/MagnetArc");
@@ -390,6 +393,25 @@ namespace PencilCase.EditorTools
             if (n.children == null || n.children.Length == 0 || n.children.Any(x => x == null)) n.children = new[] { Picture("Intro/Child1"), Picture("Intro/Child2"), Picture("Intro/Child3") };
             if (n.strokes == null) n.strokes = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "Art/Intro/Strokes.json");
             if (n.page == null) n.page = Make(Root + "Materials/Page.mat", () => new Material(LoadShader("Page")));
+        }
+
+        /// <summary>What Tools/Art/draw_map.py makes for the map between two levels.</summary>
+        private static void FillMap(MapSet m, GameContent content)
+        {
+            var known = DefaultContent.Create().Levels; var levels = known.Length;
+            // Levels from before there was a map do not know where they are on it.
+            for (var i = 0; i < Math.Min(levels, content.Levels.Length); i++)
+                if (content.Levels[i] is LevelDef l && string.IsNullOrEmpty(l.Place) && string.IsNullOrEmpty(l.Goal) && l.MapX == 0f && l.MapY == 0f) { l.Place = known[i].Place; l.Goal = known[i].Goal; l.MapX = known[i].MapX; l.MapY = known[i].MapY; }
+            void Each(ref Sprite[] slots, string name)
+            {
+                slots ??= new Sprite[0];
+                if (slots.Length < levels) Array.Resize(ref slots, levels);
+                for (var i = 0; i < levels; i++) if (slots[i] == null) slots[i] = Art("Map/" + name + (i + 1));
+            }
+            Each(ref m.places, "Place"); Each(ref m.treasures, "Treasure"); Each(ref m.missing, "Missing"); Each(ref m.bosses, "Boss"); Each(ref m.mysteries, "Mystery"); Each(ref m.photos, "Photo");
+            Fill(ref m.sheet, "Map/Sheet"); Fill(ref m.sign, "Map/Sign"); Fill(ref m.scribble, "Map/Scribble"); Fill(ref m.step, "Map/Step"); Fill(ref m.stepPencil, "Map/StepPencil"); Fill(ref m.spot, "Map/Spot"); Fill(ref m.crayon, "Map/Crayon");
+            Fill(ref m.card, "Map/Card"); Fill(ref m.frame, "Map/Frame"); Fill(ref m.heading, "Map/Heading"); Fill(ref m.headingAll, "Map/HeadingAll");
+            if (m.colouring == null) m.colouring = Make(Root + "Materials/Colouring.mat", () => new Material(LoadShader("Colouring")));
         }
 
         private static AudioClip Clip(string name)

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace PencilCase.Sim
 {
-    public enum GamePhase { Title, Select, Intro, Playing, Continue, Results }
+    public enum GamePhase { Title, Select, Intro, Playing, Continue, Results, Map }
     public enum PauseReason { None, Player, NobodyHere, AllControllersLost }
 
     /// <summary>
@@ -59,6 +59,25 @@ namespace PencilCase.Sim
         public bool IsLastLevel => LevelIndex >= Content.Levels.Length - 1;
         private readonly int _firstLevel;
 
+        /// <summary>The furthest level that may be played: everything up to the first one that is not won yet.</summary>
+        public int Reached { get; private set; }
+        /// <summary>The level everybody is looking at on the map.</summary>
+        public int MapLevel { get; private set; }
+        /// <summary>The level that has just opened and is being coloured in on the map, or -1.</summary>
+        public int MapOpens { get; private set; } = -1;
+        /// <summary>The level that has just been won for the first time, and whose treasure comes home now, or -1.</summary>
+        public int MapWon { get; private set; } = -1;
+        /// <summary>A level has been picked and begins in a moment.</summary>
+        public bool MapPicked { get; private set; }
+        /// <summary>From 0 to 1 between picking a level and its beginning.</summary>
+        public float MapGoing => MapPicked ? Math.Min(1f, _mapTicks / (float)Math.Max(1, Tuning.MapGoTicks)) : 0f;
+        /// <summary>Choosing heroes leads back to the map instead of into a new game.</summary>
+        public bool MapNext { get; private set; }
+        private readonly HashSet<int> _won = new HashSet<int>();
+        private int _mapTicks, _mapRest;
+
+        public bool IsWon(int level) => _won.Contains(level);
+
         /// <summary>FirstLevel is where a new game begins, for trying out a later level. The opening scene belongs to the first one.</summary>
         public GameSim(GameContent content, HeroStats[] heroes, uint seed = 1, bool training = false, bool intro = false, int firstLevel = 0)
         {
@@ -67,6 +86,7 @@ namespace PencilCase.Sim
             if (heroes == null || heroes.Length < MaxPlayers) throw new ArgumentException("Every player needs a hero of their own.");
             Content = content; Heroes = heroes; Training = training; HasIntro = intro && !training;
             _firstLevel = MathS.Clamp(firstLevel, 0, content.Levels.Length - 1);
+            Reached = _firstLevel;
             Random = new SimRandom(seed);
             for (var i = 0; i < MaxPlayers; i++) Slots[i] = new PlayerSlot(i);
             Stage = new StageDirector(this);
@@ -74,7 +94,14 @@ namespace PencilCase.Sim
         }
 
         /// <summary>Follows Inspector edits made while playing. Without any level there would be nothing to play on.</summary>
-        public void UseContent(GameContent content) { if (content?.Levels != null && content.Levels.Length > 0) Content = content; }
+        public void UseContent(GameContent content)
+        {
+            if (content?.Levels == null || content.Levels.Length == 0) return;
+            Content = content; var last = content.Levels.Length - 1;
+            Reached = Math.Min(Reached, last); MapLevel = Math.Min(MapLevel, last);
+            if (MapOpens > last) MapOpens = -1;
+            if (MapWon > last) MapWon = -1;
+        }
 
         // ---- Seats ----
 
@@ -85,7 +112,7 @@ namespace PencilCase.Sim
         {
             get
             {
-                if (Phase == GamePhase.Title || Phase == GamePhase.Select || Phase == GamePhase.Results) return PauseReason.None;
+                if (Phase == GamePhase.Title || Phase == GamePhase.Select || Phase == GamePhase.Results || Phase == GamePhase.Map) return PauseReason.None;
                 if (OccupiedCount == 0) return PauseReason.NobodyHere;
                 var here = false;
                 foreach (var s in Slots) here |= s.Occupied && !s.Away;
@@ -103,7 +130,7 @@ namespace PencilCase.Sim
             s.Occupied = true; s.Away = false; s.AwayTicks = 0; s.StartHeld = 0; s.Meter = 0; s.Streak = 0;
             if (s.LeftDuringWave != Stage.WaveSerial) s.Stats = default; // A quick rejoin keeps its score; a new player starts fresh.
             s.HeroIndex = hero >= 0 && Holder(hero % Heroes.Length, s) == null ? hero % Heroes.Length : FreeHero(s);
-            s.Ready = false; s.Browsing = true; s.MovedOnTicks = 0;
+            s.Ready = false; s.Browsing = true; s.MovedOnTicks = 0; s.HeroBefore = -1;
             s.Muted = (Btn)0xFF;
             s.Vital = Vital.Standing;
             s.Buffer.Clear();
@@ -117,7 +144,7 @@ namespace PencilCase.Sim
                     if (leftThisWave && OccupiedCount > 1) PartyRules.EnterOut(s, this); else PartyRules.DropIn(s, 1f, this);
                     break;
                 case GamePhase.Continue: ContinueRun(); break;
-                case GamePhase.Results: break; // Seat reserved. The hero appears on replay.
+                case GamePhase.Results: case GamePhase.Map: break; // Seat reserved. The hero appears when the next level begins.
             }
             return true;
         }
@@ -205,9 +232,21 @@ namespace PencilCase.Sim
                 case GamePhase.Playing: if (Paused == PauseReason.None) World(commands); break;
                 case GamePhase.Intro: if (Paused == PauseReason.None) Intro(commands); break;
                 case GamePhase.Continue: if (anyPress && PhaseTicks > Tuning.ContinueLockTicks) ContinueRun(); break;
-                case GamePhase.Results: if (anyPress && PhaseTicks > Tuning.ResultsLockTicks) { if (IsLastLevel) ToSelect(); else StartRun(LevelIndex + 1); } break;
+                case GamePhase.Results: if (anyPress && PhaseTicks > Tuning.ResultsLockTicks) ToMap(); break;
+                case GamePhase.Map: Map(commands); break;
             }
             _ticking = false;
+        }
+
+        /// <summary>Between two levels nothing is paused, but when every controller is lost the seats wait here too, or a flat battery would empty the map.</summary>
+        private bool AllLostOnTheWay
+        {
+            get
+            {
+                if (Phase != GamePhase.Map && Phase != GamePhase.Results && !(Phase == GamePhase.Select && MapNext)) return false;
+                foreach (var s in Slots) if (s.Occupied && !s.Away) return false;
+                return true;
+            }
         }
 
         private void Session(PlayerCommand[] commands, out bool anyPress)
@@ -220,7 +259,7 @@ namespace PencilCase.Sim
                 if (s.Away)
                 {
                     commands[i] = default;
-                    if (Paused == PauseReason.None && ++s.AwayTicks >= Tuning.AwayLeaveTicks) Leave(i);
+                    if (Paused == PauseReason.None && !AllLostOnTheWay && ++s.AwayTicks >= Tuning.AwayLeaveTicks) Leave(i);
                     continue;
                 }
                 s.Muted &= commands[i].Held; // Released buttons work again.
@@ -242,7 +281,7 @@ namespace PencilCase.Sim
                     if (s.StartHeld > 0 && s.StartHeld <= Tuning.StartTapTicks)
                     {
                         if (Phase == GamePhase.Playing || Phase == GamePhase.Intro) _userPaused = !_userPaused; else anyPress = true;
-                        if (Phase == GamePhase.Select) commands[i].Pressed |= Btn.Jump; // Menu works like A there.
+                        if (Phase == GamePhase.Select || Phase == GamePhase.Map) commands[i].Pressed |= Btn.Jump; // Menu works like A there.
                     }
                     s.StartHeld = 0;
                 }
@@ -281,6 +320,7 @@ namespace PencilCase.Sim
                 // A moment to watch the boss tumble away before the scores.
                 if (++_victoryTicks < Tuning.VictoryTicks) return;
                 Results = Mvp.Build(Slots, Tuning);
+                Win();
                 SetPhase(GamePhase.Results);
                 return;
             }
@@ -335,6 +375,11 @@ namespace PencilCase.Sim
 
                 if ((c.Pressed & Btn.Guard) != 0)
                 {
+                    if (!s.Ready && MapNext)
+                    {
+                        if (PhaseTicks <= Tuning.SelectLockTicks) continue; // Somebody else wanted to come here in the same moment.
+                        BackToMap(); return;
+                    }
                     if (!s.Ready) { Leave(i); continue; }
                     s.Ready = false;
                     Emit(SimEventType.Unreadied, s.Body, null, s.HeroIndex);
@@ -382,17 +427,121 @@ namespace PencilCase.Sim
                 if (!s.Occupied || s.Ready) continue;
                 foreach (var o in Slots) if (o != s && o.Occupied && o.HeroIndex == s.HeroIndex) { s.HeroIndex = FreeHero(s); break; }
             }
-            if (StoryNext) StartIntro(); else StartRun(LevelIndex);
+            if (MapNext) ShowMap(MapLevel, false); else if (StoryNext) StartIntro(); else StartRun(LevelIndex);
+        }
+
+        // ---- The map between two levels ----
+
+        /// <summary>The level counts as won from the moment the scores appear, and the one after it is open.</summary>
+        private void Win()
+        {
+            MapWon = _won.Add(LevelIndex) ? LevelIndex : -1;
+            MapOpens = LevelIndex == Reached && !IsLastLevel ? ++Reached : -1;
+        }
+
+        /// <summary>
+        /// After the scores. Everybody already looks at what comes next, so one more press simply goes on: to the first level that is not
+        /// won yet, and when all of them are, to the one after this. After the last level everybody stays there, in front of what is still to come.
+        /// </summary>
+        private void ToMap()
+        {
+            var next = LevelIndex + 1;
+            while (next <= Reached && IsWon(next)) next++;
+            if (next > Reached) for (next = 0; next <= Reached && IsWon(next);) next++;
+            ShowMap(next <= Reached ? next : IsLastLevel ? LevelIndex : LevelIndex + 1, true);
+        }
+
+        private void ShowMap(int level, bool news)
+        {
+            if (!news) MapWon = MapOpens = -1;
+            Fighters.Clear(); Hazards.Clear();
+            MapLevel = level; MapPicked = MapNext = false; _mapTicks = _mapRest = 0; Results = null;
+            foreach (var s in Slots) { s.Ready = false; s.Browsing = true; Quiet(s); } // The press that led here picks nothing.
+            SetPhase(GamePhase.Map);
+        }
+
+        /// <summary>Whatever is held now does nothing until it is let go, except that holding Menu still leads out of the game. Its tap does not count any more.</summary>
+        private void Quiet(PlayerSlot s) { s.Muted = (Btn)0xFF & ~Btn.Start; DropTap(s); }
+        private void DropTap(PlayerSlot s) { if (s.StartHeld > 0) s.StartHeld = Math.Max(s.StartHeld, Tuning.StartTapTicks + 1); }
+
+        /// <summary>The news has been told: the treasure is home and the next place is coloured in. Nobody can skip it, or those who hammer on the buttons would never see it.</summary>
+        public bool MapReady => Phase == GamePhase.Map && PhaseTicks > (MapWon >= 0 ? Tuning.MapOpenTicks : Tuning.MapLockTicks);
+        public bool CanPick => MapReady && !MapPicked && _mapRest == 0;
+
+        /// <summary>One marker for everybody, and everybody may move it, one place for every push.</summary>
+        private void Map(PlayerCommand[] commands)
+        {
+            if (_mapRest > 0) _mapRest--;
+            for (var i = 0; i < MaxPlayers; i++)
+            {
+                var s = Slots[i]; var c = commands[i];
+                if (!s.Occupied || s.Away) continue;
+                float x = c.MoveX, z = c.MoveZ, push = Math.Max(Math.Abs(x), Math.Abs(z));
+                if (push < 0.35f) s.Browsing = false;
+                else if (push > 0.6f && (!MapReady || MapPicked)) s.Browsing = true; // It has to come back first before it counts.
+                if (MapPicked)
+                {
+                    // There is no way back out of a level, so for a moment everybody can still call it off.
+                    if ((c.Pressed & Btn.Guard) == 0) continue;
+                    MapPicked = false; _mapRest = Tuning.MapCallOffTicks; Emit(SimEventType.MapUnpicked, s.Body, null, MapLevel); return;
+                }
+                if (!CanPick) { Hop(s, c); continue; }
+                if (push > 0.6f && !s.Browsing) { s.Browsing = true; Look(s, x, z); if (_mapRest > 0) return; }
+                if ((c.Pressed & Btn.Jump) != 0) { MapPicked = true; _mapTicks = 0; Emit(SimEventType.MapPicked, s.Body, null, MapLevel); return; }
+                if ((c.Pressed & Btn.Guard) != 0) { ChooseAgain(); return; }
+                Hop(s, c);
+            }
+            if (MapPicked && ++_mapTicks >= Tuning.MapGoTicks) StartRun(MapLevel);
+        }
+
+        /// <summary>To the neighbour that lies most in this direction on the map. A push towards a place that is still closed only shakes it.</summary>
+        private void Look(PlayerSlot s, float x, float z)
+        {
+            var best = -1; var most = 0.35f; var here = Content.Levels[MapLevel];
+            foreach (var to in new[] { MapLevel + 1, MapLevel - 1 })
+            {
+                if (to < 0 || to >= Content.Levels.Length) continue;
+                float dx = Content.Levels[to].MapX - here.MapX, dy = Content.Levels[to].MapY - here.MapY, far = (float)Math.Sqrt(dx * dx + dy * dy);
+                if (far < 1f) { dx = to - MapLevel; dy = 0f; far = 1f; } // Nobody has given it a place yet.
+                var along = (dx * x + dy * z) / (far * (float)Math.Sqrt(x * x + z * z));
+                if (along > most) { most = along; best = to; }
+            }
+            if (best < 0 && Math.Abs(x) < Math.Abs(z)) return;
+            if (best < 0) best = MapLevel + Math.Sign(x); // Off the end of the path: -1, or one more than there are levels.
+            if (best < 0 || best > Reached) { Emit(SimEventType.MapClosed, s.Body, null, best); return; }
+            MapLevel = best; _mapRest = Tuning.MapRestTicks;
+            Emit(SimEventType.MapMoved, s.Body, null, best);
+        }
+
+        /// <summary>No press is ever for nothing: at least its hero jumps.</summary>
+        private void Hop(PlayerSlot s, PlayerCommand c)
+        {
+            if ((c.Pressed & (Btn.Attack | Btn.Jump | Btn.Special | Btn.Guard | Btn.CycleHero)) != 0) Emit(SimEventType.MapHop, s.Body, null, 0);
+        }
+
+        /// <summary>Back to choosing heroes, and from there to the map again.</summary>
+        private void ChooseAgain()
+        {
+            MapNext = true; StoryNext = false; _readyTicks = 0;
+            foreach (var s in Slots) { s.Ready = false; s.Browsing = true; s.MovedOnTicks = 0; s.HeroBefore = s.Occupied ? s.HeroIndex : -1; Quiet(s); }
+            SetPhase(GamePhase.Select);
+        }
+
+        /// <summary>Whoever had not chosen a new hero keeps the one from before, unless somebody has taken it. Only looking at heroes changes nothing.</summary>
+        private void BackToMap()
+        {
+            foreach (var s in Slots)
+                if (s.Occupied && !s.Ready && s.HeroBefore >= 0 && Holder(s.HeroBefore, s) == null) { s.HeroIndex = s.HeroBefore; s.Ready = true; }
+            Begin();
         }
 
         // ---- Run flow ----
 
-        /// <summary>Before every new game. Players keep their seat and the hero they had. From one level to the next there is no choosing.</summary>
+        /// <summary>Before every new game, which always begins with an empty map. Players keep their seat.</summary>
         private void ToSelect()
         {
-            var fromTitle = Phase == GamePhase.Title; var level = fromTitle ? _firstLevel : 0;
-            StoryNext = HasIntro && fromTitle && level == 0;
-            if (!fromTitle || level != LevelIndex) { LevelIndex = level; Fighters.Clear(); Hazards.Clear(); Stage.Restart(Training); } // The title already shows a fresh one.
+            StoryNext = HasIntro && _firstLevel == 0; MapNext = false;
+            if (_firstLevel != LevelIndex) { LevelIndex = _firstLevel; Fighters.Clear(); Hazards.Clear(); Stage.Restart(Training); } // Otherwise the title already shows a fresh one.
             Results = null; _userPaused = false; _readyTicks = 0;
             foreach (var s in Slots) { s.Ready = false; s.Browsing = true; s.MovedOnTicks = 0; }
             SetPhase(GamePhase.Select);
@@ -403,6 +552,7 @@ namespace PencilCase.Sim
         {
             LevelIndex = level;
             Prepare(GamePhase.Playing);
+            foreach (var s in Slots) DropTap(s); // A tap on Menu that was meant for the map must not pause the level.
             foreach (var s in Slots) s.Vital = Vital.Out; // Or the first ones would land next to where the others stood at the end of the last level.
             foreach (var s in Slots) if (s.Occupied) PartyRules.DropIn(s, 1f, this);
         }
@@ -411,7 +561,7 @@ namespace PencilCase.Sim
         {
             Fighters.Clear(); Hazards.Clear();
             Stage.Restart(Training);
-            Results = null; Team = default; _userPaused = false; _victoryTicks = 0; SawIntro = false;
+            Results = null; Team = default; _userPaused = false; _victoryTicks = 0; SawIntro = false; MapPicked = false;
             SetPhase(next);
             foreach (var s in Slots) { s.Stats = default; s.LeftDuringWave = -1; s.Meter = 0; s.Streak = 0; }
         }
@@ -471,6 +621,7 @@ namespace PencilCase.Sim
         private void ToTitle()
         {
             Fighters.Clear(); Hazards.Clear(); LevelIndex = 0; Stage.Restart(Training); Results = null; _idleTicks = 0;
+            _won.Clear(); Reached = _firstLevel; MapWon = MapOpens = -1; MapPicked = MapNext = false; // A new game.
             foreach (var s in Slots) s.Stats = default;
             SetPhase(GamePhase.Title);
         }

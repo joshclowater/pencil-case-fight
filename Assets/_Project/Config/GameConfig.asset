@@ -77,6 +77,11 @@ MonoBehaviour:
       ResultsLockTicks: 180
       VictoryTicks: 75
       SelectLockTicks: 30
+      MapLockTicks: 40
+      MapOpenTicks: 190
+      MapGoTicks: 54
+      MapRestTicks: 14
+      MapCallOffTicks: 30
       StartHoldLeaveTicks: 120
       StartTapTicks: 30
       IntroTicks: 3127
@@ -2364,6 +2369,10 @@ MonoBehaviour:
       BackStun: 0
     Levels:
     - Name: The Great Desk Escape
+      Place: The Classroom
+      Goal: Get the pencil case back!
+      MapX: -590
+      MapY: 165
       Won: PENCIL CASE SAVED!
       Dance: 0
       Stage:
@@ -3017,6 +3026,10 @@ MonoBehaviour:
           HelpersEvery: 1080
         Cues: []
     - Name: Hall Pass Havoc
+      Place: The Hallway
+      Goal: Get the golden hall pass back!
+      MapX: -65
+      MapY: 178
       Won: HALL PASS SAVED!
       Dance: 0
       Stage:
@@ -3608,6 +3621,10 @@ MonoBehaviour:
           HelpersEvery: 840
         Cues: []
     - Name: Food Fight Frenzy
+      Place: The Cafeteria
+      Goal: Get the golden spork back!
+      MapX: 460
+      MapY: 165
       Won: GOLDEN SPORK SAVED!
       Dance: 1
       Stage:
@@ -7529,6 +7546,43 @@ MonoBehaviour:
       glow: {fileID: 2800000, guid: b4047295012af493688488780737f8fa, type: 3}
       bolt: {fileID: 2800000, guid: 23a8fa38fded441abaf487696718d857, type: 3}
       page: {fileID: 2100000, guid: 338cddae00320417985f95beb62864a7, type: 2}
+    map:
+      sheet: {fileID: 21300000, guid: 2001982415c084ad089fcb90f34423b9, type: 3}
+      places:
+      - {fileID: 21300000, guid: 179f0dc1018ea42159ddcd04a6e55ae4, type: 3}
+      - {fileID: 21300000, guid: d78f2ed70f9a546c8ad50dbe5f7bf0c7, type: 3}
+      - {fileID: 21300000, guid: 4853a122e4bb44c3db11664020a0bf38, type: 3}
+      treasures:
+      - {fileID: 21300000, guid: 95eee1bc3906244d4a3ecf2e04edeb2d, type: 3}
+      - {fileID: 21300000, guid: 1afd54894378b4b1ab9022612ddf331b, type: 3}
+      - {fileID: 21300000, guid: b0bc8a985d606483f95fd1bff5261691, type: 3}
+      missing:
+      - {fileID: 21300000, guid: bf8bae7bc92a349afadfc6478f22818e, type: 3}
+      - {fileID: 21300000, guid: 796ac168bd1ae4759972d2626ae6f5bc, type: 3}
+      - {fileID: 21300000, guid: 020bb9a5a2418444782234e20148fc99, type: 3}
+      bosses:
+      - {fileID: 21300000, guid: c21d7f57b031b47dc950ca242fe7e7b8, type: 3}
+      - {fileID: 21300000, guid: 323d8073684ec495ba4f91745368a712, type: 3}
+      - {fileID: 21300000, guid: 1a9d0cdfd36ff4c6f9a331b4e48cfaef, type: 3}
+      mysteries:
+      - {fileID: 21300000, guid: 4ba8a13cb7b5542a597e28642e4a31e6, type: 3}
+      - {fileID: 21300000, guid: 632fdf93f1b7c4c819bc564b3eafebf4, type: 3}
+      - {fileID: 21300000, guid: de7183d85cfec49b48444d87772776bc, type: 3}
+      photos:
+      - {fileID: 21300000, guid: 24c96181c039a4fafa5bc327510e7369, type: 3}
+      - {fileID: 21300000, guid: 9b0ed331d97a643499eab4faad565b73, type: 3}
+      - {fileID: 21300000, guid: d0b3fc5d6e5754008826f64db5df587e, type: 3}
+      sign: {fileID: 21300000, guid: b610ff5befb0b45a896814421a509334, type: 3}
+      scribble: {fileID: 21300000, guid: 15d86f40913104ed9a901cc47bfdd7e6, type: 3}
+      step: {fileID: 21300000, guid: cf0c453e40a0146b8906220904995e71, type: 3}
+      stepPencil: {fileID: 21300000, guid: bd81ed346db1247d3ab2fc13785f7349, type: 3}
+      spot: {fileID: 21300000, guid: 9337e5c9fb7ec41ca90bf97ab1ff87bf, type: 3}
+      crayon: {fileID: 21300000, guid: d2daad7ae9abb4325bdc5e4f70569e3a, type: 3}
+      card: {fileID: 21300000, guid: bf362033484b945419b09701ea1c3b30, type: 3}
+      frame: {fileID: 21300000, guid: c828deb2e2f86441dafa5aa946d4688d, type: 3}
+      heading: {fileID: 21300000, guid: 49021fcbbd706435e9f1162f9953d60e, type: 3}
+      headingAll: {fileID: 21300000, guid: f1586f1b62bd14c94b2ee894c94f4aec, type: 3}
+      colouring: {fileID: 2100000, guid: 1fe77f0d93e984014aeed2eeea52bf03, type: 2}
     square: {fileID: 21300000, guid: 275f7eca2a0a3486f9f412f3efe7de86, type: 3}
     landingRing: {fileID: 21300000, guid: 218b476a5312c4c059deb523fd70bebd, type: 3}
     inkRing: {fileID: 21300000, guid: c516cdb3366e04ae48592d223a8e18b1, type: 3}

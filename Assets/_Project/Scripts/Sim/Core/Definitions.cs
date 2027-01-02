@@ -302,6 +302,10 @@ namespace PencilCase.Sim
     public class LevelDef
     {
         public string Name = "";
+        /// <summary>The place, in a word, and what has to be done there. Both are written on the map.</summary>
+        public string Place = "", Goal = "";
+        /// <summary>Where it is on the map, counted from the middle of the sheet to the right and up. The sheet is 1920 wide.</summary>
+        public float MapX, MapY;
         /// <summary>What the scores say once the boss is beaten and the treasure is back.</summary>
         public string Won = "";
         /// <summary>The heroes dance when it is won.</summary>
@@ -361,6 +365,12 @@ namespace PencilCase.Sim
         public int ContinueLockTicks = 60, ResultsLockTicks = 180, VictoryTicks = 75;
         /// <summary>After everyone is ready, before A starts the run. Keeps a double tap from skipping the friends who still want to join.</summary>
         public int SelectLockTicks = 30;
+        /// <summary>How long the map ignores buttons, so that nobody picks a level with a press that was meant for the scores. Longer when a new place is being coloured in.</summary>
+        public int MapLockTicks = 40, MapOpenTicks = 190;
+        /// <summary>From picking a level until it begins. B calls it off.</summary>
+        public int MapGoTicks = 90;
+        /// <summary>How long nobody can move or pick after a move, so that two children who pull in different directions take turns, and after a pick was called off.</summary>
+        public int MapRestTicks = 14, MapCallOffTicks = 30;
         public int StartHoldLeaveTicks = 120, StartTapTicks = 30;
         /// <summary>How long the opening scene is, and how long a button has to be held to skip it.</summary>
         public int IntroTicks = 3127, IntroSkipTicks = 90;

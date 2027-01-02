@@ -16,6 +16,7 @@ A kid-friendly couch co-op belt-scroller for 1 to 4 players. Villains keep steal
 3. Press **A** on an Xbox pad, or **Space** on the keyboard.
 4. Everyone joins and chooses a hero. When all are ready, press the same button once more.
 5. The opening scene plays, and then level 1 begins. Hold the same button for a second and a half to skip the scene.
+6. After every level the map of the school opens. The heroes already stand at the next place, so one more press goes on. Or walk back and play a level again.
 
 If the scene is missing, run **Pencil Case > Set Up Project** first. It only creates what is missing and never overwrites your tuning.
 
@@ -40,6 +41,7 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 - **Joining:** before the run on the select screen, or at any moment during it.
 - **One of each:** two players can never be the same hero. Choosing and swapping skip the heroes that are taken, so with four players there is nobody to swap to. More about that in [docs/IDEAS.md](docs/IDEAS.md).
 - **Back to the title:** the last player holds Menu, Tab or Enter.
+- **The map:** everybody moves the same heroes and everybody may pick. B calls a pick off for a moment, and before that it leads to choosing heroes again and back. Places under a scribble are still closed. What has been won is kept until the game goes back to the title.
 - **Meatballs:** hit one in the air and it flies back at whoever threw it. The big glowing ones even knock the king dizzy.
 - **Revive:** stand next to a teammate who is down.
 - **Big enemies:** they shrug off hits and swing right through them. Block or dodge first, then hit them while they are tired.
@@ -57,7 +59,7 @@ Everything is in `Assets/_Project/Config` and can be changed while playing.
 
 ### The levels
 
-All levels are data, under **GameConfig.asset > Content > Levels**. They are played one after the other, and each one (a `LevelDef`) has a name, what the scores say when it is won, a **Stage** and its **Arenas**. The starting layouts are in `DefaultContent.cs`, `DefaultHallway.cs` and `DefaultCafeteria.cs`.
+All levels are data, under **GameConfig.asset > Content > Levels**. Winning one opens the next on the map, and each one (a `LevelDef`) has a name, its place on the map and what has to be done there, what the scores say when it is won, a **Stage** and its **Arenas**. The starting layouts are in `DefaultContent.cs`, `DefaultHallway.cs` and `DefaultCafeteria.cs`.
 
 - **Ground:** the floor as a line of points. Two points at the same X make a step, and `ZMin` and `ZMax` make the path narrower or wider. There is a floor everywhere, so nobody can fall out of the level.
 - **Blocks:** things to walk around, jump on or break. A different `Top0` and `Top1` make a ramp. `Hits` makes it breakable.
@@ -112,6 +114,20 @@ python3 Tools/Art/cut_parts.py
 
 ```bash
 python3 Tools/Art/results_art.py
+```
+
+### The map between two levels
+
+A child's drawing of the school on a photographed desk. What the buttons do is in `GameSim.cs` under *The map between two levels*, and `MapView.cs` draws it. How long the news and the pick take is `MapOpenTicks` and `MapGoTicks` under Tuning.
+
+- **The desk:** `Tools/Art/map/desk.py` photographs it in Blender, along with the crayon that colours places in. It needs the scans of `fetch_materials.py`.
+- **The drawings:** `Tools/Art/draw_map.py` draws on that photograph, and everything that lies on it: the card, the path, the treasures and the bosses. Every place is drawn twice from the same shapes, in pencil and in crayon. Name the parts you changed, such as `draw_map.py sheet`.
+- **The photographs** on the card are the first thing one sees of each level, and they grow until they are the level. After changing the beginning of a level, run the `MapPhotos` play mode test with `PCF_MAP` set to the full path of `Assets/_Project/Art/Map`.
+- **A new level** needs `Place`, `Goal`, `MapX` and `MapY` in its `LevelDef`, a drawing in `draw_map.py` at the same spot, its treasure, its boss and its photograph. Then run **Pencil Case > Set Up Project**. Three levels fit on one screen. Every further one stands 525 to the right of the one before and makes the sheet that much longer: raise `MORE` in `desk.py` and in `draw_map.py` by 525 and run both. Where the next level will be stands a COMING SOON sign that nobody can enter or pass. It moves on by itself when a level is added; once all levels are there, take `sign` out of **Art > Map** and lower `MORE` by 525. The view goes along with the heroes by itself, and the Wizard's tower is always at the end. Without pictures a level still works, only its place stays empty.
+- **See it:** the `MapPictures` play mode test takes a picture of everything that can happen on it when `PCF_SHOTS` is set to a folder.
+
+```bash
+python3 Tools/Art/draw_map.py
 ```
 
 ### The school

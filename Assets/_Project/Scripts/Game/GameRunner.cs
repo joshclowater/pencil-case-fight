@@ -64,7 +64,7 @@ namespace PencilCase.Game
             _title.Init(config);
             _sound = new GameObject("Sound View").AddComponent<SoundView>();
             _sound.Init(config);
-            _belt.Intro.Sound = _sound.Play;
+            _belt.Intro.Sound = _sound.Play; _hud.Map.Sound = _sound.Play;
             NewSim(startInTraining, 0, !SkipIntro);
         }
 
