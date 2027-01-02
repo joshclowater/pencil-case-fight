@@ -18,6 +18,7 @@ All images outside `Diorama`: Texture Type **Sprite**, Mode **Single**, Pixels P
 In `Diorama`:
 - **`*Normal.jpg`:** Texture Type **Normal map**. The rest: **Default**.
 - **Wrap Mode:** **Clamp**. `Backdrops`: Max Size **4096**, no mipmaps. Normal maps: Max Size **1024**.
+- **Web tab:** override on, Format **RGB(A) Crunched DXT1/DXT5**, Quality **75**, same Max Size. Not for normal maps and `SunMap`. This only makes the browser version smaller; `WebTextures.cs` does it for new pictures.
 - **`Props/*.fbx`:** no animation, cameras or lights. Under *Materials*, map `Matte`, `Satin`, `Gloss` and `Metal` to `Materials/Finishes`.
 
 ## Sound import (`Audio/`)

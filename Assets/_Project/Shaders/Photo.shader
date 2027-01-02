@@ -17,6 +17,7 @@ Shader "PencilCase/Photo"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Depth.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
@@ -36,8 +37,9 @@ Shader "PencilCase/Photo"
             Tags { "LightMode"="SRPDefaultUnlit" }
             ColorMask 0 ZWrite On ZTest [_Test]
             HLSLPROGRAM
-            #pragma vertex flatVert
+            #pragma vertex vert
             #pragma fragment frag
+            Flat vert (Attributes v) { Flat o = flatVert(v); o.positionCS = BehindPicture(o.positionCS); return o; }
             half4 frag (Flat i) : SV_Target { clip(Alpha(i.uv) - 0.5); return 0; }
             ENDHLSL
         }

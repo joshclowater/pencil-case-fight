@@ -103,6 +103,7 @@ namespace PencilCase.Game.Views
         private readonly List<BlockArt> _blocks = new List<BlockArt>();
         private readonly List<PadArt> _pads = new List<PadArt>();
         private readonly List<FanArt> _fans = new List<FanArt>();
+        private readonly Dictionary<int, MeshRenderer> _walls = new Dictionary<int, MeshRenderer>();
         private Prop _treasure, _lid;
         private SpriteRenderer _treasureShade;
         private Vector3 _stand;
@@ -177,7 +178,7 @@ namespace PencilCase.Game.Views
         {
             foreach (var m in _meshes) Destroy(m);
             if (_stage != null) Destroy(_stage);
-            _meshes.Clear(); _chunks.Clear(); _blocks.Clear(); _pads.Clear(); _fans.Clear();
+            _meshes.Clear(); _chunks.Clear(); _blocks.Clear(); _pads.Clear(); _fans.Clear(); _walls.Clear();
             _treasureFall = 0f; _built = true; _asBackground = false;
             _terrain = sim.Stage.Terrain; _level = sim.LevelIndex; _look = _set.Level(_level);
             Diorama.Sunshine(_look);
@@ -187,8 +188,7 @@ namespace PencilCase.Game.Views
             _stage.transform.SetParent(transform, false);
             BuildWalls(sim.Level.Stage);
             foreach (var p in _look.parts)
-                if (p.order == PartOrder.Ground || p.order == PartOrder.Set)
-                    new Prop(Part(p.name, p.x0, p.x1), _set, p, p.order == PartOrder.Ground ? ViewMap.GroundOrder : ViewMap.Order(p.z)).Place(p.foot);
+                if (p.model != null || !StandIn.Waiting) Lay(p);
             foreach (var b in _shown.Blocks) _blocks.Add(MakeBlock(b));
             foreach (var p in sim.Stage.Pads)
             {
@@ -206,6 +206,33 @@ namespace PencilCase.Game.Views
                 }
             BuildTreasure(sim.Level);
         }
+
+        /// <summary>What simply lies or stands there.</summary>
+        private void Lay(LevelPart p)
+        {
+            if (p.order != PartOrder.Ground && p.order != PartOrder.Set) return;
+            new Prop(Part(p.name, p.x0, p.x1), _set, p, p.order == PartOrder.Ground ? ViewMap.GroundOrder : ViewMap.Order(p.z)).Place(p.foot);
+        }
+
+        /// <summary>If this level is being shown, everything is laid out again the next time it is drawn.</summary>
+        public void Renew(int level) { if (level == _level) _built = false; }
+
+        /// <summary>A part that was downloaded during the game takes its place.</summary>
+        public void Add(LevelPart p)
+        {
+            if (!_built || System.Array.IndexOf(_look.parts, p) < 0) return; // It may be for a later level.
+            Lay(p);
+            foreach (var b in _blocks)
+            {
+                if (b.Block.Index != p.block || b.Broken) continue;
+                var part = b.Body.Go.transform.parent;
+                Destroy(b.Body.Go);
+                b.Body = new Prop(part, _set, p, ViewMap.BlockOrder(b.Block.Def.Z1)) { Visible = !_terrain.Flat };
+                b.Body.Place(b.Foot, Quaternion.identity, b.Scale);
+            }
+        }
+
+        public void AddWall(int level, int zone) { if (_built && level == _level && _walls.TryGetValue(zone, out var r)) Paint(r, zone); }
 
         /// <summary>A new piece of the stage that covers this stretch.</summary>
         private Transform Part(string label, float from, float to)
@@ -253,7 +280,6 @@ namespace PencilCase.Game.Views
         /// </summary>
         private void Wall(Transform parent, int zone, float from, float to, float floor, bool onLeft, bool onRight)
         {
-            var picture = ArtSet.Pick(_look.backdrops, zone);
             Vector3 low = Away(new Vector3(0f, floor, TableEnd), zone) - ViewMap.Up * WallFoot, high = low + ViewMap.Up * WallHigh, more = high + ViewMap.Up * WallHigh * 0.4f;
             var go = new GameObject("Wall");
             go.transform.SetParent(parent, false);
@@ -275,10 +301,16 @@ namespace PencilCase.Game.Views
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = _set.backdrop; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
-            var block = new MaterialPropertyBlock();
+            Paint(r, zone);
+            _walls[zone] = r;
+            _meshes.Add(mesh);
+        }
+
+        private void Paint(MeshRenderer r, int zone)
+        {
+            var picture = ArtSet.Pick(_look.backdrops, zone); var block = new MaterialPropertyBlock();
             if (StandIn.Needed(picture, "wall " + (zone + 1))) block.SetColor("_Color", Color.HSVToRGB(0.08f + zone * 0.13f, 0.2f, 0.85f)); else block.SetTexture("_MainTex", picture);
             r.SetPropertyBlock(block);
-            _meshes.Add(mesh);
         }
 
         private BlockArt MakeBlock(Block block)

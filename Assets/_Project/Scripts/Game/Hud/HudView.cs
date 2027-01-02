@@ -80,6 +80,14 @@ namespace PencilCase.Game.Hud
         /// <summary>The scores after a level.</summary>
         public ResultsView Results => _results;
 
+        /// <summary>Builds the scores again, for when their pictures were still missing the first time.</summary>
+        public void RenewResults()
+        {
+            var old = _results;
+            _results = new ResultsView(_root, _config, _font);
+            _results.TakeOver(old);
+        }
+
         public void Init(GameConfig config)
         {
             _config = config; _art = config.art;

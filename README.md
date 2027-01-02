@@ -46,6 +46,18 @@ If the scene is missing, run **Pencil Case > Set Up Project** first. It only cre
 
 **F1** shows the real hit boxes and state. **F2** switches between the level and a training room. **F3** jumps to the next level while somebody is playing, and from the last one back to the first; everybody keeps their seat and hero.
 
+## Play in a browser
+
+Add **Web Build Support** to Unity 6000.3.31f1 in Unity Hub, then run **Pencil Case > Build For Browser**. The game lands in `Builds/Web`. It has to come from a web server, not from opening the file:
+
+```bash
+python3 -m http.server 0 --bind 127.0.0.1 --directory Builds/Web
+```
+
+Then open the address it prints. The `0` picks a free port, so several copies can run at once; put a number there to choose one.
+
+The title shows first, and the rest of the level (`Builds/Web/Level`) is downloaded behind it. To put the game online, upload the whole folder.
+
 ## Tune
 
 Everything is in `Assets/_Project/Config` and can be changed while playing.

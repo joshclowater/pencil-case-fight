@@ -165,7 +165,8 @@ namespace PencilCase.EditorTools
                 var border = file == "Danger" ? new Vector4(40, 40, 40, 40) : Vector4.zero;
                 var times = file.EndsWith("When"); // Not a picture but numbers, so nothing may touch them up.
                 var fine = imp.GetPlatformTextureSettings("Standalone"); // 16 bits, or a line would appear in chunks.
-                var done = (!times || !imp.sRGBTexture && fine.overridden && fine.format == TextureImporterFormat.R16) && imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Single && s.spriteAlignment == (int)align &&
+                var web = imp.GetPlatformTextureSettings("WebGL"); // Browsers cannot read R16, but this is fine enough.
+                var done = (!times || !imp.sRGBTexture && fine.overridden && fine.format == TextureImporterFormat.R16 && web.overridden && web.format == TextureImporterFormat.RHalf) && imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Single && s.spriteAlignment == (int)align &&
                            s.spriteBorder == border && (align != SpriteAlignment.Custom || s.spritePivot == pivot) &&
                            s.wrapMode == TextureWrapMode.Clamp;
                 if (done) continue;
@@ -173,7 +174,7 @@ namespace PencilCase.EditorTools
                 s.spritePixelsPerUnit = 100; s.mipmapEnabled = true; s.alphaIsTransparency = true;
                 s.spriteMeshType = SpriteMeshType.FullRect; s.wrapMode = TextureWrapMode.Clamp;
                 s.spriteAlignment = (int)align; s.spritePivot = pivot; s.spriteBorder = border;
-                if (times) { s.sRGBTexture = false; s.mipmapEnabled = false; s.alphaIsTransparency = false; imp.textureCompression = TextureImporterCompression.Uncompressed; fine.overridden = true; fine.format = TextureImporterFormat.R16; imp.SetPlatformTextureSettings(fine); }
+                if (times) { s.sRGBTexture = false; s.mipmapEnabled = false; s.alphaIsTransparency = false; imp.textureCompression = TextureImporterCompression.Uncompressed; fine.overridden = true; fine.format = TextureImporterFormat.R16; imp.SetPlatformTextureSettings(fine); web.overridden = true; web.format = TextureImporterFormat.RHalf; imp.SetPlatformTextureSettings(web); }
                 imp.SetTextureSettings(s);
                 imp.SaveAndReimport();
                 Notes.Add("Imported " + Path.GetFileName(path));

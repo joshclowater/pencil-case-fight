@@ -85,6 +85,13 @@ namespace PencilCase.Game.Hud
             _all.gameObject.SetActive(false);
         }
 
+        /// <summary>Takes the place of an older one.</summary>
+        public void TakeOver(ResultsView old)
+        {
+            _all.SetSiblingIndex(old._all.GetSiblingIndex());
+            Object.Destroy(old._all.gameObject);
+        }
+
         private static Vector2 Size(Sprite s, float width) => new Vector2(width, s == null ? width * 0.35f : width * s.bounds.size.y / s.bounds.size.x);
 
         private Text Txt(RectTransform parent, string name, string text, int size, Vector2 pos, Vector2 anchor, Vector2 box, TextAnchor align, Color color) =>

@@ -72,7 +72,11 @@ namespace PencilCase.EditorTools
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var imp = (TextureImporter)AssetImporter.GetAtPath(path);
-                if (imp.userData == Done) continue; // From then on they are yours to change.
+                if (imp.userData == Done) // From then on they are yours to change.
+                {
+                    if (WebTextures.Tighten(imp)) imp.SaveAndReimport(); // Only pictures from before there was a browser version need this.
+                    continue;
+                }
                 bool bumps = imp.textureType == TextureImporterType.NormalMap || Path.GetFileNameWithoutExtension(path).EndsWith("Normal"), wall = path.Contains("/Backdrops/") || path.Contains("/Level"), clear = path.EndsWith(".png");
                 var type = bumps ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 const TextureWrapMode wrap = TextureWrapMode.Clamp;
@@ -82,6 +86,7 @@ namespace PencilCase.EditorTools
                 var fit = wall ? TextureImporterNPOTScale.None : TextureImporterNPOTScale.ToNearest;
                 imp.textureType = type; imp.wrapMode = wrap; imp.anisoLevel = 1; imp.maxTextureSize = size; imp.mipmapEnabled = !wall; imp.npotScale = fit;
                 imp.textureCompression = TextureImporterCompression.CompressedHQ; imp.userData = Done; imp.alphaIsTransparency = clear;
+                WebTextures.Tighten(imp);
                 imp.SaveAndReimport();
                 notes.Add("Imported " + Path.GetFileName(path));
             }

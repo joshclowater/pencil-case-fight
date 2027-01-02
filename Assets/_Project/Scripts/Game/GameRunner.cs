@@ -3,6 +3,7 @@ using PencilCase.Game.Hud;
 using PencilCase.Game.Input;
 using PencilCase.Game.Sound;
 using PencilCase.Game.Views;
+using PencilCase.Game.Web;
 using PencilCase.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -32,6 +33,7 @@ namespace PencilCase.Game
         private HudView _hud;
         private TitleView _title;
         private SoundView _sound;
+        private LateArt _late;
         private float _time;
         private bool _jumped;
 
@@ -50,16 +52,21 @@ namespace PencilCase.Game
 
         private void Start()
         {
-            Application.targetFrameRate = 120;
+            // Browsers pace the frames themselves; asking for a rate there makes the game stutter.
+            if (Application.platform != RuntimePlatform.WebGLPlayer) Application.targetFrameRate = 120;
             Application.runInBackground = true;
             _input = GetComponent<InputHub>();
             _stats = new HeroStats[config.heroes.Length];
             for (var i = 0; i < _stats.Length; i++) _stats[i] = new HeroStats();
             CopyStats();
+            _late = new GameObject("Late Art").AddComponent<LateArt>();
+            _late.Init(config);
             _belt = new GameObject("Belt View").AddComponent<BeltView>();
             _belt.Init(config, gameCamera);
+            _late.StageCame += _belt.Renew; _late.PartCame += _belt.Add; _late.WallCame += _belt.AddWall;
             _hud = new GameObject("HUD", typeof(RectTransform)).AddComponent<HudView>();
             _hud.Init(config);
+            _late.ScoresCame += _hud.RenewResults;
             _title = new GameObject("Title View").AddComponent<TitleView>();
             _title.Init(config);
             _sound = new GameObject("Sound View").AddComponent<SoundView>();
@@ -93,7 +100,11 @@ namespace PencilCase.Game
             _sim.UseContent(config.content);
             _input.Poll(_sim);
 
-            _time += FilmStep > 0f ? FilmStep : Mathf.Min(Time.unscaledDeltaTime, 0.1f) * Speed;
+            // Most of the waiting for art happens unseen, on the title, while choosing heroes and during the opening scene.
+            var stuck = !_late.CanShow(_sim.Phase, _sim.LevelIndex, _sim.Stage.CameraX);
+            var unseen = stuck && _sim.LevelIndex > 0; // Nothing of this level is there yet, so the page covers everything.
+            _late.ShowWaiting(stuck, unseen);
+            _time = stuck ? 0f : _time + (FilmStep > 0f ? FilmStep : Mathf.Min(Time.unscaledDeltaTime, 0.1f) * Speed);
             for (var n = 0; _time >= TickLength; n++)
             {
                 if (n >= MaxTicksPerFrame * Speed) { _time = 0; break; } // A long hitch slows the game instead of skipping ahead.
@@ -106,15 +117,15 @@ namespace PencilCase.Game
                 _sound.OnTick(_sim);
             }
 
-            var running = (_sim.Phase == GamePhase.Playing || _sim.Phase == GamePhase.Intro) && _sim.Paused == PauseReason.None;
-            _belt.Render(_sim, running ? _time / TickLength : 1f, running);
+            var running = (_sim.Phase == GamePhase.Playing || _sim.Phase == GamePhase.Intro) && _sim.Paused == PauseReason.None && !stuck;
+            if (!unseen) _belt.Render(_sim, running ? _time / TickLength : 1f, running);
             var onTitle = _sim.Phase == GamePhase.Title;
             if (!onTitle) _hud.ShowHelp = false; else if (InputHub.HelpPressed()) _hud.ShowHelp = !_hud.ShowHelp;
             _title.Render(onTitle);
             _hud.Bolt(gameCamera, IntroView.BoltAt, IntroView.BoltHigh, _belt.Intro.BoltStrength); _hud.Veil(_belt.Intro.Veil);
             _hud.SkipKey = InputHub.JumpKey(_input.Scheme(_sim.SkipBy));
             _hud.Render(_sim, gameCamera, _input);
-            _sound.Render(_sim, _hud.ShowHelp, _hud.TitleStamped, _hud.Results);
+            if (!stuck) _sound.Render(_sim, _hud.ShowHelp, _hud.TitleStamped, _hud.Results);
         }
 
         private void CopyStats()
@@ -127,6 +138,7 @@ namespace PencilCase.Game
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb.f1Key.wasPressedThisFrame) { _belt.ShowBoxes = !_belt.ShowBoxes; _hud.ShowDebug = _belt.ShowBoxes; }
+            if (!_late.CanPlay) return;
             if (kb.f2Key.wasPressedThisFrame) NewSim(!_sim.Training, _sim.LevelIndex, !SkipIntro);
             if (kb.f3Key.wasPressedThisFrame && _sim.Phase != GamePhase.Title && _sim.OccupiedCount > 0) GoTo((_sim.LevelIndex + 1) % config.content.Levels.Length);
         }

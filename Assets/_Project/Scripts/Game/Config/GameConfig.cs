@@ -63,6 +63,9 @@ namespace PencilCase.Game.Config
         [Header("Sound")]
         public SoundSet sound = new SoundSet();
 
+        /// <summary>Files with the art that is downloaded later. Only filled in while a browser build is made: see LateArt.</summary>
+        [HideInInspector] public string[] later = new string[0];
+
         public EnemyLook Look(EnemyKind kind)
         {
             foreach (var e in enemies) if (e.kind == kind) return e;

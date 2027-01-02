@@ -48,6 +48,10 @@ namespace PencilCase.Game.Views
             cam.nearClipPlane = Near; cam.farClipPlane = Far;
             var more = cam.GetUniversalAdditionalCameraData();
             more.renderPostProcessing = true; more.renderShadows = true;
+            if (Application.platform != RuntimePlatform.WebGLPlayer) return;
+            // With MSAA a browser measures depth before the characters are drawn, and the lens would blur them with the wall.
+            cam.allowMSAA = false;
+            more.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; more.antialiasingQuality = AntialiasingQuality.High;
         }
 
         /// <summary>Shows exactly this much to the left and right of what the camera looks at, whatever the shape of the screen.</summary>
