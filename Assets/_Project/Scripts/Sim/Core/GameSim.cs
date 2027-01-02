@@ -5,6 +5,7 @@ namespace PencilCase.Sim
 {
     public enum GamePhase { Title, Select, Intro, Playing, Continue, Results }
     public enum PauseReason { None, Player, NobodyHere, AllControllersLost }
+    public enum PauseItem { Resume, Controls, Exit }
 
     /// <summary>
     /// The whole game. Feed it one command per player every 1/60 s and read its state to draw it. Joining,
@@ -40,6 +41,12 @@ namespace PencilCase.Sim
         public bool SkipWanted => _skipShow > 0;
         /// <summary>Who that was, so that the right button can be shown.</summary>
         public int SkipBy { get; private set; }
+        /// <summary>Which row of the pause menu is highlighted.</summary>
+        public PauseItem PauseSelection { get; private set; }
+        /// <summary>True while the Controls page is open inside the pause menu.</summary>
+        public bool PauseControls { get; private set; }
+        /// <summary>Who opened or last moved the pause menu, so that the right button can be shown.</summary>
+        public int PauseBy { get; private set; }
         private const int SkipShown = 180;
         private int _skipShow;
 
@@ -131,7 +138,7 @@ namespace PencilCase.Sim
             s.LeftDuringWave = Stage.WaveSerial;
             s.Buffer.Clear();
             Fighters.Remove(s.Body);
-            if (OccupiedCount == 0) _userPaused = false;
+            if (OccupiedCount == 0) { _userPaused = false; PauseControls = false; PauseSelection = PauseItem.Resume; }
         }
 
         /// <summary>Controller lost (true) or back again (false). The seat, hero and score are kept.</summary>
@@ -198,21 +205,27 @@ namespace PencilCase.Sim
             _betweenTicks.Clear();
             _ticking = true;
             PhaseTicks++;
-            Session(commands, out var anyPress);
+            Session(commands, out var anyPress, out var pauseToggled);
             switch (Phase)
             {
                 case GamePhase.Select: Choose(commands); break;
-                case GamePhase.Playing: if (Paused == PauseReason.None) World(commands); break;
-                case GamePhase.Intro: if (Paused == PauseReason.None) Intro(commands); break;
+                case GamePhase.Playing:
+                    if (Paused == PauseReason.None) { if (!pauseToggled) World(commands); }
+                    else if (Paused == PauseReason.Player && !pauseToggled) PauseMenu(commands);
+                    break;
+                case GamePhase.Intro:
+                    if (Paused == PauseReason.None) { if (!pauseToggled) Intro(commands); }
+                    else if (Paused == PauseReason.Player && !pauseToggled) PauseMenu(commands);
+                    break;
                 case GamePhase.Continue: if (anyPress && PhaseTicks > Tuning.ContinueLockTicks) ContinueRun(); break;
                 case GamePhase.Results: if (anyPress && PhaseTicks > Tuning.ResultsLockTicks) { if (IsLastLevel) ToSelect(); else StartRun(LevelIndex + 1); } break;
             }
             _ticking = false;
         }
 
-        private void Session(PlayerCommand[] commands, out bool anyPress)
+        private void Session(PlayerCommand[] commands, out bool anyPress, out bool pauseToggled)
         {
-            anyPress = false;
+            anyPress = false; pauseToggled = false;
             for (var i = 0; i < MaxPlayers; i++)
             {
                 var s = Slots[i];
@@ -241,7 +254,11 @@ namespace PencilCase.Sim
                 {
                     if (s.StartHeld > 0 && s.StartHeld <= Tuning.StartTapTicks)
                     {
-                        if (Phase == GamePhase.Playing || Phase == GamePhase.Intro) _userPaused = !_userPaused; else anyPress = true;
+                        if (Phase == GamePhase.Playing || Phase == GamePhase.Intro)
+                        {
+                            if (!pauseToggled) { pauseToggled = true; if (_userPaused) Resume(commands); else OpenPause(i, commands); }
+                        }
+                        else anyPress = true;
                         if (Phase == GamePhase.Select) commands[i].Pressed |= Btn.Jump; // Menu works like A there.
                     }
                     s.StartHeld = 0;
@@ -251,6 +268,76 @@ namespace PencilCase.Sim
 
             if (OccupiedCount > 0) _idleTicks = 0;
             else if (Phase != GamePhase.Title && ++_idleTicks >= Tuning.IdleResetTicks) ToTitle();
+        }
+
+        private void OpenPause(int by, PlayerCommand[] commands)
+        {
+            _userPaused = true; PauseSelection = PauseItem.Resume; PauseControls = false; PauseBy = by;
+            for (var i = 0; i < MaxPlayers; i++)
+            {
+                var s = Slots[i];
+                if (!s.Occupied) continue;
+                s.Browsing = true;
+                s.Muted |= commands[i].Held;
+            }
+        }
+
+        private void Resume(PlayerCommand[] commands)
+        {
+            _userPaused = false; PauseControls = false; PauseSelection = PauseItem.Resume;
+            for (var i = 0; i < MaxPlayers; i++) if (Slots[i].Occupied) Slots[i].Muted |= commands[i].Held;
+        }
+
+        private void PauseMenu(PlayerCommand[] commands)
+        {
+            for (var i = 0; i < MaxPlayers; i++)
+            {
+                var s = Slots[i]; var c = commands[i];
+                if (!s.Occupied || s.Away) continue;
+                if (PauseControls)
+                {
+                    if ((c.Pressed & Btn.Guard) != 0)
+                    {
+                        PauseBy = i; PauseControls = false;
+                        foreach (var o in Slots) o.Browsing = true;
+                        return;
+                    }
+                    continue;
+                }
+                var push = Math.Abs(c.MoveZ);
+                // One step per push, clamped at the ends so tapping up from Resume never wraps onto Exit.
+                if (push > 0.6f && !s.Browsing)
+                {
+                    s.Browsing = true;
+                    var next = (PauseItem)MathS.Clamp((int)PauseSelection - Math.Sign(c.MoveZ), 0, (int)PauseItem.Exit);
+                    if (next != PauseSelection) { PauseSelection = next; PauseBy = i; }
+                }
+                else if (push < 0.35f) s.Browsing = false;
+
+                if ((c.Pressed & Btn.Guard) != 0) { Resume(commands); return; }
+                if ((c.Pressed & Btn.Jump) != 0)
+                {
+                    PauseBy = i;
+                    switch (PauseSelection)
+                    {
+                        case PauseItem.Resume: Resume(commands); return;
+                        case PauseItem.Controls: PauseControls = true; return;
+                        case PauseItem.Exit: ExitToTitle(); return;
+                    }
+                }
+            }
+        }
+
+        private void ExitToTitle()
+        {
+            foreach (var s in Slots)
+            {
+                if (!s.Occupied) continue;
+                s.Occupied = false; s.Away = false; s.BeingRevived = false; s.StartHeld = 0;
+                s.Buffer.Clear();
+            }
+            _userPaused = false; PauseControls = false; PauseSelection = PauseItem.Resume;
+            ToTitle();
         }
 
         private void World(PlayerCommand[] commands)
@@ -393,7 +480,7 @@ namespace PencilCase.Sim
             var fromTitle = Phase == GamePhase.Title; var level = fromTitle ? _firstLevel : 0;
             StoryNext = HasIntro && fromTitle && level == 0;
             if (!fromTitle || level != LevelIndex) { LevelIndex = level; Fighters.Clear(); Hazards.Clear(); Stage.Restart(Training); } // The title already shows a fresh one.
-            Results = null; _userPaused = false; _readyTicks = 0;
+            Results = null; _userPaused = false; PauseControls = false; PauseSelection = PauseItem.Resume; _readyTicks = 0;
             foreach (var s in Slots) { s.Ready = false; s.Browsing = true; s.MovedOnTicks = 0; }
             SetPhase(GamePhase.Select);
         }
@@ -411,7 +498,7 @@ namespace PencilCase.Sim
         {
             Fighters.Clear(); Hazards.Clear();
             Stage.Restart(Training);
-            Results = null; Team = default; _userPaused = false; _victoryTicks = 0; SawIntro = false;
+            Results = null; Team = default; _userPaused = false; PauseControls = false; PauseSelection = PauseItem.Resume; _victoryTicks = 0; SawIntro = false;
             SetPhase(next);
             foreach (var s in Slots) { s.Stats = default; s.LeftDuringWave = -1; s.Meter = 0; s.Streak = 0; }
         }

@@ -348,7 +348,8 @@ namespace PencilCase.EditorTools
             Fill(ref a.playerCard, "Hud/PlayerCard"); Fill(ref a.playerCardEdge, "Hud/PlayerCardEdge");
             Fill(ref a.playerFace, "Hud/PlayerFace"); Fill(ref a.captainCard, "Hud/CaptainCard"); Fill(ref a.zoneCard, "Hud/ZoneCard"); Fill(ref a.levelCard, "Hud/LevelCard");
             Fill(ref a.cardPaused, "Hud/CardPaused"); Fill(ref a.cardHelp, "Hud/CardHelp"); Fill(ref a.cardOops, "Hud/CardOops");
-            Fill(ref a.cardLost, "Hud/CardLost"); Fill(ref a.cardNobody, "Hud/CardNobody"); Fill(ref a.controlsPage, "Hud/ControlsPage");
+            Fill(ref a.cardLost, "Hud/CardLost"); Fill(ref a.cardNobody, "Hud/CardNobody"); Fill(ref a.cardControls, "Hud/CardControls");
+            Fill(ref a.controlsPage, "Hud/ControlsPage"); Fill(ref a.pausePage, "Hud/PausePage");
             Fill(ref a.pickPanel, "Hud/PickPanel"); Fill(ref a.pickBase, "Hud/PickBase"); Fill(ref a.pickFrame, "Hud/PickFrame");
             Fill(ref a.pickRim, "Hud/PickRim"); Fill(ref a.pickSketch, "Hud/PickSketch"); Fill(ref a.pickArrow, "Hud/PickArrow");
             Fill(ref a.pickHeading, "Hud/PickHeading"); Fill(ref a.pickReady, "Hud/PickReady"); Fill(ref a.pickReadyRim, "Hud/PickReadyRim");

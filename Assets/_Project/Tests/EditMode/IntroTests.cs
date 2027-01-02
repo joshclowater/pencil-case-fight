@@ -125,6 +125,25 @@ namespace PencilCase.Sim.Tests
         }
 
         [Test]
+        public void ExitingFromPauseDuringTheIntroReturnsToTitle()
+        {
+            var sim = Make();
+            sim.Join(0); sim.Begin(); Run(sim, 20);
+            Run(sim, 5, Btn.Start); Run(sim, 2);
+            Assert.AreEqual(PauseReason.Player, sim.Paused);
+            // Move down twice to Exit, then confirm.
+            for (var step = 0; step < 2; step++)
+            {
+                _commands[0] = new PlayerCommand(0, -1f); sim.Tick(_commands);
+                _commands[0] = default; sim.Tick(_commands);
+            }
+            Assert.AreEqual(PauseItem.Exit, sim.PauseSelection);
+            Run(sim, 1, Btn.Jump);
+            Assert.AreEqual(GamePhase.Title, sim.Phase);
+            Assert.AreEqual(0, sim.OccupiedCount);
+        }
+
+        [Test]
         public void FriendsCanJoinAndEverybodyCanLeave()
         {
             var sim = Make();

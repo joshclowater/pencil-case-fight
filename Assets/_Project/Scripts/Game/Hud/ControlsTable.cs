@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace PencilCase.Game.Hud
 {
-    /// <summary>Every control for every device, with pictures of the buttons and keys. Shown on How to Play and while paused.</summary>
+    /// <summary>Every control for every device, with pictures of the buttons and keys. Shown on How to Play and from the pause menu.</summary>
     internal static class ControlsTable
     {
         // The page, drawn by Tools/Art/draw_hud.py: how far apart its lines are, and the height of the one under the heads of the columns,
